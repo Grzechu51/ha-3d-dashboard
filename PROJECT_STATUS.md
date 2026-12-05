@@ -5,4 +5,4 @@ live Home Assistant entity bindings, the expanded device library, and
 the updated desktop and mobile controls from the local.99 checkpoint.
 
 See the [roadmap](docs/ha3d/ROADMAP.md) for completed work and next steps,
-and the [README](README.md) for installation through HACS.
+and the [README](README.md) for installation through Marketplace or HACS.

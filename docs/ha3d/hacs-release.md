@@ -255,17 +255,11 @@ merges must set both a clean `commit_title` and clean `commit_message`; manual G
 must remove the generated skip-token line before confirmation. A skip directive in the resulting
 `main` commit suppresses the push-triggered **HA Release** workflow.
 
-## Adding as a custom HACS repository
+## Adding as a custom repository
 
-After the repository is public and has a release:
-
-1. Open HACS.
-2. Add `Grzechu51/ha-3d-dashboard` as a custom repository.
-3. Select repository type **Integration**.
-4. Install the desired release.
-5. Restart Home Assistant.
-6. Add **HA 3D Dashboard** from **Settings → Devices & services**.
-7. Open the **HA 3D** sidebar panel.
+Use the [My Home Assistant button in the README](../../README.md#install-in-home-assistant).
+The link opens Marketplace on Home Assistant 2026.11+ and HACS on older supported versions.
+Marketplace reads the same `hacs.json` and release ZIP. A GitHub connection is required to add a custom repository in Marketplace.
 
 Project data is stored through the Home Assistant Store and is not kept inside
 the integration package, so updating the integration package is not intended to
