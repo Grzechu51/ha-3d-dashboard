@@ -1,6 +1,6 @@
 # Manual Home Assistant installation
 
-This is the baseline installation path before HACS packaging is introduced.
+Use the versioned release ZIP for manual installation. For installation through Marketplace or HACS, use the [repository button](../../README.md#install-in-home-assistant).
 
 ## What gets installed
 
@@ -136,9 +136,6 @@ requirements.
 
 ## Current limitations
 
-- HACS cannot install this repository while the GitHub repository remains private.
-- A public HACS test also requires GitHub repository description/topics and a
-  published GitHub Release.
 - Automatic two-way creation/deletion of Home Assistant Floors/Areas and Pascal
   Levels/Zones is intentionally not implemented.
 - The first release path is the native **HA 3D** panel; a reusable Lovelace card
