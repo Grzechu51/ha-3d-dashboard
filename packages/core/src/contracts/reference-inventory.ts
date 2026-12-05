@@ -728,6 +728,7 @@ export const METADATA_NON_REFERENCES: readonly { path: string; reason: string }[
     'suppressedDimensionSegmentIndexes',
   ]),
   ...described('Read as a truthy flag only; no editor writer.', ['arrayModifier', 'linkedArray']),
+  ...described('Sprinkler sector, speed and spray distance settings.', ['ha3dSprinkler']),
   ...described('Display or authoring label written by the MCP tools.', [
     'label',
     'name',
