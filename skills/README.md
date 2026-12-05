@@ -21,6 +21,8 @@ marketplace install may continue to use the older bundle until Cursor publishes 
 
 ## Install with skills.sh
 
+[![Install with skills](https://skills.sh/b/pascalorg/editor)](https://skills.sh/pascalorg/editor)
+
 List the available skills:
 
 ```bash
@@ -30,7 +32,7 @@ npx skills add https://github.com/pascalorg/editor/tree/main/skills --list
 Install both skills:
 
 ```bash
-npx skills add https://github.com/pascalorg/editor/tree/main/skills \
+npx skills add pascalorg/editor \
   --skill pascal-3d \
   --skill furniture-fit
 ```
@@ -47,7 +49,7 @@ skills.sh indexes this repository automatically, so no submission step is involv
 
 ## Install with OpenClaw
 
-After publication under Pascal's ClawHub publisher, use the owner-qualified registry references and verify their trust envelopes:
+OpenClaw installation becomes available after the skills are published under Pascal's ClawHub publisher. Use the owner-qualified registry references and verify their trust envelopes:
 
 ```bash
 openclaw skills install @pascalorg/pascal-3d

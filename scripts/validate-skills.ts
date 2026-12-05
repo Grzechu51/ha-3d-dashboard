@@ -1177,7 +1177,8 @@ if (!releaseNotes.includes(`Pascal agent skills ${pluginVersion} **With MCP** su
   fail(`OpenAI release notes must describe the ${pluginVersion} submission candidate`)
 }
 
-const readme = read(join(root, 'README.md'))
+const installGuide = 'skills/README.md'
+const readme = read(join(root, installGuide))
 for (const expected of [
   '[![Install with skills](https://skills.sh/b/pascalorg/editor)](https://skills.sh/pascalorg/editor)',
   'npx skills add pascalorg/editor',
@@ -1186,7 +1187,8 @@ for (const expected of [
   'codex plugin add pascal-agent-skills@pascal',
   'OpenClaw installation becomes available after the skills are published',
 ]) {
-  if (!readme.includes(expected)) fail(`README is missing install instruction: ${expected}`)
+  if (!readme.includes(expected))
+    fail(`${installGuide} is missing install instruction: ${expected}`)
 }
 
 if (failures.length > 0) {

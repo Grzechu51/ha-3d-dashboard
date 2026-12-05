@@ -18,4 +18,4 @@ Requires Home Assistant **2026.9.0+** and HACS **2.0.0+**.
 HA 3D Dashboard is available for beta evaluation under the [HA 3D beta license](HA3D_EVALUATION_LICENSE.md).
 It is built on [Pascal Editor](https://github.com/pascalorg/editor), which retains its [MIT license](LICENSES/PASCAL-MIT.txt).
 
-[Manual installation](docs/ha3d/manual-install.md) · [Report a problem](https://github.com/Grzechu51/ha-3d-dashboard/issues)
+[Manual installation](docs/ha3d/manual-install.md) · [Pascal developer tools](skills/README.md) · [Report a problem](https://github.com/Grzechu51/ha-3d-dashboard/issues)

@@ -19,7 +19,6 @@ const marketplace = JSON.parse(
 ) as { plugins: Array<Record<string, unknown>> }
 const canonicalMarketplaceEntry = marketplace.plugins[0]!
 const upgradeGuidancePaths = [
-  'README.md',
   'skills/README.md',
   'skills/VALIDATION.md',
   'skills/pascal-3d/references/setup.md',
@@ -169,6 +168,10 @@ describe('Claude plugin MCP configuration', () => {
 })
 
 describe('Claude plugin MCP upgrade guidance', () => {
+  test('the repository README links to the Pascal developer guide', () => {
+    expect(readFileSync(join(repositoryRoot, 'README.md'), 'utf8')).toContain('(skills/README.md)')
+  })
+
   test.each(upgradeGuidancePaths)('%s warns about the duplicate local connection', (path) => {
     const content = readFileSync(join(repositoryRoot, path), 'utf8')
     expect(content).toContain('Claude Code 2.1.258 loads both')
