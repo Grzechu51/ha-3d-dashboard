@@ -1,0 +1,12 @@
+{
+  "file": "wicket-gate.glb",
+  "origin": "Authored for HA3D by scripts/author-ha3d-gate.ts; no external model",
+  "license": "HA3D Beta Evaluation License 1.0",
+  "sha256": "5a13e30de7a20b9b5fe7c68a19a99cb68c696f051eb22b15aacd09ac6a7d434d",
+  "bytes": 39200,
+  "triangles": 288,
+  "materialSlots": [
+    "body",
+    "panel"
+  ]
+}
