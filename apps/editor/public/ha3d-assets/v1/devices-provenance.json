@@ -1,0 +1,66 @@
+{
+  "origin": "Authored for HA3D by scripts/author-ha3d-devices.ts",
+  "license": "HA3D Beta Evaluation License 1.0",
+  "models": [
+    {
+      "file": "ha3d-knx-push-button.glb",
+      "bytes": 6496,
+      "sha256": "a510d03415c4b2f507df7935f7d31b826d23b09d425f87a1aa19b20c778ffab8"
+    },
+    {
+      "file": "ha3d-wall-touch-panel.glb",
+      "bytes": 8540,
+      "sha256": "ee6d0b9c809d9b7d7cf21ddcab01e721990fc962b4965648fed75cf4f78d4fdc"
+    },
+    {
+      "file": "ha3d-standard-outlet.glb",
+      "bytes": 23776,
+      "sha256": "058c4a74f55cb248599b1258e7b43de8194ca822efaa97452c97206825c780b6"
+    },
+    {
+      "file": "ha3d-double-wall-switch.glb",
+      "bytes": 8412,
+      "sha256": "441b0e9c2d52991297ba95a4bc775dc769e9e7782e283aa64a3981f5a8271b29"
+    },
+    {
+      "file": "ha3d-smart-outlet.glb",
+      "bytes": 30152,
+      "sha256": "39ff23fa32b888cfb2b2f940fc6a17f36f9815960b74d7c58304ec73efac1233"
+    },
+    {
+      "file": "ha3d-wall-switch.glb",
+      "bytes": 6492,
+      "sha256": "9eaab4fa18977f176055b8b2e450283e51eca2c7469b6af0057ff3215b5bea20"
+    },
+    {
+      "file": "ha3d-pir-sensor.glb",
+      "bytes": 23580,
+      "sha256": "891114f16bb090ab3bf3f053e9d8e6cbaca164d7d1997a7315b6afb78a3c1b3b"
+    },
+    {
+      "file": "ha3d-temperature-sensor.glb",
+      "bytes": 12352,
+      "sha256": "5b2deefa05b8d89dcc217dc63c6f610a04bd99a380b7ea71062259d09b8d5649"
+    },
+    {
+      "file": "ha3d-leak-sensor.glb",
+      "bytes": 22236,
+      "sha256": "f669deeb9ea6c7e069b208265062af27428a898d61369b6ed3105f2280199b4c"
+    },
+    {
+      "file": "ha3d-contact-sensor.glb",
+      "bytes": 8444,
+      "sha256": "0da09bba6cc2040e8987fc44808ce508aca24cb23ff15a007fadd19d38938d39"
+    },
+    {
+      "file": "ha3d-smoke-detector.glb",
+      "bytes": 33928,
+      "sha256": "017d3cd8ce7c78b5076dd2c416b3f8aaec41c34f596cd510939028a9fe6795d7"
+    },
+    {
+      "file": "ha3d-wall-thermostat.glb",
+      "bytes": 25760,
+      "sha256": "656c5078b0714496b1024a277df558363d61a5638f32df2f8fc16547f0183151"
+    }
+  ]
+}

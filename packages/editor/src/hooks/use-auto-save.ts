@@ -89,6 +89,7 @@ interface UseAutoSaveOptions {
   onSave?: (scene: SceneGraph, options?: { keepalive?: boolean }) => Promise<void>
   onDirty?: () => void
   onSaveStatusChange?: (status: SaveStatus) => void
+  onAutoSaveFlushChange?: (flush: (() => Promise<void>) | null) => void
   isVersionPreviewMode?: boolean
 }
 
@@ -103,6 +104,7 @@ export function useAutoSave({
   onSave,
   onDirty,
   onSaveStatusChange,
+  onAutoSaveFlushChange,
   isVersionPreviewMode = false,
 }: UseAutoSaveOptions): {
   beginSceneLoad: () => void
@@ -121,6 +123,8 @@ export function useAutoSave({
   const pendingSaveRef = useRef(false)
   const executeSaveRef = useRef<(() => Promise<void>) | null>(null)
   const hasDirtyChangesRef = useRef(false)
+  const generationRef = useRef(0)
+  const flushRef = useRef<(() => Promise<void>) | null>(null)
 
   // Keep latest callback/value refs so the stable subscription always uses current values
   const onSaveRef = useRef(onSave)
@@ -162,8 +166,22 @@ export function useAutoSave({
     let lastCollectionsRef = useScene.getState().collections
     let lastMaterialsRef = useScene.getState().materials
     let lastInstalledPluginsRef = useScene.getState().installedPlugins
+    let mounted = true
+    let activeGeneration: number | undefined
+    let exitSnapshot: { scene: SceneGraph; generation: number } | undefined
+    let saveCompletion: Promise<void> = Promise.resolve()
+    let saveFailed = false
 
-    async function executeSave() {
+    function startSave(keepalive = false): Promise<void> {
+      if (!isSavingRef.current) saveCompletion = executeSave(keepalive)
+      return saveCompletion
+    }
+
+    async function executeSave(keepalive = false) {
+      if (isSavingRef.current) {
+        pendingSaveRef.current = true
+        return
+      }
       if (isLoadingSceneRef.current || isVersionPreviewModeRef.current) {
         pendingSaveRef.current = true
         setSaveStatus('paused')
@@ -171,17 +189,26 @@ export function useAutoSave({
       }
 
       const { nodes, rootNodeIds, collections, materials, installedPlugins } = useScene.getState()
-      const sceneGraph = {
-        nodes,
-        rootNodeIds,
-        collections,
-        materials,
-        installedPlugins,
-      } as SceneGraph
+      const snapshot = exitSnapshot
+      exitSnapshot = undefined
+      const savedGeneration = snapshot?.generation ?? generationRef.current
+      const sceneGraph =
+        snapshot?.scene ??
+        ({
+          nodes,
+          rootNodeIds,
+          collections,
+          materials,
+          installedPlugins,
+        } as SceneGraph)
 
-      const currentNodeCount = Object.keys(nodes).length
+      const currentNodeCount = Object.keys(sceneGraph.nodes).length
       const previousNodeCount = storedNodeCount.count
-      if (!storedNodeCount.allowWrite(currentNodeCount, guardAgainstSceneWipeRef.current)) {
+      if (
+        guardAgainstSceneWipeRef.current &&
+        isSuspiciousNodeDrop(previousNodeCount, currentNodeCount)
+      ) {
+        saveFailed = true
         console.warn(
           `[autosave] Blocked: scene dropped from ${previousNodeCount} to ${currentNodeCount} nodes. Likely accidental deletion.`,
         )
@@ -190,34 +217,41 @@ export function useAutoSave({
       }
 
       isSavingRef.current = true
+      saveFailed = false
+      activeGeneration = savedGeneration
       pendingSaveRef.current = false
       setSaveStatus('saving')
 
       try {
         if (onSaveRef.current) {
-          await onSaveRef.current(sceneGraph)
+          await onSaveRef.current(sceneGraph, keepalive ? { keepalive: true } : undefined)
         } else {
           saveSceneToLocalStorage(sceneGraph)
         }
-        hasDirtyChangesRef.current = false
-        setSaveStatus('saved')
+        storedNodeCount.trackLoadedGraph(currentNodeCount)
+        hasDirtyChangesRef.current = generationRef.current !== savedGeneration
+        setSaveStatus(hasDirtyChangesRef.current ? 'pending' : 'saved')
       } catch {
+        saveFailed = true
         setSaveStatus('error')
       } finally {
         isSavingRef.current = false
+        activeGeneration = undefined
 
-        if (pendingSaveRef.current) {
+        if (exitSnapshot) {
+          await executeSave(true)
+        } else if (pendingSaveRef.current && mounted) {
           pendingSaveRef.current = false
           setSaveStatus('pending')
           saveTimeoutRef.current = setTimeout(() => {
             saveTimeoutRef.current = undefined
-            executeSave()
+            void startSave()
           }, AUTOSAVE_DEBOUNCE_MS)
         }
       }
     }
 
-    executeSaveRef.current = executeSave
+    executeSaveRef.current = startSave
 
     const unsubscribe = useScene.subscribe((state) => {
       if (isLoadingSceneRef.current) {
@@ -256,6 +290,7 @@ export function useAutoSave({
       lastCollectionsRef = state.collections
       lastMaterialsRef = state.materials
       hasDirtyChangesRef.current = true
+      generationRef.current += 1
       onDirtyRef.current?.()
       setSaveStatus('pending')
 
@@ -268,16 +303,14 @@ export function useAutoSave({
 
       saveTimeoutRef.current = setTimeout(() => {
         saveTimeoutRef.current = undefined
-        executeSave()
+        void startSave()
       }, AUTOSAVE_DEBOUNCE_MS)
     })
 
-    // Flush any unsaved change while the page is going away. The network
-    // save MUST set `keepalive` — a normal fetch is cancelled by the browser
-    // the moment the page unloads, so a quick refresh right after an edit
-    // would otherwise drop the change entirely. `pagehide` fires in cases
-    // (mobile Safari, bfcache) where `beforeunload` does not.
-    function flushOnExit() {
+    // Capture before unmount: the host may unload or replace the shared store
+    // before the in-flight write completes. WebSocket hosts still need a live
+    // transport; keepalive only helps hosts whose save callback uses fetch.
+    function flushOnExit(): Promise<void> {
       const { nodes, rootNodeIds, collections, materials, installedPlugins } = useScene.getState()
       const currentNodeCount = Object.keys(nodes).length
       const previousNodeCount = storedNodeCount.count
@@ -288,50 +321,65 @@ export function useAutoSave({
         currentNodeCount,
         guardAgainstSceneWipe: guardAgainstSceneWipeRef.current,
       })
-      if (decision === 'skip-clean') return
+      if (decision === 'skip-clean') return saveCompletion
       if (decision === 'skip-loading') {
         console.warn(
           '[autosave] Skipped unload flush: a scene load is in flight, the store content is transient. Nothing user-authored is lost.',
         )
-        return
+        return Promise.reject(new Error('Cannot flush while the scene is loading'))
       }
       if (decision === 'blocked-suspicious') {
         console.warn(
           `[autosave] Blocked unload flush: scene dropped from ${previousNodeCount} to ${currentNodeCount} nodes. Likely accidental deletion.`,
         )
         setSaveStatus('error')
-        return
+        return Promise.reject(new Error('Blocked suspicious scene wipe'))
       }
-      // 'flush' — adopt the write as the new stored baseline.
-      storedNodeCount.allowWrite(currentNodeCount, guardAgainstSceneWipeRef.current)
-
-      hasDirtyChangesRef.current = false
-      const sceneGraph = {
-        nodes,
-        rootNodeIds,
-        collections,
-        materials,
-        installedPlugins,
-      } as SceneGraph
-      if (onSaveRef.current) {
-        onSaveRef.current(sceneGraph, { keepalive: true }).catch(() => {})
-      } else {
-        saveSceneToLocalStorage(sceneGraph)
+      if (isVersionPreviewModeRef.current)
+        return Promise.reject(new Error('Cannot flush a version preview'))
+      if (saveTimeoutRef.current) {
+        clearTimeout(saveTimeoutRef.current)
+        saveTimeoutRef.current = undefined
       }
+      if (activeGeneration !== generationRef.current)
+        exitSnapshot = {
+          scene: structuredClone({
+            nodes,
+            rootNodeIds,
+            collections,
+            materials,
+            installedPlugins,
+          }) as SceneGraph,
+          generation: generationRef.current,
+        }
+      return startSave(true).then(() => {
+        if (saveFailed || hasDirtyChangesRef.current) throw new Error('Scene has unsaved changes')
+      })
     }
 
-    window.addEventListener('beforeunload', flushOnExit)
-    window.addEventListener('pagehide', flushOnExit)
+    const handleExit = () => {
+      void flushOnExit().catch(() => undefined)
+    }
+    flushRef.current = flushOnExit
+    window.addEventListener('beforeunload', handleExit)
+    window.addEventListener('pagehide', handleExit)
 
     return () => {
+      mounted = false
       executeSaveRef.current = null
-      window.removeEventListener('beforeunload', flushOnExit)
-      window.removeEventListener('pagehide', flushOnExit)
+      window.removeEventListener('beforeunload', handleExit)
+      window.removeEventListener('pagehide', handleExit)
       if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current)
-      flushOnExit()
+      void flushOnExit().catch(() => undefined)
       unsubscribe()
     }
   }, [setSaveStatus])
+
+  useEffect(() => {
+    const flush = () => flushRef.current?.() ?? Promise.resolve()
+    onAutoSaveFlushChange?.(flush)
+    return () => onAutoSaveFlushChange?.(null)
+  }, [onAutoSaveFlushChange])
 
   // Handle version preview mode transitions
   useEffect(() => {

@@ -216,11 +216,7 @@ function GuidesControl() {
           variant="ghost"
         >
           <div className="relative">
-            <img
-              alt="Guides"
-              className="h-[28px] w-[28px] object-contain"
-              src="/icons/floorplan.webp"
-            />
+            <img alt="Guides" className="h-6 w-6 object-contain" src="/icons/floorplan.webp" />
             <span className="absolute -right-1.5 -bottom-1 min-w-[14px] rounded-full bg-white/20 px-[3px] text-center font-medium text-[9px] text-white/70 leading-[14px]">
               {guides.length}
             </span>
@@ -233,7 +229,7 @@ function GuidesControl() {
             aria-expanded={isOpen}
             aria-label="Guide image settings"
             className={cn(
-              'flex h-11 w-6 items-center justify-center rounded-r-lg transition-colors',
+              'flex h-10 w-6 items-center justify-center rounded-r-lg transition-colors',
               showGuides
                 ? isOpen
                   ? 'bg-white/10'
@@ -395,7 +391,7 @@ function ScansControl() {
           variant="ghost"
         >
           <div className="relative">
-            <img alt="Scans" className="h-[28px] w-[28px] object-contain" src="/icons/mesh.webp" />
+            <img alt="Scans" className="h-6 w-6 object-contain" src="/icons/mesh.webp" />
             <span className="absolute -right-1.5 -bottom-1 min-w-[14px] rounded-full bg-white/20 px-[3px] text-center font-medium text-[9px] text-white/70 leading-[14px]">
               {scans.length}
             </span>
@@ -408,7 +404,7 @@ function ScansControl() {
             aria-expanded={isOpen}
             aria-label="Scan settings"
             className={cn(
-              'flex h-11 w-6 items-center justify-center rounded-r-lg transition-colors',
+              'flex h-10 w-6 items-center justify-center rounded-r-lg transition-colors',
               showScans
                 ? isOpen
                   ? 'bg-white/10'
@@ -691,11 +687,7 @@ function ReferencesControl() {
           variant="ghost"
         >
           <div className="relative">
-            <img
-              alt="References"
-              className="h-[28px] w-[28px] object-contain"
-              src="/icons/floorplan.webp"
-            />
+            <img alt="References" className="h-6 w-6 object-contain" src="/icons/floorplan.webp" />
             <span className="absolute -right-1.5 -bottom-1 min-w-[14px] rounded-full bg-white/20 px-[3px] text-center font-medium text-[9px] text-white/70 leading-[14px]">
               {total}
             </span>
@@ -707,7 +699,7 @@ function ReferencesControl() {
             aria-expanded={isOpen}
             aria-label="Reference settings"
             className={cn(
-              'flex h-11 w-6 items-center justify-center rounded-r-lg transition-colors',
+              'flex h-10 w-6 items-center justify-center rounded-r-lg transition-colors',
               anyVisible
                 ? isOpen
                   ? 'bg-white/10'
@@ -812,7 +804,7 @@ function ReferenceFloorControl() {
             aria-expanded={isOpen}
             aria-label="Reference floor settings"
             className={cn(
-              'flex h-11 w-6 items-center justify-center rounded-r-lg transition-colors',
+              'flex h-10 w-6 items-center justify-center rounded-r-lg transition-colors',
               showReferenceFloor && selectedLevel
                 ? isOpen
                   ? 'bg-white/10'

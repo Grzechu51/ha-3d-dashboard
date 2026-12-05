@@ -10,10 +10,11 @@ import type { FloorplanNodeExtension } from '@pascal-app/editor'
 import { itemHasLights, itemMechanism, toggleItemLights } from '../shared/item-interactions'
 import { itemBatchable } from '../shared/node-batch/batchable'
 import { restingFloorplanAffectedIds } from '../shared/resting-surface-plan'
-import { buildItemContextualDimensions, buildItemFloorplan } from './floorplan'
+import { buildItemContextualDimensions } from './floorplan'
 import { itemFloorplanMoveTarget } from './floorplan-move'
 import { itemPaint } from './paint'
 import { itemParametrics } from './parametrics'
+import { buildResizableItemFloorplan, itemResizeAffordance, itemResizeHandles } from './resize'
 import { ItemNode } from './schema'
 
 // The two floor gizmos flank the item at mid-height so they never overlap,
@@ -290,14 +291,14 @@ export const itemDefinition: NodeDefinition<typeof ItemNode> = {
   //  - Floor items: world-Y rotate + free floor-plane move cross.
   //  - Wall items: wall-normal rotate (spin flat against the wall) + a move
   //    cross constrained to the wall face. Both ride the wall frame.
-  //  - Ceiling items: no gizmos yet (move via the move tool).
+  //  - Ceiling items: resize arrows (move via the move tool).
   handles: (node) => {
     const attachTo = (node as ItemNodeType).asset.attachTo
     if (attachTo === 'wall' || attachTo === 'wall-side') {
-      return [itemWallRotateHandle(), itemWallMoveHandle()]
+      return [itemWallRotateHandle(), itemWallMoveHandle(), ...itemResizeHandles(node)]
     }
-    if (attachTo) return []
-    return [itemRotateHandle(), itemMoveHandle()]
+    if (attachTo) return itemResizeHandles(node)
+    return [itemRotateHandle(), itemMoveHandle(), ...itemResizeHandles(node)]
   },
 
   renderer: {
@@ -328,7 +329,8 @@ export const itemDefinition: NodeDefinition<typeof ItemNode> = {
 
   // Stage C: floor-plan polygon. ctx.resolve walks the parent chain
   // (wall / nested item / level) to compute the world-space transform.
-  floorplan: buildItemFloorplan,
+  floorplan: buildResizableItemFloorplan,
+  floorplanAffordances: { 'item-resize': itemResizeAffordance },
   floorplanAffectedIds: restingFloorplanAffectedIds,
   // 2D move-on-floorplan handler. Branches on `asset.attachTo`:
   // wall items snap to walls (like door / window), ceiling items

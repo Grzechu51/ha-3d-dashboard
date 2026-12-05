@@ -121,15 +121,11 @@ export function Ha3dLovelaceMenuEditor({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="min-w-0 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="max-w-xl text-muted-foreground text-xs leading-relaxed">
-          This is Home Assistant's native Lovelace card editor. Built-in cards, stacks and installed
-          cards such as Mushroom use the same editors and YAML configuration as a normal HA
-          dashboard.
-        </p>
+        <p className="text-muted-foreground text-sm">Home Assistant cards</p>
         <button
-          className="flex items-center gap-1.5 rounded-full border border-border bg-background/70 px-2.5 py-1.5 text-muted-foreground text-xs hover:bg-accent hover:text-foreground"
+          className="flex min-h-9 items-center gap-1.5 rounded-md border border-border px-2.5 text-sm hover:bg-accent"
           onClick={() => editorRef.current?.toggleMode?.()}
           type="button"
         >
@@ -151,10 +147,7 @@ export function Ha3dLovelaceMenuEditor({
         </div>
       ) : null}
 
-      <div
-        className="min-h-28 rounded-2xl border border-border bg-background/45 p-3 [&>hui-card-element-editor]:w-full"
-        ref={mountRef}
-      />
+      <div className="min-h-28 min-w-0 [contain:inline-size]" ref={mountRef} />
     </div>
   )
 }

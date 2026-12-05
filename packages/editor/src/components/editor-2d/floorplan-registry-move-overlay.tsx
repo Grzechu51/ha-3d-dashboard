@@ -23,7 +23,7 @@ import {
 } from '@pascal-app/core'
 import { nodeLevelFrame } from '@pascal-app/core/procedural-items'
 import { useViewer } from '@pascal-app/viewer'
-import { useEffect, useMemo } from 'react'
+import { type RefObject, useEffect, useMemo } from 'react'
 import { commitFreshPlacementSubtree } from '../../lib/fresh-planar-placement'
 import { isHistoryShortcut } from '../../lib/history'
 import { isFreshPlacementMetadata, stripPlacementMetadataFlags } from '../../lib/placement-metadata'
@@ -75,8 +75,15 @@ const ALIGNMENT_THRESHOLD_M = 0.08
  * conversion routes through the scene `<g>`'s `getScreenCTM` so
  * cursor → meters accounts for pan / zoom / building rotation.
  */
-export function FloorplanRegistryMoveOverlay() {
+export function FloorplanRegistryMoveOverlay({
+  sceneRef,
+}: {
+  sceneRef?: RefObject<SVGGElement | null>
+}) {
   const source = useMovingNode()
+  const registryToolOwnsPlacement = useInteractionScope(
+    (state) => state.scope.kind === 'placing' && state.scope.driver === 'registry-tool',
+  )
   const movingNode = useMemo(
     () =>
       source && isInteractionSubtreeDraft(source.id)
@@ -88,13 +95,13 @@ export function FloorplanRegistryMoveOverlay() {
   const setMovingNodeOrigin = useEditor((s) => s.setMovingNodeOrigin)
 
   const def = movingNode ? nodeRegistry.get(movingNode.type) : null
-  const isActive = !!movingNode && !!def?.floorplan
+  const isActive = !!movingNode && !!def?.floorplan && !registryToolOwnsPlacement
   const hasMoveTarget = !!def?.floorplanMoveTarget
 
   useEffect(() => {
     if (!isActive || !movingNode) return
 
-    const scene = document.querySelector('[data-floorplan-scene]') as SVGGElement | null
+    const scene = sceneRef?.current ?? document.querySelector<SVGGElement>('[data-floorplan-scene]')
     if (!scene) return
 
     const toMeters = (clientX: number, clientY: number): [number, number] | null => {
@@ -965,7 +972,7 @@ export function FloorplanRegistryMoveOverlay() {
       boxEl.remove()
       useAlignmentGuides.getState().clear()
     }
-  }, [isActive, movingNode, setMovingNode, setMovingNodeOrigin, hasMoveTarget, def])
+  }, [isActive, movingNode, setMovingNode, setMovingNodeOrigin, hasMoveTarget, def, sceneRef])
 
   return null
 }

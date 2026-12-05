@@ -14,6 +14,108 @@ function hass(
 }
 
 describe('Home Assistant hass adapter', () => {
+  test('solar config updates publish with unchanged entities; HA clock subscription survives updates and releases late replies', async () => {
+    let callback!: (message: { result?: unknown }) => void
+    let resolve!: (unsubscribe: () => void) => void
+    let subscriptions = 0
+    let releases = 0
+    const connection = {
+      subscribeMessage: (cb: typeof callback, message: Readonly<Record<string, unknown>>) => {
+        subscriptions++
+        expect(message).toEqual({ type: 'render_template', template: '{{ now().timestamp() }}' })
+        callback = cb
+        return new Promise<() => void>((r) => {
+          resolve = r
+        })
+      },
+    }
+    const config = { latitude: 52, longitude: 21, time_zone: 'Europe/Warsaw' }
+    const host = { ...hass({}), config, connection }
+    const adapter = new HomeAssistantHassAdapter(host)
+    let notifications = 0
+    adapter.subscribe(() => {
+      notifications++
+    })
+    callback({ result: '1782043200' })
+    expect(adapter.getSolarContext().clock?.epochMs).toBe(1782043200000)
+    adapter.updateHass({ ...host, config: { ...config, longitude: 22 } })
+    expect(adapter.getSolarContext().config?.longitude).toBe(22)
+    expect(notifications).toBe(2)
+    expect(subscriptions).toBe(1)
+    adapter.disconnect()
+    callback({ result: '1782043201' })
+    expect(adapter.getSolarContext().clock).toBeUndefined()
+    resolve(() => {
+      releases++
+    })
+    await Promise.resolve()
+    expect(releases).toBe(1)
+  })
+
+  test('denied or invalid HA clock leaves the safe browser-clock fallback available', async () => {
+    const adapter = new HomeAssistantHassAdapter({
+      ...hass({}),
+      connection: {
+        subscribeMessage: async (cb) => {
+          cb({ result: 'unavailable' })
+          throw new Error('denied')
+        },
+      },
+    })
+    await Promise.resolve()
+    expect(adapter.getSolarContext().clock).toBeUndefined()
+    adapter.disconnect()
+  })
+
+  test('a late get_states reply cannot overwrite a live OFF or reconnect a disconnected adapter', async () => {
+    let reply!: (value: any) => void
+    const old = { entity_id: 'light.salon', state: 'on', attributes: {} }
+    const adapter = new HomeAssistantHassAdapter({
+      states: { 'light.salon': old },
+      callService: async () => {},
+      callWS: <T>() =>
+        new Promise<T>((resolve) => {
+          reply = resolve
+        }),
+    })
+    const refresh = adapter.refreshEntities()
+    adapter.updateHass(hass({ 'light.salon': { ...old, state: 'off' } }))
+    reply([old])
+    await refresh
+    expect(adapter.getEntity('light.salon')?.state).toBe('off')
+    let disconnectedReply!: (value: any) => void
+    adapter.updateHass({
+      states: {},
+      callService: async () => {},
+      callWS: <T>() =>
+        new Promise<T>((resolve) => {
+          disconnectedReply = resolve
+        }),
+    })
+    const pending = adapter.refreshEntities()
+    adapter.disconnect()
+    disconnectedReply([old])
+    await pending
+    expect(adapter.listEntities()).toEqual([])
+  })
+
+  test('concurrent inventory refreshes keep the newest reply when the older one finishes last', async () => {
+    const replies: ((value: any) => void)[] = []
+    const adapter = new HomeAssistantHassAdapter({
+      states: {},
+      callService: async () => {},
+      callWS: <T>() => new Promise<T>((resolve) => replies.push(resolve)),
+    })
+    const older = adapter.refreshEntities()
+    const newer = adapter.refreshEntities()
+    const entity = { entity_id: 'light.salon', state: 'off', attributes: {} }
+    replies[1]!([entity])
+    await newer
+    replies[0]!([{ ...entity, state: 'on' }])
+    await older
+    expect(adapter.getEntity('light.salon')?.state).toBe('off')
+  })
+
   test('maps native hass state objects to the transport-independent entity shape', () => {
     const adapter = new HomeAssistantHassAdapter(
       hass({

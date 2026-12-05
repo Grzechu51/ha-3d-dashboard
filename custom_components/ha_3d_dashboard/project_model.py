@@ -21,6 +21,7 @@ _SUPPORTED_HA_DOMAINS = {
     "sensor",
     "binary_sensor",
     "climate",
+    "fan",
     "input_boolean",
     "input_number",
     "input_select",
@@ -29,6 +30,8 @@ _SUPPORTED_HA_DOMAINS = {
     "number",
     "select",
     "text",
+    "button",
+    "input_button",
 }
 _COVER_MOTION_AXES = {"x", "y", "z"}
 MISSING = object()
@@ -320,6 +323,28 @@ def _validate_ha_config(value: Any) -> dict[str, Any]:
             raise InvalidProjectError("ha_config binding domain does not match entityId")
         if "enabled" in binding and not isinstance(binding["enabled"], bool):
             raise InvalidProjectError("ha_config binding enabled must be a boolean")
+        channel = binding.get("channel", MISSING)
+        if channel is not MISSING and (
+            channel not in ("left", "right") or domain not in ("light", "switch", "input_boolean")
+        ):
+            raise InvalidProjectError("channel must be left or right on a switch, light, or input_boolean binding")
+
+        window_mode = binding.get("windowOpenMode", MISSING)
+        if window_mode is not MISSING:
+            if domain != "binary_sensor" or window_mode not in ("turn", "tilt"):
+                raise InvalidProjectError("windowOpenMode must be turn or tilt on a binary_sensor binding")
+
+        angle = binding.get("windowOpenAngle", MISSING)
+        if angle is not MISSING:
+            if domain != "binary_sensor":
+                raise InvalidProjectError("windowOpenAngle is only valid for binary_sensor bindings")
+            if isinstance(angle, bool) or not isinstance(angle, int) or not 0 <= angle <= 90:
+                raise InvalidProjectError("windowOpenAngle must be an integer from 0 to 90")
+
+        door_angle = binding.get("doorOpenAngle", MISSING)
+        if door_angle is not MISSING:
+            if domain != "binary_sensor" or isinstance(door_angle, bool) or not isinstance(door_angle, int) or not 0 <= door_angle <= 90:
+                raise InvalidProjectError("doorOpenAngle must be an integer from 0 to 90 on a binary_sensor binding")
 
         cover_motion = binding.get("coverMotion", MISSING)
         if domain != "cover" and cover_motion is not MISSING:
@@ -380,6 +405,7 @@ def _normalize_persisted_project(
         raise InvalidProjectError("stored project id does not match its key")
 
     document = {
+        **deepcopy(raw),
         "schema_version": PROJECT_DOCUMENT_VERSION,
         "id": normalized_id,
         "name": _validate_name(raw.get("name", "")),
@@ -419,9 +445,16 @@ class ProjectCollection:
         projects: dict[str, dict[str, Any]] | None = None,
         *,
         clock: Callable[[], str] = _utc_now,
+        raw_payload: Any = MISSING,
+        storage_writable: bool = True,
     ) -> None:
         self._projects = projects or {}
         self._clock = clock
+        self._storage_writable = storage_writable
+        self._payload = (
+            {"schema_version": STORAGE_PAYLOAD_VERSION, "projects": deepcopy(self._projects)}
+            if raw_payload is MISSING else deepcopy(raw_payload)
+        )
 
     @classmethod
     def from_storage(
@@ -434,13 +467,13 @@ class ProjectCollection:
         if raw is None:
             return cls(clock=clock), ()
         if not isinstance(raw, dict):
-            return cls(clock=clock), ("<root>",)
+            return cls(clock=clock, raw_payload=raw, storage_writable=False), ("<root>",)
         if raw.get("schema_version") != STORAGE_PAYLOAD_VERSION:
-            return cls(clock=clock), ("<root>",)
+            return cls(clock=clock, raw_payload=raw, storage_writable=False), ("<root>",)
 
         projects = raw.get("projects")
         if not isinstance(projects, dict):
-            return cls(clock=clock), ("<root>",)
+            return cls(clock=clock, raw_payload=raw, storage_writable=False), ("<root>",)
 
         valid: dict[str, dict[str, Any]] = {}
         ignored: list[str] = []
@@ -452,14 +485,15 @@ class ProjectCollection:
                 valid[project_id] = _normalize_persisted_project(project_id, document)
             except InvalidProjectError:
                 ignored.append(project_id)
-        return cls(valid, clock=clock), tuple(ignored)
+        return cls(valid, clock=clock, raw_payload=raw), tuple(ignored)
 
-    def export(self) -> dict[str, Any]:
-        """Return an isolated JSON-safe storage payload."""
-        return {
-            "schema_version": STORAGE_PAYLOAD_VERSION,
-            "projects": deepcopy(self._projects),
-        }
+    def export(self) -> Any:
+        """Keep unreadable records and untouched raw data available for recovery."""
+        return deepcopy(self._payload)
+
+    def _ensure_storage_writable(self) -> None:
+        if not self._storage_writable:
+            raise InvalidProjectError("Unsupported project storage root; writes are blocked")
 
     def list_metadata(self) -> list[dict[str, Any]]:
         """Return project metadata in a stable human order."""
@@ -483,8 +517,9 @@ class ProjectCollection:
         ha_config: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Create a project at revision 1."""
+        self._ensure_storage_writable()
         normalized_id = _validate_project_id(project_id)
-        if normalized_id in self._projects:
+        if normalized_id in self._payload["projects"]:
             raise ProjectAlreadyExistsError(f"Project already exists: {normalized_id}")
 
         timestamp = self._clock()
@@ -502,6 +537,7 @@ class ProjectCollection:
         }
         _ensure_json_size(document)
         self._projects[normalized_id] = document
+        self._payload["projects"][normalized_id] = deepcopy(document)
         return deepcopy(document)
 
     def save(
@@ -515,6 +551,7 @@ class ProjectCollection:
         force_empty_scene: bool = False,
     ) -> dict[str, Any]:
         """Save changed fields if the caller owns the current revision."""
+        self._ensure_storage_writable()
         normalized_id = _validate_project_id(project_id)
         current = self._projects.get(normalized_id)
         if current is None:
@@ -561,10 +598,12 @@ class ProjectCollection:
         candidate["updated_at"] = self._clock()
         _ensure_json_size(candidate)
         self._projects[normalized_id] = candidate
+        self._payload["projects"][normalized_id] = deepcopy(candidate)
         return deepcopy(candidate)
 
     def delete(self, project_id: str, *, expected_revision: int) -> None:
         """Delete a project if the caller owns the current revision."""
+        self._ensure_storage_writable()
         normalized_id = _validate_project_id(project_id)
         current = self._projects.get(normalized_id)
         if current is None:
@@ -574,3 +613,4 @@ class ProjectCollection:
         if current["revision"] != expected:
             raise ProjectVersionConflictError(expected, current["revision"])
         del self._projects[normalized_id]
+        del self._payload["projects"][normalized_id]

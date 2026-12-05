@@ -1,30 +1,30 @@
 'use client'
 
-import { emitter, getLevelDisplayName, type LevelNode, useScene } from '@pascal-app/core'
+import { getLevelDisplayName, type LevelNode, useScene } from '@pascal-app/core'
+import { useEditor } from '@pascal-app/editor'
 import { useViewer } from '@pascal-app/viewer'
-import { useCallback, useMemo, useSyncExternalStore } from 'react'
-import { Vector3 } from 'three'
-import { resolveHa3dSceneCameraBounds } from '../../lib/ha3d/camera-bounds'
-import {
-  type Ha3dDashboardCameraPreset,
-  resolveHa3dDashboardCameraPose,
-} from '../../lib/ha3d/dashboard-camera'
+import { Camera, Layers, Sun } from 'lucide-react'
+import { useMemo, useSyncExternalStore } from 'react'
+import type { Ha3dDashboardCameraPreset } from '../../lib/ha3d/dashboard-camera'
+import { Ha3dOptions, Ha3dPanelSection } from './ha3d-panel-controls'
+import { Ha3dSolarControls } from './ha3d-solar-controls'
+import { Ha3dSpatialCamera } from './ha3d-spatial-header'
 import type { Ha3dEnvironmentMode } from './ha3d-sun-environment'
+import { HA3D_NAV_BUTTON, Ha3dViewMenu } from './ha3d-view-menu'
 
 const CAMERA_PRESETS: readonly { id: Ha3dDashboardCameraPreset; label: string }[] = [
-  { id: 'fit', label: 'Fit' },
-  { id: 'iso', label: 'Iso' },
+  { id: 'fit', label: 'Fit scene' },
+  { id: 'iso', label: 'Isometric' },
   { id: 'top', label: 'Top' },
   { id: 'front', label: 'Front' },
   { id: 'right', label: 'Right' },
 ]
 
-const ENVIRONMENT_MODES: readonly { id: Ha3dEnvironmentMode; label: string }[] = [
-  { id: 'auto', label: 'Auto' },
-  { id: 'day', label: 'Day' },
-  { id: 'twilight', label: 'Dusk' },
-  { id: 'night', label: 'Night' },
-]
+const EDITOR_VIEWS = [
+  { id: '2d', label: '2D', name: '2D plan' },
+  { id: '3d', label: '3D', name: '3D view' },
+  { id: 'split', label: 'Split', name: 'Split view' },
+] as const
 
 function levelBuildingId(level: LevelNode, nodes: ReturnType<typeof useScene.getState>['nodes']) {
   const parent = level.parentId
@@ -33,14 +33,14 @@ function levelBuildingId(level: LevelNode, nodes: ReturnType<typeof useScene.get
   return parent?.type === 'building' ? parent.id : null
 }
 
-export function Ha3dEditorViewportToolbar({
+export function Ha3dEditorViewMenu({
   environmentMode,
   onEnvironmentModeChange,
-  embedded = false,
+  onCameraPreset: requestCameraPreset,
 }: {
   environmentMode: Ha3dEnvironmentMode
   onEnvironmentModeChange: (mode: Ha3dEnvironmentMode) => void
-  embedded?: boolean
+  onCameraPreset: (preset: Ha3dDashboardCameraPreset) => void
 }) {
   const selectedLevelId = useViewer((state) => state.selection.levelId)
   const levelMode = useViewer((state) => state.levelMode)
@@ -63,31 +63,6 @@ export function Ha3dEditorViewportToolbar({
     [levelSignature],
   )
 
-  const requestCameraPreset = useCallback((preset: Ha3dDashboardCameraPreset) => {
-    const viewer = useViewer.getState()
-    const bounds = resolveHa3dSceneCameraBounds(viewer.selection.levelId, viewer.levelMode)
-    if (!bounds) {
-      emitter.emit('camera-controls:fit-scene', {})
-      return
-    }
-
-    const center = bounds.getCenter(new Vector3())
-    const size = bounds.getSize(new Vector3())
-    const pose = resolveHa3dDashboardCameraPose(
-      {
-        center: [center.x, center.y, center.z],
-        size: [size.x, size.y, size.z],
-      },
-      preset,
-    )
-
-    emitter.emit('camera-controls:apply-pose', {
-      position: [...pose.position],
-      target: [...pose.target],
-      projection: viewer.cameraMode,
-    })
-  }, [])
-
   const showAllLevels = () => {
     useViewer.getState().setLevelMode('stacked')
     window.requestAnimationFrame(() => requestCameraPreset('fit'))
@@ -108,83 +83,74 @@ export function Ha3dEditorViewportToolbar({
   const soloLevel = levelMode === 'solo' ? selectedLevelId : null
 
   return (
-    <div
-      className={
-        embedded
-          ? 'pointer-events-auto flex min-w-0 max-w-full items-center gap-1.5 overflow-x-auto text-[var(--ha3d-dashboard-text)]'
-          : 'pointer-events-auto flex max-w-[min(72vw,900px)] items-center gap-1.5 overflow-x-auto rounded-full border border-[var(--ha3d-dashboard-border)] bg-[var(--ha3d-dashboard-surface)] p-1.5 text-[var(--ha3d-dashboard-text)] shadow-xl backdrop-blur-xl'
-      }
+    <Ha3dViewMenu label="View settings" title="View settings">
+      <div className="ha3d-control-stack">
+        <Ha3dPanelSection title="Scene" icon={Layers}>
+          <Ha3dOptions
+            label="Floor"
+            onChange={(id) => {
+              const level = levels.find((level) => level.id === id)
+              if (level) showLevel(level)
+              else showAllLevels()
+            }}
+            options={[
+              { id: '', label: 'All floors' },
+              ...levels.map((level) => ({ id: level.id, label: getLevelDisplayName(level) })),
+            ]}
+            value={soloLevel ?? ''}
+          />
+        </Ha3dPanelSection>
+        <Ha3dPanelSection title="Camera" icon={Camera}>
+          <div aria-label="Camera presets" className="ha3d-view-presets" role="group">
+            {CAMERA_PRESETS.map((preset) => (
+              <button
+                className={HA3D_NAV_BUTTON}
+                key={preset.id}
+                onClick={() => requestCameraPreset(preset.id)}
+                type="button"
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+        </Ha3dPanelSection>
+        <Ha3dPanelSection title="Time of day" icon={Sun}>
+          <Ha3dSolarControls mode={environmentMode} onModeChange={onEnvironmentModeChange} />
+        </Ha3dPanelSection>
+      </div>
+    </Ha3dViewMenu>
+  )
+}
+
+export function Ha3dEditorCameraToolbar({
+  onCameraPreset,
+  onSwitchMode,
+  switchDisabled,
+}: {
+  onCameraPreset: (preset: Ha3dDashboardCameraPreset) => void
+  onSwitchMode: () => void
+  switchDisabled: boolean
+}) {
+  const viewMode = useEditor((state) => state.viewMode)
+  return (
+    <Ha3dSpatialCamera
+      mode="edit"
+      onCamera={onCameraPreset}
+      onSwitchMode={onSwitchMode}
+      switchDisabled={switchDisabled}
     >
-      <div className="flex shrink-0 items-center gap-1 rounded-full bg-[var(--ha3d-dashboard-hover)] p-1">
+      {EDITOR_VIEWS.map((view) => (
         <button
-          aria-pressed={soloLevel === null}
-          className={
-            soloLevel === null
-              ? 'rounded-full bg-[var(--ha3d-dashboard-primary-soft)] px-2.5 py-1.5 font-medium text-[10px] text-[var(--ha3d-dashboard-primary)] ring-1 ring-[var(--ha3d-dashboard-primary-ring)]'
-              : 'rounded-full px-2.5 py-1.5 text-[10px] text-[var(--ha3d-dashboard-muted)] hover:bg-[var(--ha3d-dashboard-hover)] hover:text-[var(--ha3d-dashboard-text)]'
-          }
-          onClick={showAllLevels}
+          aria-label={view.name}
+          aria-pressed={viewMode === view.id}
+          className={HA3D_NAV_BUTTON}
+          key={view.id}
+          onClick={() => useEditor.getState().setViewMode(view.id)}
           type="button"
         >
-          All
+          {view.label}
         </button>
-        {levels.map((level) => {
-          const active = soloLevel === level.id
-          return (
-            <button
-              aria-pressed={active}
-              className={
-                active
-                  ? 'rounded-full bg-[var(--ha3d-dashboard-primary-soft)] px-2.5 py-1.5 font-medium text-[10px] text-[var(--ha3d-dashboard-primary)] ring-1 ring-[var(--ha3d-dashboard-primary-ring)]'
-                  : 'rounded-full px-2.5 py-1.5 text-[10px] text-[var(--ha3d-dashboard-muted)] hover:bg-[var(--ha3d-dashboard-hover)] hover:text-[var(--ha3d-dashboard-text)]'
-              }
-              key={level.id}
-              onClick={() => showLevel(level)}
-              type="button"
-            >
-              {getLevelDisplayName(level)}
-            </button>
-          )
-        })}
-      </div>
-
-      <span className="h-5 w-px shrink-0 bg-[var(--ha3d-dashboard-border)]" />
-
-      <div className="flex shrink-0 items-center gap-1 rounded-full bg-[var(--ha3d-dashboard-hover)] p-1">
-        {CAMERA_PRESETS.map((preset) => (
-          <button
-            className="rounded-full px-2.5 py-1.5 text-[10px] text-[var(--ha3d-dashboard-muted)] hover:bg-[var(--ha3d-dashboard-hover)] hover:text-[var(--ha3d-dashboard-text)]"
-            key={preset.id}
-            onClick={() => requestCameraPreset(preset.id)}
-            type="button"
-          >
-            {preset.label}
-          </button>
-        ))}
-      </div>
-
-      <span className="h-5 w-px shrink-0 bg-[var(--ha3d-dashboard-border)]" />
-
-      <div className="flex shrink-0 items-center gap-1 rounded-full bg-[var(--ha3d-dashboard-hover)] p-1">
-        {ENVIRONMENT_MODES.map((mode) => {
-          const active = environmentMode === mode.id
-          return (
-            <button
-              aria-pressed={active}
-              className={
-                active
-                  ? 'rounded-full bg-[var(--ha3d-dashboard-warning-soft)] px-2.5 py-1.5 font-medium text-[10px] text-[var(--ha3d-dashboard-warning)] ring-1 ring-[var(--ha3d-dashboard-warning-ring)]'
-                  : 'rounded-full px-2.5 py-1.5 text-[10px] text-[var(--ha3d-dashboard-muted)] hover:bg-[var(--ha3d-dashboard-hover)] hover:text-[var(--ha3d-dashboard-text)]'
-              }
-              key={mode.id}
-              onClick={() => onEnvironmentModeChange(mode.id)}
-              type="button"
-            >
-              {mode.label}
-            </button>
-          )
-        })}
-      </div>
-    </div>
+      ))}
+    </Ha3dSpatialCamera>
   )
 }

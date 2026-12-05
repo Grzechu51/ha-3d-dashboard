@@ -3,7 +3,7 @@
 import { X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import Image from 'next/image'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import useEditor from '../../../store/use-editor'
 
@@ -19,11 +19,14 @@ const HEIGHT_VH = 50
 const DRAG_CLOSE_THRESHOLD_PX = 120
 
 export function MobilePanelSheet({ open, onClose, icon, title, children }: MobilePanelSheetProps) {
-  const [mounted, setMounted] = useState(false)
+  const [portalContainer, setPortalContainer] = useState<HTMLElement | ShadowRoot | null>(null)
   const setMobilePanelSheetHeight = useEditor((s) => s.setMobilePanelSheetHeight)
 
-  useEffect(() => {
-    setMounted(true)
+  const rememberPortalRoot = useCallback((node: HTMLSpanElement | null) => {
+    if (!node) return
+    // The embedded editor's styles live in its own root, outside document.body.
+    const root = node.getRootNode()
+    setPortalContainer(root instanceof ShadowRoot ? root : document.body)
   }, [])
 
   // Publish the sheet's pixel height to the shared store so the mobile layout
@@ -49,60 +52,64 @@ export function MobilePanelSheet({ open, onClose, icon, title, children }: Mobil
     }
   }, [open, setMobilePanelSheetHeight])
 
-  if (!mounted) return null
+  return (
+    <>
+      <span hidden ref={rememberPortalRoot} />
+      {portalContainer &&
+        createPortal(
+          <AnimatePresence>
+            {open && (
+              <motion.div
+                animate={{ y: 0 }}
+                className="dark fixed right-0 bottom-0 left-0 z-[60] flex flex-col overflow-hidden rounded-t-2xl bg-sidebar text-sidebar-foreground shadow-[0_-8px_24px_rgba(0,0,0,0.24)]"
+                drag="y"
+                dragConstraints={{ top: 0, bottom: 0 }}
+                dragElastic={{ top: 0, bottom: 0.4 }}
+                exit={{ y: '100%' }}
+                initial={{ y: '100%' }}
+                onDragEnd={(_, info) => {
+                  if (info.offset.y > DRAG_CLOSE_THRESHOLD_PX) onClose()
+                }}
+                style={{ height: `${HEIGHT_VH}dvh` }}
+                transition={{ type: 'spring', stiffness: 320, damping: 32, mass: 0.8 }}
+              >
+                <div className="flex h-6 shrink-0 cursor-grab touch-none items-center justify-center active:cursor-grabbing">
+                  <div className="h-1 w-10 rounded-full bg-muted-foreground/40" />
+                </div>
 
-  return createPortal(
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          animate={{ y: 0 }}
-          className="dark fixed right-0 bottom-0 left-0 z-[60] flex flex-col overflow-hidden rounded-t-2xl bg-sidebar text-sidebar-foreground shadow-[0_-8px_24px_rgba(0,0,0,0.24)]"
-          drag="y"
-          dragConstraints={{ top: 0, bottom: 0 }}
-          dragElastic={{ top: 0, bottom: 0.4 }}
-          exit={{ y: '100%' }}
-          initial={{ y: '100%' }}
-          onDragEnd={(_, info) => {
-            if (info.offset.y > DRAG_CLOSE_THRESHOLD_PX) onClose()
-          }}
-          style={{ height: `${HEIGHT_VH}dvh` }}
-          transition={{ type: 'spring', stiffness: 320, damping: 32, mass: 0.8 }}
-        >
-          <div className="flex h-6 shrink-0 cursor-grab touch-none items-center justify-center active:cursor-grabbing">
-            <div className="h-1 w-10 rounded-full bg-muted-foreground/40" />
-          </div>
+                <div className="flex shrink-0 items-center justify-between border-border/50 border-b px-3 pt-1 pb-3">
+                  <div className="flex min-w-0 items-center gap-2">
+                    {icon && (
+                      <Image
+                        alt=""
+                        className="shrink-0 object-contain"
+                        height={18}
+                        src={icon}
+                        width={18}
+                      />
+                    )}
+                    <h2 className="truncate font-semibold text-foreground text-sm tracking-tight">
+                      {title}
+                    </h2>
+                  </div>
+                  <button
+                    aria-label="Close"
+                    className="flex h-8 w-8 items-center justify-center rounded-md bg-[#2C2C2E] text-muted-foreground transition-colors hover:bg-[#3e3e3e] hover:text-foreground"
+                    onClick={onClose}
+                    type="button"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
 
-          <div className="flex shrink-0 items-center justify-between border-border/50 border-b px-3 pt-1 pb-3">
-            <div className="flex min-w-0 items-center gap-2">
-              {icon && (
-                <Image
-                  alt=""
-                  className="shrink-0 object-contain"
-                  height={18}
-                  src={icon}
-                  width={18}
-                />
-              )}
-              <h2 className="truncate font-semibold text-foreground text-sm tracking-tight">
-                {title}
-              </h2>
-            </div>
-            <button
-              aria-label="Close"
-              className="flex h-8 w-8 items-center justify-center rounded-md bg-[#2C2C2E] text-muted-foreground transition-colors hover:bg-[#3e3e3e] hover:text-foreground"
-              onClick={onClose}
-              type="button"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto">
-            {children}
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>,
-    document.body,
+                <div className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto">
+                  {children}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          portalContainer,
+        )}
+    </>
   )
 }

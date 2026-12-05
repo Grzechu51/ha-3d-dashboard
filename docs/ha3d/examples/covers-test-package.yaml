@@ -1,0 +1,101 @@
+input_number:
+  ha3d_test_roller_position:
+    name: HA3D TEST - Roleta pozycja
+    min: 0
+    max: 100
+    step: 1
+    initial: 35
+    unit_of_measurement: '%'
+    mode: slider
+  ha3d_test_venetian_position:
+    name: HA3D TEST - Zaluzja pozycja
+    min: 0
+    max: 100
+    step: 1
+    initial: 35
+    unit_of_measurement: '%'
+    mode: slider
+  ha3d_test_venetian_tilt:
+    name: HA3D TEST - Zaluzja kat lameli
+    min: 0
+    max: 100
+    step: 1
+    initial: 65
+    unit_of_measurement: '%'
+    mode: slider
+
+input_boolean:
+  ha3d_test_covers_available:
+    name: HA3D TEST - Rolety dostepne
+    initial: true
+    icon: mdi:check-network
+
+template:
+  - cover:
+      - name: HA3D TEST - Roleta
+        unique_id: ha3d_test_roller_blind
+        default_entity_id: cover.ha3d_test_roller_blind
+        device_class: shade
+        availability: "{{ is_state('input_boolean.ha3d_test_covers_available', 'on') and has_value('input_number.ha3d_test_roller_position') }}"
+        position: "{{ states('input_number.ha3d_test_roller_position') | float(0) }}"
+        open_cover:
+          action: input_number.set_value
+          target:
+            entity_id: input_number.ha3d_test_roller_position
+          data:
+            value: 100
+        close_cover:
+          action: input_number.set_value
+          target:
+            entity_id: input_number.ha3d_test_roller_position
+          data:
+            value: 0
+        stop_cover:
+          action: input_number.set_value
+          target:
+            entity_id: input_number.ha3d_test_roller_position
+          data:
+            value: "{{ states('input_number.ha3d_test_roller_position') | float(0) }}"
+        set_cover_position:
+          action: input_number.set_value
+          target:
+            entity_id: input_number.ha3d_test_roller_position
+          data:
+            value: '{{ position }}'
+      - name: HA3D TEST - Zaluzja
+        unique_id: ha3d_test_venetian_blind
+        default_entity_id: cover.ha3d_test_venetian_blind
+        device_class: blind
+        availability: "{{ is_state('input_boolean.ha3d_test_covers_available', 'on') and has_value('input_number.ha3d_test_venetian_position') and has_value('input_number.ha3d_test_venetian_tilt') }}"
+        position: "{{ states('input_number.ha3d_test_venetian_position') | float(0) }}"
+        tilt: "{{ states('input_number.ha3d_test_venetian_tilt') | float(0) }}"
+        open_cover:
+          action: input_number.set_value
+          target:
+            entity_id: input_number.ha3d_test_venetian_position
+          data:
+            value: 100
+        close_cover:
+          action: input_number.set_value
+          target:
+            entity_id: input_number.ha3d_test_venetian_position
+          data:
+            value: 0
+        stop_cover:
+          action: input_number.set_value
+          target:
+            entity_id: input_number.ha3d_test_venetian_position
+          data:
+            value: "{{ states('input_number.ha3d_test_venetian_position') | float(0) }}"
+        set_cover_position:
+          action: input_number.set_value
+          target:
+            entity_id: input_number.ha3d_test_venetian_position
+          data:
+            value: '{{ position }}'
+        set_cover_tilt_position:
+          action: input_number.set_value
+          target:
+            entity_id: input_number.ha3d_test_venetian_tilt
+          data:
+            value: '{{ tilt }}'

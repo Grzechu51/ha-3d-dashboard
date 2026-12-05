@@ -20,7 +20,7 @@ external repository requirements:
 
 Recommended repository metadata:
 
-- description: `Native 3D Home Assistant dashboard and editor based on Pascal`
+- description: `Interactive 3D home dashboard and editor for Home Assistant`
 - topics: `home-assistant`, `hacs`, `3d-dashboard`, `smart-home`
 
 Changing a repository to public makes its contents visible and forkable on

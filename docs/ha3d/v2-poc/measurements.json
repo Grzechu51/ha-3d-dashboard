@@ -1,0 +1,2219 @@
+{
+  "date": "2026-10-11",
+  "sourceHash": "79bb6e951a8312001f872d2ed5744bda8e63db2eec5a29738a571cce72ce6a09",
+  "scene": {
+    "glb": {
+      "file": "scene.glb",
+      "sha256": "d725a47e4811e8a7bfb1d066cd2dc34527487c3ad4b78154b326522ba385cf3b",
+      "bytes": 21509468
+    },
+    "geometry": {
+      "meshes": 312,
+      "triangles": 117945,
+      "texturedMaterials": 66,
+      "uv2Meshes": 10
+    },
+    "semanticObjects": 81,
+    "rooms": 6,
+    "realEmitters": 6,
+    "stressEmitters": 10,
+    "missingBindingTargets": 3,
+    "editorProxiesRemoved": 30,
+    "generatedNormals": 3,
+    "aoUvFallbackReferences": 2,
+    "materials": 54,
+    "embeddedTextures": 21,
+    "animationClips": 13
+  },
+  "method": {
+    "warmupMs": 500,
+    "measurementMs": 2500,
+    "cpu": "update + render submission, not CPU utilization",
+    "gpu": "available non-disjoint EXT_disjoint_timer_query_webgl2 results",
+    "triangles": "GL draw counts, including indexed/nonindexed/instanced draws and repeated shadow passes",
+    "transmission": "native Three.js transmission pass; PlayCanvas camera renderSceneColorMap enabled; clear glass excluded from opaque shadow casters",
+    "memory": "PlayCanvas allocation estimate; Three.js object counts; no measured device VRAM",
+    "onOff": "CPU state change to second RAF; no HA or display presentation timestamps",
+    "mobileTested": false,
+    "photometryCalibrated": false
+  },
+  "engines": {
+    "playcanvas": {
+      "benchmarks": [
+        {
+          "engine": "playcanvas",
+          "versions": {
+            "playcanvas": "2.23.2",
+            "three": "186"
+          },
+          "backend": "WebGL2",
+          "sceneHash": "d725a47e4811e8a7bfb1d066cd2dc34527487c3ad4b78154b326522ba385cf3b",
+          "sourceHash": "79bb6e951a8312001f872d2ed5744bda8e63db2eec5a29738a571cce72ce6a09",
+          "settings": {
+            "count": 1,
+            "time": "night",
+            "color": "white",
+            "shadows": "all",
+            "view": "perspective"
+          },
+          "camera": {
+            "position": [
+              9,
+              11,
+              11.3
+            ],
+            "target": [
+              0,
+              0.8,
+              0.2999999999999998
+            ],
+            "fov": 45,
+            "projection": "perspective"
+          },
+          "resolution": [
+            1280,
+            720
+          ],
+          "hardware": {
+            "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+            "maxFragmentSamplers": 16,
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          },
+          "firstRenderMs": 430.9000000022352,
+          "firstSubmitSinceNavigationMs": 681.1000000014901,
+          "frames": 412,
+          "meanFrameMs": 6.060922330097084,
+          "p95FrameMs": 6.19999999999709,
+          "fps": 164.9913900124145,
+          "cpuSubmitMs": 1.8902912620292271,
+          "gpuMs": 0.42663081840193906,
+          "gpuSamples": 413,
+          "gpuProvenance": "EXT_disjoint_timer_query_webgl2; available non-disjoint results",
+          "drawCalls": 1115,
+          "renderedTriangles": 323944,
+          "memory": {
+            "bytes": 207638146,
+            "provenance": "engine allocation estimate; not device VRAM"
+          },
+          "shadowQuality": {
+            "localFacePixels": 256,
+            "sunPixels": 2048,
+            "playcanvasAtlasPixels": 3072,
+            "exposure": 0.9999999999999998
+          },
+          "realEmitters": 6,
+          "activeSources": 1,
+          "shadowSources": 1,
+          "activeTestSources": 0,
+          "capturedErrorsTotal": 0,
+          "errorsDuringMeasurement": 0,
+          "imageValid": true,
+          "occlusionDiagnostic": false,
+          "performanceCandidate": true
+        },
+        {
+          "engine": "playcanvas",
+          "versions": {
+            "playcanvas": "2.23.2",
+            "three": "186"
+          },
+          "backend": "WebGL2",
+          "sceneHash": "d725a47e4811e8a7bfb1d066cd2dc34527487c3ad4b78154b326522ba385cf3b",
+          "sourceHash": "79bb6e951a8312001f872d2ed5744bda8e63db2eec5a29738a571cce72ce6a09",
+          "settings": {
+            "count": 4,
+            "time": "night",
+            "color": "white",
+            "shadows": "all",
+            "view": "perspective"
+          },
+          "camera": {
+            "position": [
+              9,
+              11,
+              11.3
+            ],
+            "target": [
+              0,
+              0.8,
+              0.2999999999999998
+            ],
+            "fov": 45,
+            "projection": "perspective"
+          },
+          "resolution": [
+            1280,
+            720
+          ],
+          "hardware": {
+            "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+            "maxFragmentSamplers": 16,
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          },
+          "firstRenderMs": 430.9000000022352,
+          "firstSubmitSinceNavigationMs": 681.1000000014901,
+          "frames": 407,
+          "meanFrameMs": 6.135380835380841,
+          "p95FrameMs": 6.19999999999709,
+          "fps": 162.98906731808884,
+          "cpuSubmitMs": 3.097051597014985,
+          "gpuMs": 1.2290587450980393,
+          "gpuSamples": 408,
+          "gpuProvenance": "EXT_disjoint_timer_query_webgl2; available non-disjoint results",
+          "drawCalls": 2210,
+          "renderedTriangles": 719030,
+          "memory": {
+            "bytes": 207638146,
+            "provenance": "engine allocation estimate; not device VRAM"
+          },
+          "shadowQuality": {
+            "localFacePixels": 256,
+            "sunPixels": 2048,
+            "playcanvasAtlasPixels": 3072,
+            "exposure": 0.9999999999999998
+          },
+          "realEmitters": 6,
+          "activeSources": 4,
+          "shadowSources": 4,
+          "activeTestSources": 0,
+          "capturedErrorsTotal": 0,
+          "errorsDuringMeasurement": 0,
+          "imageValid": true,
+          "occlusionDiagnostic": false,
+          "performanceCandidate": true
+        },
+        {
+          "engine": "playcanvas",
+          "versions": {
+            "playcanvas": "2.23.2",
+            "three": "186"
+          },
+          "backend": "WebGL2",
+          "sceneHash": "d725a47e4811e8a7bfb1d066cd2dc34527487c3ad4b78154b326522ba385cf3b",
+          "sourceHash": "79bb6e951a8312001f872d2ed5744bda8e63db2eec5a29738a571cce72ce6a09",
+          "settings": {
+            "count": 6,
+            "time": "night",
+            "color": "white",
+            "shadows": "all",
+            "view": "perspective"
+          },
+          "camera": {
+            "position": [
+              9,
+              11,
+              11.3
+            ],
+            "target": [
+              0,
+              0.8,
+              0.2999999999999998
+            ],
+            "fov": 45,
+            "projection": "perspective"
+          },
+          "resolution": [
+            1280,
+            720
+          ],
+          "hardware": {
+            "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+            "maxFragmentSamplers": 16,
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          },
+          "firstRenderMs": 430.9000000022352,
+          "firstSubmitSinceNavigationMs": 681.1000000014901,
+          "frames": 381,
+          "meanFrameMs": 6.569816272965875,
+          "p95FrameMs": 12.099999999998545,
+          "fps": 152.21125804003046,
+          "cpuSubmitMs": 4.198950131147552,
+          "gpuMs": 5.5978451937172755,
+          "gpuSamples": 382,
+          "gpuProvenance": "EXT_disjoint_timer_query_webgl2; available non-disjoint results",
+          "drawCalls": 2960,
+          "renderedTriangles": 894773,
+          "memory": {
+            "bytes": 207638146,
+            "provenance": "engine allocation estimate; not device VRAM"
+          },
+          "shadowQuality": {
+            "localFacePixels": 256,
+            "sunPixels": 2048,
+            "playcanvasAtlasPixels": 3072,
+            "exposure": 0.9999999999999998
+          },
+          "realEmitters": 6,
+          "activeSources": 6,
+          "shadowSources": 6,
+          "activeTestSources": 0,
+          "capturedErrorsTotal": 0,
+          "errorsDuringMeasurement": 0,
+          "imageValid": true,
+          "occlusionDiagnostic": false,
+          "performanceCandidate": true
+        },
+        {
+          "engine": "playcanvas",
+          "versions": {
+            "playcanvas": "2.23.2",
+            "three": "186"
+          },
+          "backend": "WebGL2",
+          "sceneHash": "d725a47e4811e8a7bfb1d066cd2dc34527487c3ad4b78154b326522ba385cf3b",
+          "sourceHash": "79bb6e951a8312001f872d2ed5744bda8e63db2eec5a29738a571cce72ce6a09",
+          "settings": {
+            "count": 8,
+            "time": "night",
+            "color": "white",
+            "shadows": "all",
+            "view": "perspective"
+          },
+          "camera": {
+            "position": [
+              9,
+              11,
+              11.3
+            ],
+            "target": [
+              0,
+              0.8,
+              0.2999999999999998
+            ],
+            "fov": 45,
+            "projection": "perspective"
+          },
+          "resolution": [
+            1280,
+            720
+          ],
+          "hardware": {
+            "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+            "maxFragmentSamplers": 16,
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          },
+          "firstRenderMs": 430.9000000022352,
+          "firstSubmitSinceNavigationMs": 681.1000000014901,
+          "frames": 347,
+          "meanFrameMs": 7.17896253602305,
+          "p95FrameMs": 12.19999999999709,
+          "fps": 139.29589338043442,
+          "cpuSubmitMs": 5.108933717602869,
+          "gpuMs": 6.582581701149423,
+          "gpuSamples": 348,
+          "gpuProvenance": "EXT_disjoint_timer_query_webgl2; available non-disjoint results",
+          "drawCalls": 3686,
+          "renderedTriangles": 1135127,
+          "memory": {
+            "bytes": 207639682,
+            "provenance": "engine allocation estimate; not device VRAM"
+          },
+          "shadowQuality": {
+            "localFacePixels": 256,
+            "sunPixels": 2048,
+            "playcanvasAtlasPixels": 3072,
+            "exposure": 0.9999999999999998
+          },
+          "realEmitters": 6,
+          "activeSources": 8,
+          "shadowSources": 8,
+          "activeTestSources": 2,
+          "capturedErrorsTotal": 0,
+          "errorsDuringMeasurement": 0,
+          "imageValid": true,
+          "occlusionDiagnostic": false,
+          "performanceCandidate": true
+        },
+        {
+          "engine": "playcanvas",
+          "versions": {
+            "playcanvas": "2.23.2",
+            "three": "186"
+          },
+          "backend": "WebGL2",
+          "sceneHash": "d725a47e4811e8a7bfb1d066cd2dc34527487c3ad4b78154b326522ba385cf3b",
+          "sourceHash": "79bb6e951a8312001f872d2ed5744bda8e63db2eec5a29738a571cce72ce6a09",
+          "settings": {
+            "count": 12,
+            "time": "night",
+            "color": "white",
+            "shadows": "all",
+            "view": "perspective"
+          },
+          "camera": {
+            "position": [
+              9,
+              11,
+              11.3
+            ],
+            "target": [
+              0,
+              0.8,
+              0.2999999999999998
+            ],
+            "fov": 45,
+            "projection": "perspective"
+          },
+          "resolution": [
+            1280,
+            720
+          ],
+          "hardware": {
+            "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+            "maxFragmentSamplers": 16,
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          },
+          "firstRenderMs": 430.9000000022352,
+          "firstSubmitSinceNavigationMs": 681.1000000014901,
+          "frames": 181,
+          "meanFrameMs": 13.795580110497237,
+          "p95FrameMs": 24.10000000000582,
+          "fps": 72.48698438125751,
+          "cpuSubmitMs": 13.360773480564191,
+          "gpuMs": 12.233064087912085,
+          "gpuSamples": 182,
+          "gpuProvenance": "EXT_disjoint_timer_query_webgl2; available non-disjoint results",
+          "drawCalls": 5274,
+          "renderedTriangles": 1463565,
+          "memory": {
+            "bytes": 207642754,
+            "provenance": "engine allocation estimate; not device VRAM"
+          },
+          "shadowQuality": {
+            "localFacePixels": 256,
+            "sunPixels": 2048,
+            "playcanvasAtlasPixels": 3072,
+            "exposure": 0.9999999999999998
+          },
+          "realEmitters": 6,
+          "activeSources": 12,
+          "shadowSources": 12,
+          "activeTestSources": 6,
+          "capturedErrorsTotal": 0,
+          "errorsDuringMeasurement": 0,
+          "imageValid": true,
+          "occlusionDiagnostic": false,
+          "performanceCandidate": true
+        },
+        {
+          "engine": "playcanvas",
+          "versions": {
+            "playcanvas": "2.23.2",
+            "three": "186"
+          },
+          "backend": "WebGL2",
+          "sceneHash": "d725a47e4811e8a7bfb1d066cd2dc34527487c3ad4b78154b326522ba385cf3b",
+          "sourceHash": "79bb6e951a8312001f872d2ed5744bda8e63db2eec5a29738a571cce72ce6a09",
+          "settings": {
+            "count": 16,
+            "time": "night",
+            "color": "white",
+            "shadows": "all",
+            "view": "perspective"
+          },
+          "camera": {
+            "position": [
+              9,
+              11,
+              11.3
+            ],
+            "target": [
+              0,
+              0.8,
+              0.2999999999999998
+            ],
+            "fov": 45,
+            "projection": "perspective"
+          },
+          "resolution": [
+            1280,
+            720
+          ],
+          "hardware": {
+            "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+            "maxFragmentSamplers": 16,
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          },
+          "firstRenderMs": 430.9000000022352,
+          "firstSubmitSinceNavigationMs": 681.1000000014901,
+          "frames": 172,
+          "meanFrameMs": 14.517441860465116,
+          "p95FrameMs": 18.30000000000291,
+          "fps": 68.88265919102923,
+          "cpuSubmitMs": 14.0546511626954,
+          "gpuMs": 13.162506913294797,
+          "gpuSamples": 173,
+          "gpuProvenance": "EXT_disjoint_timer_query_webgl2; available non-disjoint results",
+          "drawCalls": 6846,
+          "renderedTriangles": 1916014,
+          "memory": {
+            "bytes": 207645826,
+            "provenance": "engine allocation estimate; not device VRAM"
+          },
+          "shadowQuality": {
+            "localFacePixels": 256,
+            "sunPixels": 2048,
+            "playcanvasAtlasPixels": 3072,
+            "exposure": 0.9999999999999998
+          },
+          "realEmitters": 6,
+          "activeSources": 16,
+          "shadowSources": 16,
+          "activeTestSources": 10,
+          "capturedErrorsTotal": 0,
+          "errorsDuringMeasurement": 0,
+          "imageValid": true,
+          "occlusionDiagnostic": false,
+          "performanceCandidate": true
+        },
+        {
+          "engine": "playcanvas",
+          "versions": {
+            "playcanvas": "2.23.2",
+            "three": "186"
+          },
+          "backend": "WebGL2",
+          "sceneHash": "d725a47e4811e8a7bfb1d066cd2dc34527487c3ad4b78154b326522ba385cf3b",
+          "sourceHash": "79bb6e951a8312001f872d2ed5744bda8e63db2eec5a29738a571cce72ce6a09",
+          "settings": {
+            "count": 16,
+            "time": "night",
+            "color": "white",
+            "shadows": "all",
+            "view": "perspective"
+          },
+          "camera": {
+            "position": [
+              9,
+              11,
+              11.3
+            ],
+            "target": [
+              0,
+              0.8,
+              0.2999999999999998
+            ],
+            "fov": 45,
+            "projection": "perspective"
+          },
+          "resolution": [
+            1280,
+            720
+          ],
+          "hardware": {
+            "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+            "maxFragmentSamplers": 16,
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          },
+          "firstRenderMs": 430.9000000022352,
+          "firstSubmitSinceNavigationMs": 681.1000000014901,
+          "frames": 185,
+          "meanFrameMs": 13.530810810810795,
+          "p95FrameMs": 18.30000000000291,
+          "fps": 73.90540108660923,
+          "cpuSubmitMs": 13.031351351375516,
+          "gpuMs": 12.391103139784935,
+          "gpuSamples": 186,
+          "gpuProvenance": "EXT_disjoint_timer_query_webgl2; available non-disjoint results",
+          "drawCalls": 6846,
+          "renderedTriangles": 1916014,
+          "memory": {
+            "bytes": 207645826,
+            "provenance": "engine allocation estimate; not device VRAM"
+          },
+          "shadowQuality": {
+            "localFacePixels": 256,
+            "sunPixels": 2048,
+            "playcanvasAtlasPixels": 3072,
+            "exposure": 0.9999999999999998
+          },
+          "realEmitters": 6,
+          "activeSources": 16,
+          "shadowSources": 16,
+          "activeTestSources": 10,
+          "capturedErrorsTotal": 0,
+          "errorsDuringMeasurement": 0,
+          "imageValid": true,
+          "occlusionDiagnostic": false,
+          "performanceCandidate": true
+        },
+        {
+          "engine": "playcanvas",
+          "versions": {
+            "playcanvas": "2.23.2",
+            "three": "186"
+          },
+          "backend": "WebGL2",
+          "sceneHash": "d725a47e4811e8a7bfb1d066cd2dc34527487c3ad4b78154b326522ba385cf3b",
+          "sourceHash": "79bb6e951a8312001f872d2ed5744bda8e63db2eec5a29738a571cce72ce6a09",
+          "settings": {
+            "count": 16,
+            "time": "night",
+            "color": "white",
+            "shadows": "4",
+            "view": "perspective"
+          },
+          "camera": {
+            "position": [
+              9,
+              11,
+              11.3
+            ],
+            "target": [
+              0,
+              0.8,
+              0.2999999999999998
+            ],
+            "fov": 45,
+            "projection": "perspective"
+          },
+          "resolution": [
+            1280,
+            720
+          ],
+          "hardware": {
+            "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+            "maxFragmentSamplers": 16,
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          },
+          "firstRenderMs": 430.9000000022352,
+          "firstSubmitSinceNavigationMs": 681.1000000014901,
+          "frames": 412,
+          "meanFrameMs": 6.060922330097084,
+          "p95FrameMs": 6.19999999999709,
+          "fps": 164.9913900124145,
+          "cpuSubmitMs": 2.876941747538456,
+          "gpuMs": 0.9777149830508469,
+          "gpuSamples": 413,
+          "gpuProvenance": "EXT_disjoint_timer_query_webgl2; available non-disjoint results",
+          "drawCalls": 2210,
+          "renderedTriangles": 719030,
+          "memory": {
+            "bytes": 207645826,
+            "provenance": "engine allocation estimate; not device VRAM"
+          },
+          "shadowQuality": {
+            "localFacePixels": 256,
+            "sunPixels": 2048,
+            "playcanvasAtlasPixels": 3072,
+            "exposure": 0.9999999999999998
+          },
+          "realEmitters": 6,
+          "activeSources": 16,
+          "shadowSources": 4,
+          "activeTestSources": 10,
+          "capturedErrorsTotal": 0,
+          "errorsDuringMeasurement": 0,
+          "imageValid": true,
+          "occlusionDiagnostic": true,
+          "performanceCandidate": false
+        },
+        {
+          "engine": "playcanvas",
+          "versions": {
+            "playcanvas": "2.23.2",
+            "three": "186"
+          },
+          "backend": "WebGL2",
+          "sceneHash": "d725a47e4811e8a7bfb1d066cd2dc34527487c3ad4b78154b326522ba385cf3b",
+          "sourceHash": "79bb6e951a8312001f872d2ed5744bda8e63db2eec5a29738a571cce72ce6a09",
+          "settings": {
+            "count": 16,
+            "time": "night",
+            "color": "white",
+            "shadows": "0",
+            "view": "perspective"
+          },
+          "camera": {
+            "position": [
+              9,
+              11,
+              11.3
+            ],
+            "target": [
+              0,
+              0.8,
+              0.2999999999999998
+            ],
+            "fov": 45,
+            "projection": "perspective"
+          },
+          "resolution": [
+            1280,
+            720
+          ],
+          "hardware": {
+            "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+            "maxFragmentSamplers": 16,
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          },
+          "firstRenderMs": 430.9000000022352,
+          "firstSubmitSinceNavigationMs": 681.1000000014901,
+          "frames": 411,
+          "meanFrameMs": 6.0608272506082725,
+          "p95FrameMs": 6.100000000005821,
+          "fps": 164.99397832195905,
+          "cpuSubmitMs": 1.2043795620619235,
+          "gpuMs": 0.5890558446601973,
+          "gpuSamples": 412,
+          "gpuProvenance": "EXT_disjoint_timer_query_webgl2; available non-disjoint results",
+          "drawCalls": 650,
+          "renderedTriangles": 228644,
+          "memory": {
+            "bytes": 207645826,
+            "provenance": "engine allocation estimate; not device VRAM"
+          },
+          "shadowQuality": {
+            "localFacePixels": 256,
+            "sunPixels": 2048,
+            "playcanvasAtlasPixels": 3072,
+            "exposure": 0.9999999999999998
+          },
+          "realEmitters": 6,
+          "activeSources": 16,
+          "shadowSources": 0,
+          "activeTestSources": 10,
+          "capturedErrorsTotal": 0,
+          "errorsDuringMeasurement": 0,
+          "imageValid": true,
+          "occlusionDiagnostic": true,
+          "performanceCandidate": false
+        },
+        {
+          "engine": "playcanvas",
+          "versions": {
+            "playcanvas": "2.23.2",
+            "three": "186"
+          },
+          "backend": "WebGL2",
+          "sceneHash": "d725a47e4811e8a7bfb1d066cd2dc34527487c3ad4b78154b326522ba385cf3b",
+          "sourceHash": "79bb6e951a8312001f872d2ed5744bda8e63db2eec5a29738a571cce72ce6a09",
+          "settings": {
+            "count": 16,
+            "time": "night",
+            "color": "white",
+            "shadows": "cached",
+            "view": "perspective"
+          },
+          "camera": {
+            "position": [
+              9,
+              11,
+              11.3
+            ],
+            "target": [
+              0,
+              0.8,
+              0.2999999999999998
+            ],
+            "fov": 45,
+            "projection": "perspective"
+          },
+          "resolution": [
+            1280,
+            720
+          ],
+          "hardware": {
+            "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+            "maxFragmentSamplers": 16,
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          },
+          "firstRenderMs": 430.9000000022352,
+          "firstSubmitSinceNavigationMs": 681.1000000014901,
+          "frames": 412,
+          "meanFrameMs": 6.060922330097084,
+          "p95FrameMs": 6.100000000005821,
+          "fps": 164.9913900124145,
+          "cpuSubmitMs": 0.9796116505071376,
+          "gpuMs": 0.7550916803874083,
+          "gpuSamples": 413,
+          "gpuProvenance": "EXT_disjoint_timer_query_webgl2; available non-disjoint results",
+          "drawCalls": 322,
+          "renderedTriangles": 110841,
+          "memory": {
+            "bytes": 207645826,
+            "provenance": "engine allocation estimate; not device VRAM"
+          },
+          "shadowQuality": {
+            "localFacePixels": 256,
+            "sunPixels": 2048,
+            "playcanvasAtlasPixels": 3072,
+            "exposure": 0.9999999999999998
+          },
+          "realEmitters": 6,
+          "activeSources": 16,
+          "shadowSources": 16,
+          "activeTestSources": 10,
+          "capturedErrorsTotal": 0,
+          "errorsDuringMeasurement": 0,
+          "imageValid": true,
+          "occlusionDiagnostic": false,
+          "performanceCandidate": true
+        }
+      ],
+      "functional": [
+        {
+          "testOnly": false,
+          "changedPixels": 14462,
+          "meanAbsoluteRgb": 3.96939525462963,
+          "sourceIndex": 0
+        },
+        {
+          "testOnly": false,
+          "changedPixels": 167649,
+          "meanAbsoluteRgb": 36.173649811921294,
+          "sourceIndex": 1
+        },
+        {
+          "testOnly": false,
+          "changedPixels": 85732,
+          "meanAbsoluteRgb": 20.45851924189815,
+          "sourceIndex": 2
+        },
+        {
+          "testOnly": false,
+          "changedPixels": 105473,
+          "meanAbsoluteRgb": 24.612566550925926,
+          "sourceIndex": 3
+        },
+        {
+          "testOnly": false,
+          "changedPixels": 15198,
+          "meanAbsoluteRgb": 4.190784143518519,
+          "sourceIndex": 4
+        },
+        {
+          "testOnly": false,
+          "changedPixels": 115575,
+          "meanAbsoluteRgb": 25.45335033275463,
+          "sourceIndex": 5
+        },
+        {
+          "testOnly": true,
+          "changedPixels": 199416,
+          "meanAbsoluteRgb": 46.432537977430556,
+          "sourceIndex": 6
+        },
+        {
+          "testOnly": true,
+          "changedPixels": 130050,
+          "meanAbsoluteRgb": 28.86879448784722,
+          "sourceIndex": 7
+        },
+        {
+          "testOnly": true,
+          "changedPixels": 29130,
+          "meanAbsoluteRgb": 7.967560402199074,
+          "sourceIndex": 8
+        },
+        {
+          "testOnly": true,
+          "changedPixels": 12947,
+          "meanAbsoluteRgb": 3.562647931134259,
+          "sourceIndex": 9
+        },
+        {
+          "testOnly": true,
+          "changedPixels": 12502,
+          "meanAbsoluteRgb": 3.40207103587963,
+          "sourceIndex": 10
+        },
+        {
+          "testOnly": true,
+          "changedPixels": 207958,
+          "meanAbsoluteRgb": 44.46993959780092,
+          "sourceIndex": 11
+        },
+        {
+          "testOnly": true,
+          "changedPixels": 200914,
+          "meanAbsoluteRgb": 46.41407877604167,
+          "sourceIndex": 12
+        },
+        {
+          "testOnly": true,
+          "changedPixels": 128244,
+          "meanAbsoluteRgb": 28.45477466724537,
+          "sourceIndex": 13
+        },
+        {
+          "testOnly": true,
+          "changedPixels": 29101,
+          "meanAbsoluteRgb": 7.958023003472222,
+          "sourceIndex": 14
+        },
+        {
+          "testOnly": true,
+          "changedPixels": 14121,
+          "meanAbsoluteRgb": 3.889892578125,
+          "sourceIndex": 15
+        }
+      ],
+      "colors": [
+        {
+          "color": "white",
+          "red": 66705225,
+          "green": 67242638,
+          "blue": 64854140
+        },
+        {
+          "color": "rgb",
+          "red": 27107949,
+          "green": 50783551,
+          "blue": 64854140
+        },
+        {
+          "color": "rgbw",
+          "red": 53496452,
+          "green": 55935484,
+          "blue": 65314707
+        },
+        {
+          "color": "warm",
+          "red": 66705225,
+          "green": 61691842,
+          "blue": 48837602
+        },
+        {
+          "color": "cool",
+          "red": 66705225,
+          "green": 67192796,
+          "blue": 64592440
+        },
+        {
+          "color": "dim",
+          "red": 59699386,
+          "green": 58805045,
+          "blue": 55878411
+        }
+      ],
+      "reverseActivation": {
+        "changedPixels": 0,
+        "meanAbsoluteRgb": 3.616898148148148e-07
+      },
+      "cameraReturn": {
+        "changedPixels": 0,
+        "meanAbsoluteRgb": 3.616898148148148e-07
+      },
+      "combinedStabilityValid": true,
+      "stabilitySources": 12,
+      "totalCapturedErrors": 0,
+      "supplement": {
+        "cachedSix": {
+          "engine": "playcanvas",
+          "versions": {
+            "playcanvas": "2.23.2",
+            "three": "186"
+          },
+          "backend": "WebGL2",
+          "sceneHash": "d725a47e4811e8a7bfb1d066cd2dc34527487c3ad4b78154b326522ba385cf3b",
+          "sourceHash": "79bb6e951a8312001f872d2ed5744bda8e63db2eec5a29738a571cce72ce6a09",
+          "settings": {
+            "count": 6,
+            "time": "night",
+            "color": "white",
+            "shadows": "cached",
+            "view": "perspective"
+          },
+          "camera": {
+            "position": [
+              9,
+              11,
+              11.3
+            ],
+            "target": [
+              0,
+              0.8,
+              0.2999999999999998
+            ],
+            "fov": 45,
+            "projection": "perspective"
+          },
+          "resolution": [
+            1280,
+            720
+          ],
+          "hardware": {
+            "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+            "maxFragmentSamplers": 16,
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          },
+          "firstRenderMs": 430.9000000022352,
+          "firstSubmitSinceNavigationMs": 681.1000000014901,
+          "frames": 412,
+          "meanFrameMs": 6.060922330097101,
+          "p95FrameMs": 6.19999999999709,
+          "fps": 164.99139001241403,
+          "cpuSubmitMs": 1.5696601942724104,
+          "gpuMs": 0.7895951186440674,
+          "gpuSamples": 413,
+          "gpuProvenance": "EXT_disjoint_timer_query_webgl2; available non-disjoint results",
+          "drawCalls": 322,
+          "renderedTriangles": 110841,
+          "memory": {
+            "bytes": 207645826,
+            "provenance": "engine allocation estimate; not device VRAM"
+          },
+          "shadowQuality": {
+            "localFacePixels": 256,
+            "sunPixels": 2048,
+            "playcanvasAtlasPixels": 3072,
+            "exposure": 0.9999999999999998
+          },
+          "realEmitters": 6,
+          "activeSources": 6,
+          "shadowSources": 6,
+          "activeTestSources": 0,
+          "capturedErrorsTotal": 0,
+          "errorsDuringMeasurement": 0,
+          "imageValid": true,
+          "occlusionDiagnostic": false,
+          "performanceCandidate": true
+        },
+        "onOff": [
+          {
+            "count": 0,
+            "cpuToSecondAnimationFrameMs": 10.899999998509884
+          },
+          {
+            "count": 6,
+            "cpuToSecondAnimationFrameMs": 12.5
+          },
+          {
+            "count": 0,
+            "cpuToSecondAnimationFrameMs": 11.5
+          },
+          {
+            "count": 6,
+            "cpuToSecondAnimationFrameMs": 13.199999999254942
+          }
+        ],
+        "sceneSwapToFirstSubmitMs": 311,
+        "sameAssetReparse": true
+      }
+    },
+    "three": {
+      "benchmarks": [
+        {
+          "engine": "three",
+          "versions": {
+            "playcanvas": "2.23.2",
+            "three": "186"
+          },
+          "backend": "WebGL2",
+          "sceneHash": "d725a47e4811e8a7bfb1d066cd2dc34527487c3ad4b78154b326522ba385cf3b",
+          "sourceHash": "79bb6e951a8312001f872d2ed5744bda8e63db2eec5a29738a571cce72ce6a09",
+          "settings": {
+            "count": 1,
+            "time": "night",
+            "color": "white",
+            "shadows": "all",
+            "view": "perspective"
+          },
+          "camera": {
+            "position": [
+              9,
+              11,
+              11.3
+            ],
+            "target": [
+              0,
+              0.8,
+              0.2999999999999998
+            ],
+            "fov": 45,
+            "projection": "perspective"
+          },
+          "resolution": [
+            1280,
+            720
+          ],
+          "hardware": {
+            "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+            "maxFragmentSamplers": 16,
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          },
+          "firstRenderMs": 515.1999999992549,
+          "firstSubmitSinceNavigationMs": 850.1999999992549,
+          "frames": 278,
+          "meanFrameMs": 8.960071942446048,
+          "p95FrameMs": 12.200000000004366,
+          "fps": 111.60624673812673,
+          "cpuSubmitMs": 8.73920863291932,
+          "gpuMs": 7.512337548387097,
+          "gpuSamples": 279,
+          "gpuProvenance": "EXT_disjoint_timer_query_webgl2; available non-disjoint results",
+          "drawCalls": 1609,
+          "renderedTriangles": 600012,
+          "memory": {
+            "textures": 31,
+            "geometries": 323,
+            "bytes": null
+          },
+          "shadowQuality": {
+            "localFacePixels": 256,
+            "sunPixels": 2048,
+            "playcanvasAtlasPixels": 3072,
+            "exposure": 1
+          },
+          "realEmitters": 6,
+          "activeSources": 1,
+          "shadowSources": 1,
+          "activeTestSources": 0,
+          "capturedErrorsTotal": 0,
+          "errorsDuringMeasurement": 0,
+          "imageValid": true,
+          "occlusionDiagnostic": false,
+          "performanceCandidate": true
+        },
+        {
+          "engine": "three",
+          "versions": {
+            "playcanvas": "2.23.2",
+            "three": "186"
+          },
+          "backend": "WebGL2",
+          "sceneHash": "d725a47e4811e8a7bfb1d066cd2dc34527487c3ad4b78154b326522ba385cf3b",
+          "sourceHash": "79bb6e951a8312001f872d2ed5744bda8e63db2eec5a29738a571cce72ce6a09",
+          "settings": {
+            "count": 4,
+            "time": "night",
+            "color": "white",
+            "shadows": "all",
+            "view": "perspective"
+          },
+          "camera": {
+            "position": [
+              9,
+              11,
+              11.3
+            ],
+            "target": [
+              0,
+              0.8,
+              0.2999999999999998
+            ],
+            "fov": 45,
+            "projection": "perspective"
+          },
+          "resolution": [
+            1280,
+            720
+          ],
+          "hardware": {
+            "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+            "maxFragmentSamplers": 16,
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          },
+          "firstRenderMs": 515.1999999992549,
+          "firstSubmitSinceNavigationMs": 850.1999999992549,
+          "frames": 186,
+          "meanFrameMs": 13.359677419354847,
+          "p95FrameMs": 18.200000000004366,
+          "fps": 74.85210672461663,
+          "cpuSubmitMs": 13.185483870927685,
+          "gpuMs": 12.09739328342246,
+          "gpuSamples": 187,
+          "gpuProvenance": "EXT_disjoint_timer_query_webgl2; available non-disjoint results",
+          "drawCalls": 3096,
+          "renderedTriangles": 1456509,
+          "memory": {
+            "textures": 31,
+            "geometries": 323,
+            "bytes": null
+          },
+          "shadowQuality": {
+            "localFacePixels": 256,
+            "sunPixels": 2048,
+            "playcanvasAtlasPixels": 3072,
+            "exposure": 1
+          },
+          "realEmitters": 6,
+          "activeSources": 4,
+          "shadowSources": 4,
+          "activeTestSources": 0,
+          "capturedErrorsTotal": 0,
+          "errorsDuringMeasurement": 0,
+          "imageValid": true,
+          "occlusionDiagnostic": false,
+          "performanceCandidate": true
+        },
+        {
+          "engine": "three",
+          "versions": {
+            "playcanvas": "2.23.2",
+            "three": "186"
+          },
+          "backend": "WebGL2",
+          "sceneHash": "d725a47e4811e8a7bfb1d066cd2dc34527487c3ad4b78154b326522ba385cf3b",
+          "sourceHash": "79bb6e951a8312001f872d2ed5744bda8e63db2eec5a29738a571cce72ce6a09",
+          "settings": {
+            "count": 6,
+            "time": "night",
+            "color": "white",
+            "shadows": "all",
+            "view": "perspective"
+          },
+          "camera": {
+            "position": [
+              9,
+              11,
+              11.3
+            ],
+            "target": [
+              0,
+              0.8,
+              0.2999999999999998
+            ],
+            "fov": 45,
+            "projection": "perspective"
+          },
+          "resolution": [
+            1280,
+            720
+          ],
+          "hardware": {
+            "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+            "maxFragmentSamplers": 16,
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          },
+          "firstRenderMs": 515.1999999992549,
+          "firstSubmitSinceNavigationMs": 850.1999999992549,
+          "frames": 152,
+          "meanFrameMs": 16.42828947368425,
+          "p95FrameMs": 18.299999999995634,
+          "fps": 60.87060990749255,
+          "cpuSubmitMs": 16.207894736925436,
+          "gpuMs": 15.410626928104568,
+          "gpuSamples": 153,
+          "gpuProvenance": "EXT_disjoint_timer_query_webgl2; available non-disjoint results",
+          "drawCalls": 4156,
+          "renderedTriangles": 1924935,
+          "memory": {
+            "textures": 31,
+            "geometries": 323,
+            "bytes": null
+          },
+          "shadowQuality": {
+            "localFacePixels": 256,
+            "sunPixels": 2048,
+            "playcanvasAtlasPixels": 3072,
+            "exposure": 1
+          },
+          "realEmitters": 6,
+          "activeSources": 6,
+          "shadowSources": 6,
+          "activeTestSources": 0,
+          "capturedErrorsTotal": 0,
+          "errorsDuringMeasurement": 0,
+          "imageValid": true,
+          "occlusionDiagnostic": false,
+          "performanceCandidate": true
+        },
+        {
+          "engine": "three",
+          "versions": {
+            "playcanvas": "2.23.2",
+            "three": "186"
+          },
+          "backend": "WebGL2",
+          "sceneHash": "d725a47e4811e8a7bfb1d066cd2dc34527487c3ad4b78154b326522ba385cf3b",
+          "sourceHash": "79bb6e951a8312001f872d2ed5744bda8e63db2eec5a29738a571cce72ce6a09",
+          "settings": {
+            "count": 8,
+            "time": "night",
+            "color": "white",
+            "shadows": "all",
+            "view": "perspective"
+          },
+          "camera": {
+            "position": [
+              9,
+              11,
+              11.3
+            ],
+            "target": [
+              0,
+              0.8,
+              0.2999999999999998
+            ],
+            "fov": 45,
+            "projection": "perspective"
+          },
+          "resolution": [
+            1280,
+            720
+          ],
+          "hardware": {
+            "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+            "maxFragmentSamplers": 16,
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          },
+          "firstRenderMs": 515.1999999992549,
+          "firstSubmitSinceNavigationMs": 850.1999999992549,
+          "frames": 121,
+          "meanFrameMs": 20.486776859504143,
+          "p95FrameMs": 24.30000000000291,
+          "fps": 48.81197305256361,
+          "cpuSubmitMs": 20.295041322523403,
+          "gpuMs": 19.41121914754098,
+          "gpuSamples": 122,
+          "gpuProvenance": "EXT_disjoint_timer_query_webgl2; available non-disjoint results",
+          "drawCalls": 5185,
+          "renderedTriangles": 2458582,
+          "memory": {
+            "textures": 33,
+            "geometries": 323,
+            "bytes": null
+          },
+          "shadowQuality": {
+            "localFacePixels": 256,
+            "sunPixels": 2048,
+            "playcanvasAtlasPixels": 3072,
+            "exposure": 1
+          },
+          "realEmitters": 6,
+          "activeSources": 8,
+          "shadowSources": 8,
+          "activeTestSources": 2,
+          "capturedErrorsTotal": 0,
+          "errorsDuringMeasurement": 0,
+          "imageValid": true,
+          "occlusionDiagnostic": false,
+          "performanceCandidate": true
+        },
+        {
+          "engine": "three",
+          "versions": {
+            "playcanvas": "2.23.2",
+            "three": "186"
+          },
+          "backend": "WebGL2",
+          "sceneHash": "d725a47e4811e8a7bfb1d066cd2dc34527487c3ad4b78154b326522ba385cf3b",
+          "sourceHash": "79bb6e951a8312001f872d2ed5744bda8e63db2eec5a29738a571cce72ce6a09",
+          "settings": {
+            "count": 12,
+            "time": "night",
+            "color": "white",
+            "shadows": "all",
+            "view": "perspective"
+          },
+          "camera": {
+            "position": [
+              9,
+              11,
+              11.3
+            ],
+            "target": [
+              0,
+              0.8,
+              0.2999999999999998
+            ],
+            "fov": 45,
+            "projection": "perspective"
+          },
+          "resolution": [
+            1280,
+            720
+          ],
+          "hardware": {
+            "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+            "maxFragmentSamplers": 16,
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          },
+          "firstRenderMs": 515.1999999992549,
+          "firstSubmitSinceNavigationMs": 850.1999999992549,
+          "frames": 88,
+          "meanFrameMs": 28.30795454545453,
+          "p95FrameMs": 30.400000000001455,
+          "fps": 35.32575970454821,
+          "cpuSubmitMs": 28.12159090937877,
+          "gpuMs": 26.81648323595506,
+          "gpuSamples": 89,
+          "gpuProvenance": "EXT_disjoint_timer_query_webgl2; available non-disjoint results",
+          "drawCalls": 7348,
+          "renderedTriangles": 3391805,
+          "memory": {
+            "textures": 37,
+            "geometries": 323,
+            "bytes": null
+          },
+          "shadowQuality": {
+            "localFacePixels": 256,
+            "sunPixels": 2048,
+            "playcanvasAtlasPixels": 3072,
+            "exposure": 1
+          },
+          "realEmitters": 6,
+          "activeSources": 12,
+          "shadowSources": 12,
+          "activeTestSources": 6,
+          "capturedErrorsTotal": 6,
+          "errorsDuringMeasurement": 0,
+          "imageValid": false,
+          "occlusionDiagnostic": false,
+          "performanceCandidate": false,
+          "failure": "FRAGMENT shader texture image units count exceeds MAX_TEXTURE_IMAGE_UNITS(16); missing PBR surfaces"
+        },
+        {
+          "engine": "three",
+          "versions": {
+            "playcanvas": "2.23.2",
+            "three": "186"
+          },
+          "backend": "WebGL2",
+          "sceneHash": "d725a47e4811e8a7bfb1d066cd2dc34527487c3ad4b78154b326522ba385cf3b",
+          "sourceHash": "79bb6e951a8312001f872d2ed5744bda8e63db2eec5a29738a571cce72ce6a09",
+          "settings": {
+            "count": 16,
+            "time": "night",
+            "color": "white",
+            "shadows": "all",
+            "view": "perspective"
+          },
+          "camera": {
+            "position": [
+              9,
+              11,
+              11.3
+            ],
+            "target": [
+              0,
+              0.8,
+              0.2999999999999998
+            ],
+            "fov": 45,
+            "projection": "perspective"
+          },
+          "resolution": [
+            1280,
+            720
+          ],
+          "hardware": {
+            "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+            "maxFragmentSamplers": 16,
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          },
+          "firstRenderMs": 515.1999999992549,
+          "firstSubmitSinceNavigationMs": 850.1999999992549,
+          "frames": 75,
+          "meanFrameMs": 33.13333333333333,
+          "p95FrameMs": 36.5,
+          "fps": 30.18108651911469,
+          "cpuSubmitMs": 32.89733333354195,
+          "gpuMs": 30.89043705263158,
+          "gpuSamples": 76,
+          "gpuProvenance": "EXT_disjoint_timer_query_webgl2; available non-disjoint results",
+          "drawCalls": 9521,
+          "renderedTriangles": 4435003,
+          "memory": {
+            "textures": 41,
+            "geometries": 323,
+            "bytes": null
+          },
+          "shadowQuality": {
+            "localFacePixels": 256,
+            "sunPixels": 2048,
+            "playcanvasAtlasPixels": 3072,
+            "exposure": 1
+          },
+          "realEmitters": 6,
+          "activeSources": 16,
+          "shadowSources": 16,
+          "activeTestSources": 10,
+          "capturedErrorsTotal": 25,
+          "errorsDuringMeasurement": 0,
+          "imageValid": false,
+          "occlusionDiagnostic": false,
+          "performanceCandidate": false,
+          "failure": "FRAGMENT shader texture image units count exceeds MAX_TEXTURE_IMAGE_UNITS(16); missing PBR surfaces"
+        },
+        {
+          "engine": "three",
+          "versions": {
+            "playcanvas": "2.23.2",
+            "three": "186"
+          },
+          "backend": "WebGL2",
+          "sceneHash": "d725a47e4811e8a7bfb1d066cd2dc34527487c3ad4b78154b326522ba385cf3b",
+          "sourceHash": "79bb6e951a8312001f872d2ed5744bda8e63db2eec5a29738a571cce72ce6a09",
+          "settings": {
+            "count": 16,
+            "time": "night",
+            "color": "white",
+            "shadows": "all",
+            "view": "perspective"
+          },
+          "camera": {
+            "position": [
+              9,
+              11,
+              11.3
+            ],
+            "target": [
+              0,
+              0.8,
+              0.2999999999999998
+            ],
+            "fov": 45,
+            "projection": "perspective"
+          },
+          "resolution": [
+            1280,
+            720
+          ],
+          "hardware": {
+            "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+            "maxFragmentSamplers": 16,
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          },
+          "firstRenderMs": 515.1999999992549,
+          "firstSubmitSinceNavigationMs": 850.1999999992549,
+          "frames": 78,
+          "meanFrameMs": 31.62435897435903,
+          "p95FrameMs": 36.400000000001455,
+          "fps": 31.62119430818497,
+          "cpuSubmitMs": 31.40512820533835,
+          "gpuMs": 29.753886784810128,
+          "gpuSamples": 79,
+          "gpuProvenance": "EXT_disjoint_timer_query_webgl2; available non-disjoint results",
+          "drawCalls": 9521,
+          "renderedTriangles": 4435003,
+          "memory": {
+            "textures": 41,
+            "geometries": 323,
+            "bytes": null
+          },
+          "shadowQuality": {
+            "localFacePixels": 256,
+            "sunPixels": 2048,
+            "playcanvasAtlasPixels": 3072,
+            "exposure": 1
+          },
+          "realEmitters": 6,
+          "activeSources": 16,
+          "shadowSources": 16,
+          "activeTestSources": 10,
+          "capturedErrorsTotal": 25,
+          "errorsDuringMeasurement": 0,
+          "imageValid": false,
+          "occlusionDiagnostic": false,
+          "performanceCandidate": false,
+          "failure": "FRAGMENT shader texture image units count exceeds MAX_TEXTURE_IMAGE_UNITS(16); missing PBR surfaces"
+        },
+        {
+          "engine": "three",
+          "versions": {
+            "playcanvas": "2.23.2",
+            "three": "186"
+          },
+          "backend": "WebGL2",
+          "sceneHash": "d725a47e4811e8a7bfb1d066cd2dc34527487c3ad4b78154b326522ba385cf3b",
+          "sourceHash": "79bb6e951a8312001f872d2ed5744bda8e63db2eec5a29738a571cce72ce6a09",
+          "settings": {
+            "count": 16,
+            "time": "night",
+            "color": "white",
+            "shadows": "4",
+            "view": "perspective"
+          },
+          "camera": {
+            "position": [
+              9,
+              11,
+              11.3
+            ],
+            "target": [
+              0,
+              0.8,
+              0.2999999999999998
+            ],
+            "fov": 45,
+            "projection": "perspective"
+          },
+          "resolution": [
+            1280,
+            720
+          ],
+          "hardware": {
+            "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+            "maxFragmentSamplers": 16,
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          },
+          "firstRenderMs": 515.1999999992549,
+          "firstSubmitSinceNavigationMs": 850.1999999992549,
+          "frames": 187,
+          "meanFrameMs": 13.353475935828909,
+          "p95FrameMs": 18.200000000004366,
+          "fps": 74.88686876777044,
+          "cpuSubmitMs": 13.158823529606995,
+          "gpuMs": 12.418010553191493,
+          "gpuSamples": 188,
+          "gpuProvenance": "EXT_disjoint_timer_query_webgl2; available non-disjoint results",
+          "drawCalls": 3096,
+          "renderedTriangles": 1456509,
+          "memory": {
+            "textures": 41,
+            "geometries": 323,
+            "bytes": null
+          },
+          "shadowQuality": {
+            "localFacePixels": 256,
+            "sunPixels": 2048,
+            "playcanvasAtlasPixels": 3072,
+            "exposure": 1
+          },
+          "realEmitters": 6,
+          "activeSources": 16,
+          "shadowSources": 4,
+          "activeTestSources": 10,
+          "capturedErrorsTotal": 25,
+          "errorsDuringMeasurement": 0,
+          "imageValid": true,
+          "occlusionDiagnostic": true,
+          "performanceCandidate": false
+        },
+        {
+          "engine": "three",
+          "versions": {
+            "playcanvas": "2.23.2",
+            "three": "186"
+          },
+          "backend": "WebGL2",
+          "sceneHash": "d725a47e4811e8a7bfb1d066cd2dc34527487c3ad4b78154b326522ba385cf3b",
+          "sourceHash": "79bb6e951a8312001f872d2ed5744bda8e63db2eec5a29738a571cce72ce6a09",
+          "settings": {
+            "count": 16,
+            "time": "night",
+            "color": "white",
+            "shadows": "0",
+            "view": "perspective"
+          },
+          "camera": {
+            "position": [
+              9,
+              11,
+              11.3
+            ],
+            "target": [
+              0,
+              0.8,
+              0.2999999999999998
+            ],
+            "fov": 45,
+            "projection": "perspective"
+          },
+          "resolution": [
+            1280,
+            720
+          ],
+          "hardware": {
+            "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+            "maxFragmentSamplers": 16,
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          },
+          "firstRenderMs": 515.1999999992549,
+          "firstSubmitSinceNavigationMs": 850.1999999992549,
+          "frames": 409,
+          "meanFrameMs": 6.105134474327628,
+          "p95FrameMs": 6.19999999999709,
+          "fps": 163.79655586704044,
+          "cpuSubmitMs": 5.546454767607754,
+          "gpuMs": 1.913402068292681,
+          "gpuSamples": 410,
+          "gpuProvenance": "EXT_disjoint_timer_query_webgl2; available non-disjoint results",
+          "drawCalls": 954,
+          "renderedTriangles": 352543,
+          "memory": {
+            "textures": 41,
+            "geometries": 323,
+            "bytes": null
+          },
+          "shadowQuality": {
+            "localFacePixels": 256,
+            "sunPixels": 2048,
+            "playcanvasAtlasPixels": 3072,
+            "exposure": 1
+          },
+          "realEmitters": 6,
+          "activeSources": 16,
+          "shadowSources": 0,
+          "activeTestSources": 10,
+          "capturedErrorsTotal": 25,
+          "errorsDuringMeasurement": 0,
+          "imageValid": true,
+          "occlusionDiagnostic": true,
+          "performanceCandidate": false
+        },
+        {
+          "engine": "three",
+          "versions": {
+            "playcanvas": "2.23.2",
+            "three": "186"
+          },
+          "backend": "WebGL2",
+          "sceneHash": "d725a47e4811e8a7bfb1d066cd2dc34527487c3ad4b78154b326522ba385cf3b",
+          "sourceHash": "79bb6e951a8312001f872d2ed5744bda8e63db2eec5a29738a571cce72ce6a09",
+          "settings": {
+            "count": 16,
+            "time": "night",
+            "color": "white",
+            "shadows": "cached",
+            "view": "perspective"
+          },
+          "camera": {
+            "position": [
+              9,
+              11,
+              11.3
+            ],
+            "target": [
+              0,
+              0.8,
+              0.2999999999999998
+            ],
+            "fov": 45,
+            "projection": "perspective"
+          },
+          "resolution": [
+            1280,
+            720
+          ],
+          "hardware": {
+            "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+            "maxFragmentSamplers": 16,
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          },
+          "firstRenderMs": 515.1999999992549,
+          "firstSubmitSinceNavigationMs": 850.1999999992549,
+          "frames": 412,
+          "meanFrameMs": 6.060922330097084,
+          "p95FrameMs": 6.100000000005821,
+          "fps": 164.9913900124145,
+          "cpuSubmitMs": 3.4048543688886372,
+          "gpuMs": 0.24761073123486566,
+          "gpuSamples": 413,
+          "gpuProvenance": "EXT_disjoint_timer_query_webgl2; available non-disjoint results",
+          "drawCalls": 639,
+          "renderedTriangles": 234764,
+          "memory": {
+            "textures": 41,
+            "geometries": 323,
+            "bytes": null
+          },
+          "shadowQuality": {
+            "localFacePixels": 256,
+            "sunPixels": 2048,
+            "playcanvasAtlasPixels": 3072,
+            "exposure": 1
+          },
+          "realEmitters": 6,
+          "activeSources": 16,
+          "shadowSources": 16,
+          "activeTestSources": 10,
+          "capturedErrorsTotal": 25,
+          "errorsDuringMeasurement": 0,
+          "imageValid": false,
+          "occlusionDiagnostic": false,
+          "performanceCandidate": false,
+          "failure": "FRAGMENT shader texture image units count exceeds MAX_TEXTURE_IMAGE_UNITS(16); missing PBR surfaces"
+        }
+      ],
+      "functional": [
+        {
+          "testOnly": false,
+          "changedPixels": 14806,
+          "meanAbsoluteRgb": 3.940705295138889,
+          "sourceIndex": 0
+        },
+        {
+          "testOnly": false,
+          "changedPixels": 132714,
+          "meanAbsoluteRgb": 14.281695601851851,
+          "sourceIndex": 1
+        },
+        {
+          "testOnly": false,
+          "changedPixels": 76891,
+          "meanAbsoluteRgb": 8.691004050925926,
+          "sourceIndex": 2
+        },
+        {
+          "testOnly": false,
+          "changedPixels": 88280,
+          "meanAbsoluteRgb": 14.561837022569444,
+          "sourceIndex": 3
+        },
+        {
+          "testOnly": false,
+          "changedPixels": 16079,
+          "meanAbsoluteRgb": 4.056005859375,
+          "sourceIndex": 4
+        },
+        {
+          "testOnly": false,
+          "changedPixels": 89885,
+          "meanAbsoluteRgb": 15.364534505208333,
+          "sourceIndex": 5
+        },
+        {
+          "testOnly": true,
+          "changedPixels": 171405,
+          "meanAbsoluteRgb": 19.498306929976852,
+          "sourceIndex": 6
+        },
+        {
+          "testOnly": true,
+          "changedPixels": 104432,
+          "meanAbsoluteRgb": 15.520434027777778,
+          "sourceIndex": 7
+        },
+        {
+          "testOnly": true,
+          "changedPixels": 29807,
+          "meanAbsoluteRgb": 7.113670428240741,
+          "sourceIndex": 8
+        },
+        {
+          "testOnly": true,
+          "changedPixels": 13458,
+          "meanAbsoluteRgb": 3.2581127025462964,
+          "sourceIndex": 9
+        },
+        {
+          "testOnly": true,
+          "changedPixels": 12476,
+          "meanAbsoluteRgb": 2.8044853153935185,
+          "sourceIndex": 10
+        },
+        {
+          "testOnly": true,
+          "changedPixels": 37063,
+          "meanAbsoluteRgb": 1.9116420717592593,
+          "sourceIndex": 11
+        },
+        {
+          "testOnly": true,
+          "changedPixels": 171099,
+          "meanAbsoluteRgb": 19.450232566550927,
+          "sourceIndex": 12
+        },
+        {
+          "testOnly": true,
+          "changedPixels": 102192,
+          "meanAbsoluteRgb": 15.262224754050926,
+          "sourceIndex": 13
+        },
+        {
+          "testOnly": true,
+          "changedPixels": 29717,
+          "meanAbsoluteRgb": 7.112254774305556,
+          "sourceIndex": 14
+        },
+        {
+          "testOnly": true,
+          "changedPixels": 14695,
+          "meanAbsoluteRgb": 3.5810040509259258,
+          "sourceIndex": 15
+        }
+      ],
+      "colors": [
+        {
+          "color": "white",
+          "red": 43215934,
+          "green": 40016429,
+          "blue": 37121371
+        },
+        {
+          "color": "rgb",
+          "red": 9893123,
+          "green": 16240066,
+          "blue": 35970354
+        },
+        {
+          "color": "rgbw",
+          "red": 21414696,
+          "green": 22749596,
+          "blue": 36660209
+        },
+        {
+          "color": "warm",
+          "red": 44033051,
+          "green": 32078747,
+          "blue": 20453263
+        },
+        {
+          "color": "cool",
+          "red": 43219213,
+          "green": 39943755,
+          "blue": 36790841
+        },
+        {
+          "color": "dim",
+          "red": 30428183,
+          "green": 26949002,
+          "blue": 24292982
+        }
+      ],
+      "reverseActivation": {
+        "changedPixels": 0,
+        "meanAbsoluteRgb": 0
+      },
+      "cameraReturn": {
+        "changedPixels": 0,
+        "meanAbsoluteRgb": 0
+      },
+      "combinedStabilityValid": false,
+      "stabilitySources": 12,
+      "totalCapturedErrors": 25,
+      "supplement": {
+        "cachedSix": {
+          "engine": "three",
+          "versions": {
+            "playcanvas": "2.23.2",
+            "three": "186"
+          },
+          "backend": "WebGL2",
+          "sceneHash": "d725a47e4811e8a7bfb1d066cd2dc34527487c3ad4b78154b326522ba385cf3b",
+          "sourceHash": "79bb6e951a8312001f872d2ed5744bda8e63db2eec5a29738a571cce72ce6a09",
+          "settings": {
+            "count": 6,
+            "time": "night",
+            "color": "white",
+            "shadows": "cached",
+            "view": "perspective"
+          },
+          "camera": {
+            "position": [
+              9,
+              11,
+              11.3
+            ],
+            "target": [
+              0,
+              0.8,
+              0.2999999999999998
+            ],
+            "fov": 45,
+            "projection": "perspective"
+          },
+          "resolution": [
+            1280,
+            720
+          ],
+          "hardware": {
+            "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+            "maxFragmentSamplers": 16,
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          },
+          "firstRenderMs": 515.1999999992549,
+          "firstSubmitSinceNavigationMs": 850.1999999992549,
+          "frames": 313,
+          "meanFrameMs": 7.997124600638997,
+          "p95FrameMs": 12.200000000011642,
+          "fps": 125.04494426910601,
+          "cpuSubmitMs": 7.617252396116147,
+          "gpuMs": 5.306137171974525,
+          "gpuSamples": 314,
+          "gpuProvenance": "EXT_disjoint_timer_query_webgl2; available non-disjoint results",
+          "drawCalls": 639,
+          "renderedTriangles": 234764,
+          "memory": {
+            "textures": 41,
+            "geometries": 323,
+            "bytes": null
+          },
+          "shadowQuality": {
+            "localFacePixels": 256,
+            "sunPixels": 2048,
+            "playcanvasAtlasPixels": 3072,
+            "exposure": 1
+          },
+          "realEmitters": 6,
+          "activeSources": 6,
+          "shadowSources": 6,
+          "activeTestSources": 0,
+          "capturedErrorsTotal": 25,
+          "errorsDuringMeasurement": 0,
+          "imageValid": true,
+          "occlusionDiagnostic": false,
+          "performanceCandidate": true
+        },
+        "onOff": [
+          {
+            "count": 0,
+            "cpuToSecondAnimationFrameMs": 14.5
+          },
+          {
+            "count": 6,
+            "cpuToSecondAnimationFrameMs": 33
+          },
+          {
+            "count": 0,
+            "cpuToSecondAnimationFrameMs": 15.5
+          },
+          {
+            "count": 6,
+            "cpuToSecondAnimationFrameMs": 27.5
+          }
+        ],
+        "sceneSwapToFirstSubmitMs": 686.4000000022352,
+        "sameAssetReparse": true
+      }
+    }
+  },
+  "occluderAudit": {
+    "sceneHash": "d725a47e4811e8a7bfb1d066cd2dc34527487c3ad4b78154b326522ba385cf3b",
+    "upwardRays": 6,
+    "ceilingsBlockUpwardRays": 6,
+    "windowPanes": 8,
+    "clearWindowPanes": 8,
+    "windowProbes": [
+      {
+        "probe": "largest pane triangle centroid, 0.3 m each side",
+        "clear": true,
+        "firstBlockerKind": null,
+        "firstBlockerMaterial": null,
+        "firstBlockerPart": null,
+        "blockerDistanceMeters": null
+      },
+      {
+        "probe": "largest pane triangle centroid, 0.3 m each side",
+        "clear": true,
+        "firstBlockerKind": null,
+        "firstBlockerMaterial": null,
+        "firstBlockerPart": null,
+        "blockerDistanceMeters": null
+      },
+      {
+        "probe": "largest pane triangle centroid, 0.3 m each side",
+        "clear": true,
+        "firstBlockerKind": null,
+        "firstBlockerMaterial": null,
+        "firstBlockerPart": null,
+        "blockerDistanceMeters": null
+      },
+      {
+        "probe": "largest pane triangle centroid, 0.3 m each side",
+        "clear": true,
+        "firstBlockerKind": null,
+        "firstBlockerMaterial": null,
+        "firstBlockerPart": null,
+        "blockerDistanceMeters": null
+      },
+      {
+        "probe": "largest pane triangle centroid, 0.3 m each side",
+        "clear": true,
+        "firstBlockerKind": null,
+        "firstBlockerMaterial": null,
+        "firstBlockerPart": null,
+        "blockerDistanceMeters": null
+      },
+      {
+        "probe": "largest pane triangle centroid, 0.3 m each side",
+        "clear": true,
+        "firstBlockerKind": null,
+        "firstBlockerMaterial": null,
+        "firstBlockerPart": null,
+        "blockerDistanceMeters": null
+      },
+      {
+        "probe": "largest pane triangle centroid, 0.3 m each side",
+        "clear": true,
+        "firstBlockerKind": null,
+        "firstBlockerMaterial": null,
+        "firstBlockerPart": null,
+        "blockerDistanceMeters": null
+      },
+      {
+        "probe": "largest pane triangle centroid, 0.3 m each side",
+        "clear": true,
+        "firstBlockerKind": null,
+        "firstBlockerMaterial": null,
+        "firstBlockerPart": null,
+        "blockerDistanceMeters": null
+      }
+    ],
+    "emitterPairs": 15,
+    "blockedEmitterPairs": 12,
+    "scope": "Shared GLB geometry only. Transmissive panes excluded from ray occlusion. This does not verify GPU shadow transmission or all room-to-room leaks."
+  },
+  "uv2": {
+    "glb": {
+      "file": "scene-uv2.glb",
+      "bytes": 25555952,
+      "sha256": "fec36e680295800e3f18d9782a52ce3a74b4e170b6a31945a9daf835a7ba2912"
+    },
+    "preparation": {
+      "tool": "glTF-Transform 4.5.1 / watlas 1.0.1",
+      "before": {
+        "triangles": 117457,
+        "vertices": 345221,
+        "uv2Primitives": 7,
+        "geometryHash": "ad7f06d5afc0826c9466f9ee4ab74fb0a31ee96eb40c2f08e812e4aa09a45d49"
+      },
+      "after": {
+        "triangles": 117457,
+        "vertices": 341156,
+        "uv2Primitives": 334,
+        "geometryHash": "ad7f06d5afc0826c9466f9ee4ab74fb0a31ee96eb40c2f08e812e4aa09a45d49"
+      },
+      "preparationMs": 14597.697,
+      "texcoord": 1,
+      "groupBy": "mesh",
+      "scope": "UV2 preparation only; no GI or HA state baked"
+    }
+  },
+  "bake": {
+    "before": {
+      "engine": "playcanvas",
+      "versions": {
+        "playcanvas": "2.23.2",
+        "three": "186"
+      },
+      "backend": "WebGL2",
+      "sceneHash": "fec36e680295800e3f18d9782a52ce3a74b4e170b6a31945a9daf835a7ba2912",
+      "sourceHash": "79bb6e951a8312001f872d2ed5744bda8e63db2eec5a29738a571cce72ce6a09",
+      "settings": {
+        "count": 6,
+        "time": "day",
+        "color": "white",
+        "shadows": "cached",
+        "view": "top"
+      },
+      "camera": {
+        "position": [
+          0,
+          17,
+          0.3009999999999998
+        ],
+        "target": [
+          0,
+          0.8,
+          0.2999999999999998
+        ],
+        "fov": 45,
+        "projection": "perspective"
+      },
+      "resolution": [
+        1280,
+        720
+      ],
+      "hardware": {
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "maxFragmentSamplers": 16,
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+      },
+      "firstRenderMs": 405.69999999925494,
+      "firstSubmitSinceNavigationMs": 738.3999999985099,
+      "frames": 412,
+      "meanFrameMs": 6.0609223300970925,
+      "p95FrameMs": 6.100000000005821,
+      "fps": 164.99139001241426,
+      "cpuSubmitMs": 1.30558252423206,
+      "gpuMs": 0.5025159128329302,
+      "gpuSamples": 413,
+      "gpuProvenance": "EXT_disjoint_timer_query_webgl2; available non-disjoint results",
+      "drawCalls": 308,
+      "renderedTriangles": 90537,
+      "memory": {
+        "bytes": 212865448,
+        "provenance": "engine allocation estimate; not device VRAM"
+      },
+      "shadowQuality": {
+        "localFacePixels": 256,
+        "sunPixels": 2048,
+        "playcanvasAtlasPixels": 3072,
+        "exposure": 0.9999999999999998
+      },
+      "realEmitters": 6,
+      "activeSources": 6,
+      "shadowSources": 6,
+      "activeTestSources": 0,
+      "capturedErrorsTotal": 0,
+      "errorsDuringMeasurement": 0,
+      "imageValid": true,
+      "occlusionDiagnostic": false,
+      "performanceCandidate": true
+    },
+    "after": {
+      "engine": "playcanvas",
+      "versions": {
+        "playcanvas": "2.23.2",
+        "three": "186"
+      },
+      "backend": "WebGL2",
+      "sceneHash": "fec36e680295800e3f18d9782a52ce3a74b4e170b6a31945a9daf835a7ba2912",
+      "sourceHash": "79bb6e951a8312001f872d2ed5744bda8e63db2eec5a29738a571cce72ce6a09",
+      "settings": {
+        "count": 6,
+        "time": "day",
+        "color": "white",
+        "shadows": "cached",
+        "view": "top"
+      },
+      "camera": {
+        "position": [
+          0,
+          17,
+          0.3009999999999998
+        ],
+        "target": [
+          0,
+          0.8,
+          0.2999999999999998
+        ],
+        "fov": 45,
+        "projection": "perspective"
+      },
+      "resolution": [
+        1280,
+        720
+      ],
+      "hardware": {
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "maxFragmentSamplers": 16,
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+      },
+      "firstRenderMs": 405.69999999925494,
+      "firstSubmitSinceNavigationMs": 738.3999999985099,
+      "frames": 412,
+      "meanFrameMs": 6.060922330097084,
+      "p95FrameMs": 6.19999999999709,
+      "fps": 164.9913900124145,
+      "cpuSubmitMs": 1.538834951365891,
+      "gpuMs": 0.5321325714285702,
+      "gpuSamples": 413,
+      "gpuProvenance": "EXT_disjoint_timer_query_webgl2; available non-disjoint results",
+      "drawCalls": 308,
+      "renderedTriangles": 90537,
+      "memory": {
+        "bytes": 199271836,
+        "provenance": "engine allocation estimate; not device VRAM"
+      },
+      "shadowQuality": {
+        "localFacePixels": 256,
+        "sunPixels": 2048,
+        "playcanvasAtlasPixels": 3072,
+        "exposure": 0.9999999999999998
+      },
+      "realEmitters": 6,
+      "activeSources": 6,
+      "shadowSources": 6,
+      "activeTestSources": 0,
+      "capturedErrorsTotal": 0,
+      "errorsDuringMeasurement": 0,
+      "imageValid": true,
+      "occlusionDiagnostic": false,
+      "performanceCandidate": true
+    },
+    "bakeMs": 692,
+    "bakeTimeProvenance": "CPU elapsed around native synchronous bake and submission; no GPU completion fence",
+    "lightmappedComponents": 312,
+    "visualChange": {
+      "changedPixels": 641437,
+      "meanAbsoluteRgb": 11.21885669849537
+    },
+    "scope": "Native direct solar + ambient occlusion bake; not GI. HA lights remain dynamic. Daytime map only."
+  }
+}

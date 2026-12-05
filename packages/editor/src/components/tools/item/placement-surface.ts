@@ -1,3 +1,4 @@
+import type { AssetInput } from '@pascal-app/core'
 import type { Quaternion, Vector3 } from 'three'
 import type { SurfaceType } from './placement-types'
 
@@ -6,7 +7,7 @@ export function resolveItemPlacementSurfaceNormal(
   ghostWorldQuaternion: Quaternion,
   hostedItemWorldQuaternion: Quaternion | null,
   target: Vector3,
-  attachTo?: 'wall' | 'wall-side' | 'ceiling',
+  attachTo?: AssetInput['attachTo'],
 ): Vector3 {
   if (surface === 'block-face') {
     if (attachTo === 'ceiling') target.set(0, -1, 0)

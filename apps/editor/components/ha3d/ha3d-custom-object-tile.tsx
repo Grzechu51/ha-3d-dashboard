@@ -116,12 +116,15 @@ export function Ha3dCustomObjectTile() {
           <Upload className="h-7 w-7 text-cyan-300" />
         </span>
         <span className="truncate px-0.5 font-medium text-[11px] text-cyan-100">
-          {busy ? 'Reading GLB…' : 'Add GLB'}
+          {busy ? 'Reading GLB…' : 'Import GLB'}
         </span>
         <span className="px-0.5 text-[9px] leading-tight text-muted-foreground">Custom object</span>
       </button>
       {error ? (
-        <div className="absolute top-full right-0 left-0 z-20 mt-1 rounded-lg border border-destructive/30 bg-background/95 p-2 text-destructive text-[10px] shadow-xl">
+        <div
+          role="alert"
+          className="absolute top-full right-0 left-0 z-20 mt-1 rounded-lg border border-destructive/30 bg-background/95 p-2 text-destructive text-[10px] shadow-xl"
+        >
           {error}
         </div>
       ) : null}

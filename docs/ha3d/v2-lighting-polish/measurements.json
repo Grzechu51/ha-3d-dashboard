@@ -1,0 +1,1737 @@
+{
+  "date": "2026-10-15",
+  "sourceCheckpoint": "8e9b429b",
+  "scope": "Exact local.17 ZIP files, unchanged POC GLB, native panel with local HA transport fixture; not real HA or iOS",
+  "conditions": {
+    "viewport": [
+      1280,
+      720
+    ],
+    "canvas": [
+      1280,
+      445
+    ],
+    "camera": "top orthographic",
+    "mood": "Night",
+    "lamps": "ON",
+    "labels": false,
+    "dpr": 1,
+    "gpuTime": null,
+    "thermalTest": false,
+    "foreground": false,
+    "fpsAcceptance": "AWAITING FOREGROUND MEASUREMENT; Chromium background cap around 4 FPS, observed values excluded from renderer conclusions",
+    "preparation": "One REAL rebuild per quality, then incremental 6/16/50/100 cached masks; cumulative time includes geometry/window preparation and incremental configure calls",
+    "warmUpdates": "20 synchronous alternating OFF/ON calls per case; burst including buffer uploads, not frame time"
+  },
+  "hardware": {
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "maxTextureSize": 16384,
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+  },
+  "cases": [
+    {
+      "quality": "Low",
+      "resolution": [
+        960,
+        334
+      ],
+      "frames": 20,
+      "meanFrameMs": 252.08999999999978,
+      "p95FrameMs": 259.09999999999854,
+      "cpuSubmitMs": 1.5850000000093132,
+      "drawCalls": 326,
+      "renderedTriangles": 107462,
+      "durationMs": 5000,
+      "loadMs": 6759.100000000559,
+      "memory": {
+        "bytes": 10892618,
+        "provenance": "engine allocation estimate; not device VRAM"
+      },
+      "mode": "REAL",
+      "sources": 6,
+      "observedFps": 3.966837240668019,
+      "acceptedFps": null,
+      "localShadowLights": 0,
+      "shadowMaps": 0,
+      "response": {
+        "meshes": 6,
+        "vertices": 6435,
+        "cellMeters": 0.6,
+        "cached": true,
+        "generation": 2,
+        "prepareMs": 128.5,
+        "structuralTriangles": 3333,
+        "floorTriangles": 41,
+        "windowPortals": 7,
+        "exposedWindows": 7,
+        "windowSupport": [
+          {
+            "room": 0,
+            "litSamples": 616,
+            "maximum": 0.5116044878959656
+          },
+          {
+            "room": 1,
+            "litSamples": 833,
+            "maximum": 0.6131470203399658
+          },
+          {
+            "room": 2,
+            "litSamples": 152,
+            "maximum": 0.21911391615867615
+          },
+          {
+            "room": 3,
+            "litSamples": 0,
+            "maximum": 0
+          },
+          {
+            "room": 4,
+            "litSamples": 72,
+            "maximum": 0.22134287655353546
+          },
+          {
+            "room": 5,
+            "litSamples": 254,
+            "maximum": 0.9790293574333191
+          }
+        ],
+        "blockedCells": 428,
+        "visibilityRays": 10109,
+        "uniqueProbes": 6818,
+        "testRelocations": 27,
+        "testPlacementMs": 245.3999999994412,
+        "preparedSources": 6,
+        "unsupportedSources": 0
+      }
+    },
+    {
+      "quality": "Low",
+      "resolution": [
+        960,
+        334
+      ],
+      "frames": 21,
+      "meanFrameMs": 251.88095238095238,
+      "p95FrameMs": 253.3000000000029,
+      "cpuSubmitMs": 1.5666666665957087,
+      "drawCalls": 326,
+      "renderedTriangles": 107462,
+      "durationMs": 5000,
+      "loadMs": 6759.100000000559,
+      "memory": {
+        "bytes": 10892618,
+        "provenance": "engine allocation estimate; not device VRAM"
+      },
+      "mode": "STRESS",
+      "sources": 16,
+      "observedFps": 3.9701295018432745,
+      "acceptedFps": null,
+      "localShadowLights": 0,
+      "shadowMaps": 0,
+      "response": {
+        "meshes": 6,
+        "vertices": 6435,
+        "cellMeters": 0.6,
+        "cached": true,
+        "generation": 2,
+        "prepareMs": 128.5,
+        "structuralTriangles": 3333,
+        "floorTriangles": 41,
+        "windowPortals": 7,
+        "exposedWindows": 7,
+        "windowSupport": [
+          {
+            "room": 0,
+            "litSamples": 616,
+            "maximum": 0.5116044878959656
+          },
+          {
+            "room": 1,
+            "litSamples": 833,
+            "maximum": 0.6131470203399658
+          },
+          {
+            "room": 2,
+            "litSamples": 152,
+            "maximum": 0.21911391615867615
+          },
+          {
+            "room": 3,
+            "litSamples": 0,
+            "maximum": 0
+          },
+          {
+            "room": 4,
+            "litSamples": 72,
+            "maximum": 0.22134287655353546
+          },
+          {
+            "room": 5,
+            "litSamples": 254,
+            "maximum": 0.9790293574333191
+          }
+        ],
+        "blockedCells": 1318,
+        "visibilityRays": 17539,
+        "uniqueProbes": 6818,
+        "testRelocations": 27,
+        "testPlacementMs": 245.3999999994412,
+        "preparedSources": 16,
+        "unsupportedSources": 0
+      }
+    },
+    {
+      "quality": "Low",
+      "resolution": [
+        960,
+        334
+      ],
+      "frames": 21,
+      "meanFrameMs": 251.91428571428557,
+      "p95FrameMs": 253.20000000000437,
+      "cpuSubmitMs": 1.542857142919231,
+      "drawCalls": 326,
+      "renderedTriangles": 107462,
+      "durationMs": 5000,
+      "loadMs": 6759.100000000559,
+      "memory": {
+        "bytes": 10892618,
+        "provenance": "engine allocation estimate; not device VRAM"
+      },
+      "mode": "STRESS50",
+      "sources": 50,
+      "observedFps": 3.969604173755248,
+      "acceptedFps": null,
+      "localShadowLights": 0,
+      "shadowMaps": 0,
+      "response": {
+        "meshes": 6,
+        "vertices": 6435,
+        "cellMeters": 0.6,
+        "cached": true,
+        "generation": 2,
+        "prepareMs": 128.5,
+        "structuralTriangles": 3333,
+        "floorTriangles": 41,
+        "windowPortals": 7,
+        "exposedWindows": 7,
+        "windowSupport": [
+          {
+            "room": 0,
+            "litSamples": 616,
+            "maximum": 0.5116044878959656
+          },
+          {
+            "room": 1,
+            "litSamples": 833,
+            "maximum": 0.6131470203399658
+          },
+          {
+            "room": 2,
+            "litSamples": 152,
+            "maximum": 0.21911391615867615
+          },
+          {
+            "room": 3,
+            "litSamples": 0,
+            "maximum": 0
+          },
+          {
+            "room": 4,
+            "litSamples": 72,
+            "maximum": 0.22134287655353546
+          },
+          {
+            "room": 5,
+            "litSamples": 254,
+            "maximum": 0.9790293574333191
+          }
+        ],
+        "blockedCells": 4680,
+        "visibilityRays": 37848,
+        "uniqueProbes": 6818,
+        "testRelocations": 27,
+        "testPlacementMs": 245.3999999994412,
+        "preparedSources": 50,
+        "unsupportedSources": 0
+      }
+    },
+    {
+      "quality": "Low",
+      "resolution": [
+        960,
+        334
+      ],
+      "frames": 21,
+      "meanFrameMs": 251.6857142857147,
+      "p95FrameMs": 253.10000000000582,
+      "cpuSubmitMs": 1.3952380952292256,
+      "drawCalls": 326,
+      "renderedTriangles": 107462,
+      "durationMs": 5000,
+      "loadMs": 6759.100000000559,
+      "memory": {
+        "bytes": 10892618,
+        "provenance": "engine allocation estimate; not device VRAM"
+      },
+      "mode": "STRESS100",
+      "sources": 100,
+      "observedFps": 3.973209217845379,
+      "acceptedFps": null,
+      "localShadowLights": 0,
+      "shadowMaps": 0,
+      "response": {
+        "meshes": 6,
+        "vertices": 6435,
+        "cellMeters": 0.6,
+        "cached": true,
+        "generation": 2,
+        "prepareMs": 128.5,
+        "structuralTriangles": 3333,
+        "floorTriangles": 41,
+        "windowPortals": 7,
+        "exposedWindows": 7,
+        "windowSupport": [
+          {
+            "room": 0,
+            "litSamples": 616,
+            "maximum": 0.5116044878959656
+          },
+          {
+            "room": 1,
+            "litSamples": 833,
+            "maximum": 0.6131470203399658
+          },
+          {
+            "room": 2,
+            "litSamples": 152,
+            "maximum": 0.21911391615867615
+          },
+          {
+            "room": 3,
+            "litSamples": 0,
+            "maximum": 0
+          },
+          {
+            "room": 4,
+            "litSamples": 72,
+            "maximum": 0.22134287655353546
+          },
+          {
+            "room": 5,
+            "litSamples": 254,
+            "maximum": 0.9790293574333191
+          }
+        ],
+        "blockedCells": 9760,
+        "visibilityRays": 67590,
+        "uniqueProbes": 6818,
+        "testRelocations": 27,
+        "testPlacementMs": 245.3999999994412,
+        "preparedSources": 100,
+        "unsupportedSources": 0
+      }
+    },
+    {
+      "quality": "Medium",
+      "resolution": [
+        1280,
+        445
+      ],
+      "frames": 21,
+      "meanFrameMs": 251.30476190476233,
+      "p95FrameMs": 253.1999999999971,
+      "cpuSubmitMs": 1.3809523809080322,
+      "drawCalls": 326,
+      "renderedTriangles": 111022,
+      "durationMs": 5000,
+      "loadMs": 6759.100000000559,
+      "memory": {
+        "bytes": 11191642,
+        "provenance": "engine allocation estimate; not device VRAM"
+      },
+      "mode": "REAL",
+      "sources": 6,
+      "observedFps": 3.97923219767309,
+      "acceptedFps": null,
+      "localShadowLights": 0,
+      "shadowMaps": 0,
+      "response": {
+        "meshes": 6,
+        "vertices": 17115,
+        "cellMeters": 0.35,
+        "cached": true,
+        "generation": 3,
+        "prepareMs": 359.40000000037253,
+        "structuralTriangles": 3333,
+        "floorTriangles": 41,
+        "windowPortals": 7,
+        "exposedWindows": 7,
+        "windowSupport": [
+          {
+            "room": 0,
+            "litSamples": 1763,
+            "maximum": 0.6074921488761902
+          },
+          {
+            "room": 1,
+            "litSamples": 3243,
+            "maximum": 0.6711628437042236
+          },
+          {
+            "room": 2,
+            "litSamples": 656,
+            "maximum": 0.2256314903497696
+          },
+          {
+            "room": 3,
+            "litSamples": 0,
+            "maximum": 0
+          },
+          {
+            "room": 4,
+            "litSamples": 344,
+            "maximum": 0.22779007256031036
+          },
+          {
+            "room": 5,
+            "litSamples": 981,
+            "maximum": 1.0122623443603516
+          }
+        ],
+        "blockedCells": 800,
+        "visibilityRays": 29686,
+        "uniqueProbes": 17658,
+        "testRelocations": 27,
+        "testPlacementMs": 245.3999999994412,
+        "preparedSources": 6,
+        "unsupportedSources": 0
+      }
+    },
+    {
+      "quality": "Medium",
+      "resolution": [
+        1280,
+        445
+      ],
+      "frames": 21,
+      "meanFrameMs": 252.32380952380967,
+      "p95FrameMs": 267.59999999999127,
+      "cpuSubmitMs": 1.4523809523366036,
+      "drawCalls": 326,
+      "renderedTriangles": 111022,
+      "durationMs": 5000,
+      "loadMs": 6759.100000000559,
+      "memory": {
+        "bytes": 11191642,
+        "provenance": "engine allocation estimate; not device VRAM"
+      },
+      "mode": "STRESS",
+      "sources": 16,
+      "observedFps": 3.963161470521625,
+      "acceptedFps": null,
+      "localShadowLights": 0,
+      "shadowMaps": 0,
+      "response": {
+        "meshes": 6,
+        "vertices": 17115,
+        "cellMeters": 0.35,
+        "cached": true,
+        "generation": 3,
+        "prepareMs": 359.40000000037253,
+        "structuralTriangles": 3333,
+        "floorTriangles": 41,
+        "windowPortals": 7,
+        "exposedWindows": 7,
+        "windowSupport": [
+          {
+            "room": 0,
+            "litSamples": 1763,
+            "maximum": 0.6074921488761902
+          },
+          {
+            "room": 1,
+            "litSamples": 3243,
+            "maximum": 0.6711628437042236
+          },
+          {
+            "room": 2,
+            "litSamples": 656,
+            "maximum": 0.2256314903497696
+          },
+          {
+            "room": 3,
+            "litSamples": 0,
+            "maximum": 0
+          },
+          {
+            "room": 4,
+            "litSamples": 344,
+            "maximum": 0.22779007256031036
+          },
+          {
+            "room": 5,
+            "litSamples": 981,
+            "maximum": 1.0122623443603516
+          }
+        ],
+        "blockedCells": 2319,
+        "visibilityRays": 50500,
+        "uniqueProbes": 17658,
+        "testRelocations": 27,
+        "testPlacementMs": 245.3999999994412,
+        "preparedSources": 16,
+        "unsupportedSources": 0
+      }
+    },
+    {
+      "quality": "Medium",
+      "resolution": [
+        1280,
+        445
+      ],
+      "frames": 20,
+      "meanFrameMs": 252.76500000000016,
+      "p95FrameMs": 266.6000000000058,
+      "cpuSubmitMs": 1.3799999999348074,
+      "drawCalls": 326,
+      "renderedTriangles": 111022,
+      "durationMs": 5000,
+      "loadMs": 6759.100000000559,
+      "memory": {
+        "bytes": 11191642,
+        "provenance": "engine allocation estimate; not device VRAM"
+      },
+      "mode": "STRESS50",
+      "sources": 50,
+      "observedFps": 3.9562439420014615,
+      "acceptedFps": null,
+      "localShadowLights": 0,
+      "shadowMaps": 0,
+      "response": {
+        "meshes": 6,
+        "vertices": 17115,
+        "cellMeters": 0.35,
+        "cached": true,
+        "generation": 3,
+        "prepareMs": 359.40000000037253,
+        "structuralTriangles": 3333,
+        "floorTriangles": 41,
+        "windowPortals": 7,
+        "exposedWindows": 7,
+        "windowSupport": [
+          {
+            "room": 0,
+            "litSamples": 1763,
+            "maximum": 0.6074921488761902
+          },
+          {
+            "room": 1,
+            "litSamples": 3243,
+            "maximum": 0.6711628437042236
+          },
+          {
+            "room": 2,
+            "litSamples": 656,
+            "maximum": 0.2256314903497696
+          },
+          {
+            "room": 3,
+            "litSamples": 0,
+            "maximum": 0
+          },
+          {
+            "room": 4,
+            "litSamples": 344,
+            "maximum": 0.22779007256031036
+          },
+          {
+            "room": 5,
+            "litSamples": 981,
+            "maximum": 1.0122623443603516
+          }
+        ],
+        "blockedCells": 8674,
+        "visibilityRays": 107799,
+        "uniqueProbes": 17658,
+        "testRelocations": 27,
+        "testPlacementMs": 245.3999999994412,
+        "preparedSources": 50,
+        "unsupportedSources": 0
+      }
+    },
+    {
+      "quality": "Medium",
+      "resolution": [
+        1280,
+        445
+      ],
+      "frames": 21,
+      "meanFrameMs": 251.2476190476189,
+      "p95FrameMs": 253.1999999999971,
+      "cpuSubmitMs": 1.3952380952292256,
+      "drawCalls": 326,
+      "renderedTriangles": 111022,
+      "durationMs": 5000,
+      "loadMs": 6759.100000000559,
+      "memory": {
+        "bytes": 11191642,
+        "provenance": "engine allocation estimate; not device VRAM"
+      },
+      "mode": "STRESS100",
+      "sources": 100,
+      "observedFps": 3.980137219968919,
+      "acceptedFps": null,
+      "localShadowLights": 0,
+      "shadowMaps": 0,
+      "response": {
+        "meshes": 6,
+        "vertices": 17115,
+        "cellMeters": 0.35,
+        "cached": true,
+        "generation": 3,
+        "prepareMs": 359.40000000037253,
+        "structuralTriangles": 3333,
+        "floorTriangles": 41,
+        "windowPortals": 7,
+        "exposedWindows": 7,
+        "windowSupport": [
+          {
+            "room": 0,
+            "litSamples": 1763,
+            "maximum": 0.6074921488761902
+          },
+          {
+            "room": 1,
+            "litSamples": 3243,
+            "maximum": 0.6711628437042236
+          },
+          {
+            "room": 2,
+            "litSamples": 656,
+            "maximum": 0.2256314903497696
+          },
+          {
+            "room": 3,
+            "litSamples": 0,
+            "maximum": 0
+          },
+          {
+            "room": 4,
+            "litSamples": 344,
+            "maximum": 0.22779007256031036
+          },
+          {
+            "room": 5,
+            "litSamples": 981,
+            "maximum": 1.0122623443603516
+          }
+        ],
+        "blockedCells": 18089,
+        "visibilityRays": 190973,
+        "uniqueProbes": 17658,
+        "testRelocations": 27,
+        "testPlacementMs": 245.3999999994412,
+        "preparedSources": 100,
+        "unsupportedSources": 0
+      }
+    },
+    {
+      "quality": "High",
+      "resolution": [
+        1280,
+        445
+      ],
+      "frames": 21,
+      "meanFrameMs": 251.27142857142843,
+      "p95FrameMs": 253.10000000000582,
+      "cpuSubmitMs": 1.4523809523809523,
+      "drawCalls": 326,
+      "renderedTriangles": 118934,
+      "durationMs": 5000,
+      "loadMs": 6759.100000000559,
+      "memory": {
+        "bytes": 11856266,
+        "provenance": "engine allocation estimate; not device VRAM"
+      },
+      "mode": "REAL",
+      "sources": 6,
+      "observedFps": 3.979760077321055,
+      "acceptedFps": null,
+      "localShadowLights": 0,
+      "shadowMaps": 0,
+      "response": {
+        "meshes": 6,
+        "vertices": 40851,
+        "cellMeters": 0.25,
+        "cached": true,
+        "generation": 4,
+        "prepareMs": 717.4000000003725,
+        "structuralTriangles": 3333,
+        "floorTriangles": 41,
+        "windowPortals": 7,
+        "exposedWindows": 7,
+        "windowSupport": [
+          {
+            "room": 0,
+            "litSamples": 5199,
+            "maximum": 0.6074921488761902
+          },
+          {
+            "room": 1,
+            "litSamples": 6579,
+            "maximum": 0.6711628437042236
+          },
+          {
+            "room": 2,
+            "litSamples": 2052,
+            "maximum": 0.23698537051677704
+          },
+          {
+            "room": 3,
+            "litSamples": 0,
+            "maximum": 0
+          },
+          {
+            "room": 4,
+            "litSamples": 664,
+            "maximum": 0.22779007256031036
+          },
+          {
+            "room": 5,
+            "litSamples": 3352,
+            "maximum": 1.0258229970932007
+          }
+        ],
+        "blockedCells": 1319,
+        "visibilityRays": 65369,
+        "uniqueProbes": 41694,
+        "testRelocations": 27,
+        "testPlacementMs": 245.3999999994412,
+        "preparedSources": 6,
+        "unsupportedSources": 0
+      }
+    },
+    {
+      "quality": "High",
+      "resolution": [
+        1280,
+        445
+      ],
+      "frames": 20,
+      "meanFrameMs": 251.83500000000058,
+      "p95FrameMs": 253.1999999999971,
+      "cpuSubmitMs": 1.4800000000745057,
+      "drawCalls": 326,
+      "renderedTriangles": 118934,
+      "durationMs": 5000,
+      "loadMs": 6759.100000000559,
+      "memory": {
+        "bytes": 11856266,
+        "provenance": "engine allocation estimate; not device VRAM"
+      },
+      "mode": "STRESS",
+      "sources": 16,
+      "observedFps": 3.9708539321380973,
+      "acceptedFps": null,
+      "localShadowLights": 0,
+      "shadowMaps": 0,
+      "response": {
+        "meshes": 6,
+        "vertices": 40851,
+        "cellMeters": 0.25,
+        "cached": true,
+        "generation": 4,
+        "prepareMs": 717.4000000003725,
+        "structuralTriangles": 3333,
+        "floorTriangles": 41,
+        "windowPortals": 7,
+        "exposedWindows": 7,
+        "windowSupport": [
+          {
+            "room": 0,
+            "litSamples": 5199,
+            "maximum": 0.6074921488761902
+          },
+          {
+            "room": 1,
+            "litSamples": 6579,
+            "maximum": 0.6711628437042236
+          },
+          {
+            "room": 2,
+            "litSamples": 2052,
+            "maximum": 0.23698537051677704
+          },
+          {
+            "room": 3,
+            "litSamples": 0,
+            "maximum": 0
+          },
+          {
+            "room": 4,
+            "litSamples": 664,
+            "maximum": 0.22779007256031036
+          },
+          {
+            "room": 5,
+            "litSamples": 3352,
+            "maximum": 1.0258229970932007
+          }
+        ],
+        "blockedCells": 4370,
+        "visibilityRays": 116303,
+        "uniqueProbes": 41694,
+        "testRelocations": 27,
+        "testPlacementMs": 245.3999999994412,
+        "preparedSources": 16,
+        "unsupportedSources": 0
+      }
+    },
+    {
+      "quality": "High",
+      "resolution": [
+        1280,
+        445
+      ],
+      "frames": 21,
+      "meanFrameMs": 251.33333333333334,
+      "p95FrameMs": 253.10000000000582,
+      "cpuSubmitMs": 1.4285714286601259,
+      "drawCalls": 326,
+      "renderedTriangles": 118934,
+      "durationMs": 5000,
+      "loadMs": 6759.100000000559,
+      "memory": {
+        "bytes": 11856266,
+        "provenance": "engine allocation estimate; not device VRAM"
+      },
+      "mode": "STRESS50",
+      "sources": 50,
+      "observedFps": 3.9787798408488064,
+      "acceptedFps": null,
+      "localShadowLights": 0,
+      "shadowMaps": 0,
+      "response": {
+        "meshes": 6,
+        "vertices": 40851,
+        "cellMeters": 0.25,
+        "cached": true,
+        "generation": 4,
+        "prepareMs": 717.4000000003725,
+        "structuralTriangles": 3333,
+        "floorTriangles": 41,
+        "windowPortals": 7,
+        "exposedWindows": 7,
+        "windowSupport": [
+          {
+            "room": 0,
+            "litSamples": 5199,
+            "maximum": 0.6074921488761902
+          },
+          {
+            "room": 1,
+            "litSamples": 6579,
+            "maximum": 0.6711628437042236
+          },
+          {
+            "room": 2,
+            "litSamples": 2052,
+            "maximum": 0.23698537051677704
+          },
+          {
+            "room": 3,
+            "litSamples": 0,
+            "maximum": 0
+          },
+          {
+            "room": 4,
+            "litSamples": 664,
+            "maximum": 0.22779007256031036
+          },
+          {
+            "room": 5,
+            "litSamples": 3352,
+            "maximum": 1.0258229970932007
+          }
+        ],
+        "blockedCells": 17379,
+        "visibilityRays": 254998,
+        "uniqueProbes": 41694,
+        "testRelocations": 27,
+        "testPlacementMs": 245.3999999994412,
+        "preparedSources": 50,
+        "unsupportedSources": 0
+      }
+    },
+    {
+      "quality": "High",
+      "resolution": [
+        1280,
+        445
+      ],
+      "frames": 21,
+      "meanFrameMs": 251.21428571428572,
+      "p95FrameMs": 253,
+      "cpuSubmitMs": 1.4761904761461275,
+      "drawCalls": 326,
+      "renderedTriangles": 118934,
+      "durationMs": 5000,
+      "loadMs": 6759.100000000559,
+      "memory": {
+        "bytes": 11856266,
+        "provenance": "engine allocation estimate; not device VRAM"
+      },
+      "mode": "STRESS100",
+      "sources": 100,
+      "observedFps": 3.98066533977822,
+      "acceptedFps": null,
+      "localShadowLights": 0,
+      "shadowMaps": 0,
+      "response": {
+        "meshes": 6,
+        "vertices": 40851,
+        "cellMeters": 0.25,
+        "cached": true,
+        "generation": 4,
+        "prepareMs": 717.4000000003725,
+        "structuralTriangles": 3333,
+        "floorTriangles": 41,
+        "windowPortals": 7,
+        "exposedWindows": 7,
+        "windowSupport": [
+          {
+            "room": 0,
+            "litSamples": 5199,
+            "maximum": 0.6074921488761902
+          },
+          {
+            "room": 1,
+            "litSamples": 6579,
+            "maximum": 0.6711628437042236
+          },
+          {
+            "room": 2,
+            "litSamples": 2052,
+            "maximum": 0.23698537051677704
+          },
+          {
+            "room": 3,
+            "litSamples": 0,
+            "maximum": 0
+          },
+          {
+            "room": 4,
+            "litSamples": 664,
+            "maximum": 0.22779007256031036
+          },
+          {
+            "room": 5,
+            "litSamples": 3352,
+            "maximum": 1.0258229970932007
+          }
+        ],
+        "blockedCells": 36617,
+        "visibilityRays": 457023,
+        "uniqueProbes": 41694,
+        "testRelocations": 27,
+        "testPlacementMs": 245.3999999994412,
+        "preparedSources": 100,
+        "unsupportedSources": 0
+      }
+    },
+    {
+      "quality": "Ultra",
+      "resolution": [
+        1280,
+        445
+      ],
+      "frames": 21,
+      "meanFrameMs": 251.16190476190448,
+      "p95FrameMs": 253.09999999999127,
+      "cpuSubmitMs": 1.4095238095504188,
+      "drawCalls": 326,
+      "renderedTriangles": 127382,
+      "durationMs": 5000,
+      "loadMs": 6759.100000000559,
+      "memory": {
+        "bytes": 12565914,
+        "provenance": "engine allocation estimate; not device VRAM"
+      },
+      "mode": "REAL",
+      "sources": 6,
+      "observedFps": 3.981495525557414,
+      "acceptedFps": null,
+      "localShadowLights": 0,
+      "shadowMaps": 0,
+      "response": {
+        "meshes": 6,
+        "vertices": 66195,
+        "cellMeters": 0.18,
+        "cached": true,
+        "generation": 5,
+        "prepareMs": 1291.800000000745,
+        "structuralTriangles": 3333,
+        "floorTriangles": 41,
+        "windowPortals": 7,
+        "exposedWindows": 7,
+        "windowSupport": [
+          {
+            "room": 0,
+            "litSamples": 7208,
+            "maximum": 0.6541581749916077
+          },
+          {
+            "room": 1,
+            "litSamples": 14762,
+            "maximum": 0.6711628437042236
+          },
+          {
+            "room": 2,
+            "litSamples": 3382,
+            "maximum": 0.23698537051677704
+          },
+          {
+            "room": 3,
+            "litSamples": 0,
+            "maximum": 0
+          },
+          {
+            "room": 4,
+            "litSamples": 2120,
+            "maximum": 0.2386055588722229
+          },
+          {
+            "room": 5,
+            "litSamples": 4806,
+            "maximum": 1.0258229970932007
+          }
+        ],
+        "blockedCells": 1852,
+        "visibilityRays": 118817,
+        "uniqueProbes": 67266,
+        "testRelocations": 27,
+        "testPlacementMs": 245.3999999994412,
+        "preparedSources": 6,
+        "unsupportedSources": 0
+      }
+    },
+    {
+      "quality": "Ultra",
+      "resolution": [
+        1280,
+        445
+      ],
+      "frames": 21,
+      "meanFrameMs": 250.99523809523782,
+      "p95FrameMs": 253.10000000000582,
+      "cpuSubmitMs": 1.3857142856521976,
+      "drawCalls": 326,
+      "renderedTriangles": 127382,
+      "durationMs": 5000,
+      "loadMs": 6759.100000000559,
+      "memory": {
+        "bytes": 12565914,
+        "provenance": "engine allocation estimate; not device VRAM"
+      },
+      "mode": "STRESS",
+      "sources": 16,
+      "observedFps": 3.9841393310440387,
+      "acceptedFps": null,
+      "localShadowLights": 0,
+      "shadowMaps": 0,
+      "response": {
+        "meshes": 6,
+        "vertices": 66195,
+        "cellMeters": 0.18,
+        "cached": true,
+        "generation": 5,
+        "prepareMs": 1291.800000000745,
+        "structuralTriangles": 3333,
+        "floorTriangles": 41,
+        "windowPortals": 7,
+        "exposedWindows": 7,
+        "windowSupport": [
+          {
+            "room": 0,
+            "litSamples": 7208,
+            "maximum": 0.6541581749916077
+          },
+          {
+            "room": 1,
+            "litSamples": 14762,
+            "maximum": 0.6711628437042236
+          },
+          {
+            "room": 2,
+            "litSamples": 3382,
+            "maximum": 0.23698537051677704
+          },
+          {
+            "room": 3,
+            "litSamples": 0,
+            "maximum": 0
+          },
+          {
+            "room": 4,
+            "litSamples": 2120,
+            "maximum": 0.2386055588722229
+          },
+          {
+            "room": 5,
+            "litSamples": 4806,
+            "maximum": 1.0258229970932007
+          }
+        ],
+        "blockedCells": 5923,
+        "visibilityRays": 202081,
+        "uniqueProbes": 67266,
+        "testRelocations": 27,
+        "testPlacementMs": 245.3999999994412,
+        "preparedSources": 16,
+        "unsupportedSources": 0
+      }
+    },
+    {
+      "quality": "Ultra",
+      "resolution": [
+        1280,
+        445
+      ],
+      "frames": 20,
+      "meanFrameMs": 251.2,
+      "p95FrameMs": 253.10000000000582,
+      "cpuSubmitMs": 1.4450000000186265,
+      "drawCalls": 326,
+      "renderedTriangles": 127382,
+      "durationMs": 5000,
+      "loadMs": 6759.100000000559,
+      "memory": {
+        "bytes": 12565914,
+        "provenance": "engine allocation estimate; not device VRAM"
+      },
+      "mode": "STRESS50",
+      "sources": 50,
+      "observedFps": 3.980891719745223,
+      "acceptedFps": null,
+      "localShadowLights": 0,
+      "shadowMaps": 0,
+      "response": {
+        "meshes": 6,
+        "vertices": 66195,
+        "cellMeters": 0.18,
+        "cached": true,
+        "generation": 5,
+        "prepareMs": 1291.800000000745,
+        "structuralTriangles": 3333,
+        "floorTriangles": 41,
+        "windowPortals": 7,
+        "exposedWindows": 7,
+        "windowSupport": [
+          {
+            "room": 0,
+            "litSamples": 7208,
+            "maximum": 0.6541581749916077
+          },
+          {
+            "room": 1,
+            "litSamples": 14762,
+            "maximum": 0.6711628437042236
+          },
+          {
+            "room": 2,
+            "litSamples": 3382,
+            "maximum": 0.23698537051677704
+          },
+          {
+            "room": 3,
+            "litSamples": 0,
+            "maximum": 0
+          },
+          {
+            "room": 4,
+            "litSamples": 2120,
+            "maximum": 0.2386055588722229
+          },
+          {
+            "room": 5,
+            "litSamples": 4806,
+            "maximum": 1.0258229970932007
+          }
+        ],
+        "blockedCells": 23497,
+        "visibilityRays": 433176,
+        "uniqueProbes": 67266,
+        "testRelocations": 27,
+        "testPlacementMs": 245.3999999994412,
+        "preparedSources": 50,
+        "unsupportedSources": 0
+      }
+    },
+    {
+      "quality": "Ultra",
+      "resolution": [
+        1280,
+        445
+      ],
+      "frames": 20,
+      "meanFrameMs": 251.65999999999912,
+      "p95FrameMs": 253.19999999998254,
+      "cpuSubmitMs": 1.5050000000279398,
+      "drawCalls": 326,
+      "renderedTriangles": 127382,
+      "durationMs": 5000,
+      "loadMs": 6759.100000000559,
+      "memory": {
+        "bytes": 12565914,
+        "provenance": "engine allocation estimate; not device VRAM"
+      },
+      "mode": "STRESS100",
+      "sources": 100,
+      "observedFps": 3.97361519510452,
+      "acceptedFps": null,
+      "localShadowLights": 0,
+      "shadowMaps": 0,
+      "response": {
+        "meshes": 6,
+        "vertices": 66195,
+        "cellMeters": 0.18,
+        "cached": true,
+        "generation": 5,
+        "prepareMs": 1291.800000000745,
+        "structuralTriangles": 3333,
+        "floorTriangles": 41,
+        "windowPortals": 7,
+        "exposedWindows": 7,
+        "windowSupport": [
+          {
+            "room": 0,
+            "litSamples": 7208,
+            "maximum": 0.6541581749916077
+          },
+          {
+            "room": 1,
+            "litSamples": 14762,
+            "maximum": 0.6711628437042236
+          },
+          {
+            "room": 2,
+            "litSamples": 3382,
+            "maximum": 0.23698537051677704
+          },
+          {
+            "room": 3,
+            "litSamples": 0,
+            "maximum": 0
+          },
+          {
+            "room": 4,
+            "litSamples": 2120,
+            "maximum": 0.2386055588722229
+          },
+          {
+            "room": 5,
+            "litSamples": 4806,
+            "maximum": 1.0258229970932007
+          }
+        ],
+        "blockedCells": 49505,
+        "visibilityRays": 769722,
+        "uniqueProbes": 67266,
+        "testRelocations": 27,
+        "testPlacementMs": 245.3999999994412,
+        "preparedSources": 100,
+        "unsupportedSources": 0
+      }
+    }
+  ],
+  "preparation": [
+    {
+      "quality": "Low",
+      "mode": "REAL",
+      "qualityPrepareMs": 748.7999999998137,
+      "modePrepareMs": 0.8000000007450581,
+      "cumulativePrepareMs": 749.6000000005588
+    },
+    {
+      "quality": "Low",
+      "mode": "STRESS",
+      "qualityPrepareMs": 748.7999999998137,
+      "modePrepareMs": 36.69999999925494,
+      "cumulativePrepareMs": 786.2999999998137
+    },
+    {
+      "quality": "Low",
+      "mode": "STRESS50",
+      "qualityPrepareMs": 748.7999999998137,
+      "modePrepareMs": 96.29999999981374,
+      "cumulativePrepareMs": 882.5999999996275
+    },
+    {
+      "quality": "Low",
+      "mode": "STRESS100",
+      "qualityPrepareMs": 748.7999999998137,
+      "modePrepareMs": 155.29999999981374,
+      "cumulativePrepareMs": 1037.8999999994412
+    },
+    {
+      "quality": "Medium",
+      "mode": "REAL",
+      "qualityPrepareMs": 501.79999999981374,
+      "modePrepareMs": 1.2000000001862645,
+      "cumulativePrepareMs": 503
+    },
+    {
+      "quality": "Medium",
+      "mode": "STRESS",
+      "qualityPrepareMs": 501.79999999981374,
+      "modePrepareMs": 97.1000000005588,
+      "cumulativePrepareMs": 600.1000000005588
+    },
+    {
+      "quality": "Medium",
+      "mode": "STRESS50",
+      "qualityPrepareMs": 501.79999999981374,
+      "modePrepareMs": 266.1000000005588,
+      "cumulativePrepareMs": 866.2000000011176
+    },
+    {
+      "quality": "Medium",
+      "mode": "STRESS100",
+      "qualityPrepareMs": 501.79999999981374,
+      "modePrepareMs": 394.20000000018626,
+      "cumulativePrepareMs": 1260.4000000013039
+    },
+    {
+      "quality": "High",
+      "mode": "REAL",
+      "qualityPrepareMs": 721.9000000003725,
+      "modePrepareMs": 2.1000000005587935,
+      "cumulativePrepareMs": 724.0000000009313
+    },
+    {
+      "quality": "High",
+      "mode": "STRESS",
+      "qualityPrepareMs": 721.9000000003725,
+      "modePrepareMs": 243.09999999962747,
+      "cumulativePrepareMs": 967.1000000005588
+    },
+    {
+      "quality": "High",
+      "mode": "STRESS50",
+      "qualityPrepareMs": 721.9000000003725,
+      "modePrepareMs": 703,
+      "cumulativePrepareMs": 1670.1000000005588
+    },
+    {
+      "quality": "High",
+      "mode": "STRESS100",
+      "qualityPrepareMs": 721.9000000003725,
+      "modePrepareMs": 973.5,
+      "cumulativePrepareMs": 2643.600000000559
+    },
+    {
+      "quality": "Ultra",
+      "mode": "REAL",
+      "qualityPrepareMs": 1297.5,
+      "modePrepareMs": 3.599999999627471,
+      "cumulativePrepareMs": 1301.0999999996275
+    },
+    {
+      "quality": "Ultra",
+      "mode": "STRESS",
+      "qualityPrepareMs": 1297.5,
+      "modePrepareMs": 376.5,
+      "cumulativePrepareMs": 1677.5999999996275
+    },
+    {
+      "quality": "Ultra",
+      "mode": "STRESS50",
+      "qualityPrepareMs": 1297.5,
+      "modePrepareMs": 1109,
+      "cumulativePrepareMs": 2786.5999999996275
+    },
+    {
+      "quality": "Ultra",
+      "mode": "STRESS100",
+      "qualityPrepareMs": 1297.5,
+      "modePrepareMs": 1652.4000000003725,
+      "cumulativePrepareMs": 4439
+    }
+  ],
+  "warmUpdates": [
+    {
+      "quality": "Low",
+      "mode": "REAL",
+      "meanMs": 0.7249999999534339,
+      "p95Ms": 1,
+      "maxMs": 1.099999999627471,
+      "generation": 2
+    },
+    {
+      "quality": "Low",
+      "mode": "STRESS",
+      "meanMs": 0.575,
+      "p95Ms": 0.7000000001862645,
+      "maxMs": 0.7999999998137355,
+      "generation": 2
+    },
+    {
+      "quality": "Low",
+      "mode": "STRESS50",
+      "meanMs": 0.6950000000186265,
+      "p95Ms": 0.900000000372529,
+      "maxMs": 1,
+      "generation": 2
+    },
+    {
+      "quality": "Low",
+      "mode": "STRESS100",
+      "meanMs": 0.8399999999906868,
+      "p95Ms": 1.2000000001862645,
+      "maxMs": 1.2000000001862645,
+      "generation": 2
+    },
+    {
+      "quality": "Medium",
+      "mode": "REAL",
+      "meanMs": 0.9450000000186265,
+      "p95Ms": 1.2000000001862645,
+      "maxMs": 1.2000000001862645,
+      "generation": 3
+    },
+    {
+      "quality": "Medium",
+      "mode": "STRESS",
+      "meanMs": 1.0200000000186265,
+      "p95Ms": 1.300000000745058,
+      "maxMs": 1.300000000745058,
+      "generation": 3
+    },
+    {
+      "quality": "Medium",
+      "mode": "STRESS50",
+      "meanMs": 1.2799999999813736,
+      "p95Ms": 1.7999999998137355,
+      "maxMs": 1.900000000372529,
+      "generation": 3
+    },
+    {
+      "quality": "Medium",
+      "mode": "STRESS100",
+      "meanMs": 1.9299999999813735,
+      "p95Ms": 4.2000000001862645,
+      "maxMs": 4.2000000001862645,
+      "generation": 3
+    },
+    {
+      "quality": "High",
+      "mode": "REAL",
+      "meanMs": 2.2550000000279398,
+      "p95Ms": 2.2999999998137355,
+      "maxMs": 9,
+      "generation": 4
+    },
+    {
+      "quality": "High",
+      "mode": "STRESS",
+      "meanMs": 25.745000000018628,
+      "p95Ms": 234.3999999994412,
+      "maxMs": 241.29999999981374,
+      "generation": 4
+    },
+    {
+      "quality": "High",
+      "mode": "STRESS50",
+      "meanMs": 3.6299999999813735,
+      "p95Ms": 4.2000000001862645,
+      "maxMs": 18.09999999962747,
+      "generation": 4
+    },
+    {
+      "quality": "High",
+      "mode": "STRESS100",
+      "meanMs": 3.6199999999720602,
+      "p95Ms": 5.7000000001862645,
+      "maxMs": 5.7999999998137355,
+      "generation": 4
+    },
+    {
+      "quality": "Ultra",
+      "mode": "REAL",
+      "meanMs": 36.51999999997206,
+      "p95Ms": 238.09999999962747,
+      "maxMs": 247,
+      "generation": 5
+    },
+    {
+      "quality": "Ultra",
+      "mode": "STRESS",
+      "meanMs": 31.335000000009313,
+      "p95Ms": 225.5,
+      "maxMs": 239.5,
+      "generation": 5
+    },
+    {
+      "quality": "Ultra",
+      "mode": "STRESS50",
+      "meanMs": 32.954999999981375,
+      "p95Ms": 219.90000000037253,
+      "maxMs": 249.20000000018626,
+      "generation": 5
+    },
+    {
+      "quality": "Ultra",
+      "mode": "STRESS100",
+      "meanMs": 69.84500000001863,
+      "p95Ms": 248.70000000018626,
+      "maxMs": 252.20000000018626,
+      "generation": 5
+    }
+  ],
+  "surfaceOnly": {
+    "sources": 100,
+    "positiveContributions": 100,
+    "minimumChangedPixels": 691,
+    "pixelsOutsideAssignedRoom": 0,
+    "boundaryPixels": 0,
+    "boundaryTolerancePixels": 1.5,
+    "differenceThresholdRgbSum": 6,
+    "positiveGeometrySupport": 100,
+    "markers": false,
+    "fixtureEmissive": false,
+    "labels": false
+  },
+  "colors": [
+    {
+      "test": "ON",
+      "red": 21411466,
+      "green": 26631147,
+      "blue": 30710125
+    },
+    {
+      "test": "OFF",
+      "red": 20779767,
+      "green": 26013209,
+      "blue": 30102475
+    },
+    {
+      "test": "RGB",
+      "red": 21218326,
+      "green": 26521438,
+      "blue": 30710125
+    },
+    {
+      "test": "RGBW",
+      "red": 21324974,
+      "green": 26571634,
+      "blue": 30737581
+    },
+    {
+      "test": "warm",
+      "red": 21411466,
+      "green": 26589514,
+      "blue": 30609052
+    },
+    {
+      "test": "cool",
+      "red": 21411466,
+      "green": 26631100,
+      "blue": 30706624
+    },
+    {
+      "test": "dim",
+      "red": 21004264,
+      "green": 26233125,
+      "blue": 30318559
+    }
+  ],
+  "cacheGenerationByState": [
+    {
+      "test": "ON",
+      "generation": 6,
+      "lastDrawCalls": 325
+    },
+    {
+      "test": "OFF",
+      "generation": 6,
+      "lastDrawCalls": 325
+    },
+    {
+      "test": "RGB",
+      "generation": 6,
+      "lastDrawCalls": 325
+    },
+    {
+      "test": "RGBW",
+      "generation": 6,
+      "lastDrawCalls": 325
+    },
+    {
+      "test": "warm",
+      "generation": 6,
+      "lastDrawCalls": 325
+    },
+    {
+      "test": "cool",
+      "generation": 6,
+      "lastDrawCalls": 325
+    },
+    {
+      "test": "dim",
+      "generation": 6,
+      "lastDrawCalls": 325
+    }
+  ],
+  "windowContribution": [
+    {
+      "mood": "Day",
+      "pixels": {
+        "changedPixels": 5046,
+        "meanAbsoluteRgb": 0.05218691479400749
+      }
+    },
+    {
+      "mood": "Night",
+      "pixels": {
+        "changedPixels": 42,
+        "meanAbsoluteRgb": 0.013233263108614233
+      }
+    }
+  ],
+  "markerLayouts": [
+    {
+      "quality": "Low",
+      "mode": "REAL",
+      "moved": 0
+    },
+    {
+      "quality": "Low",
+      "mode": "STRESS",
+      "moved": 0
+    },
+    {
+      "quality": "Low",
+      "mode": "STRESS50",
+      "moved": 0
+    },
+    {
+      "quality": "Low",
+      "mode": "STRESS100",
+      "moved": 0
+    },
+    {
+      "quality": "Medium",
+      "mode": "REAL",
+      "moved": 0
+    },
+    {
+      "quality": "Medium",
+      "mode": "STRESS",
+      "moved": 0
+    },
+    {
+      "quality": "Medium",
+      "mode": "STRESS50",
+      "moved": 0
+    },
+    {
+      "quality": "Medium",
+      "mode": "STRESS100",
+      "moved": 0
+    },
+    {
+      "quality": "High",
+      "mode": "REAL",
+      "moved": 0
+    },
+    {
+      "quality": "High",
+      "mode": "STRESS",
+      "moved": 0
+    },
+    {
+      "quality": "High",
+      "mode": "STRESS50",
+      "moved": 0
+    },
+    {
+      "quality": "High",
+      "mode": "STRESS100",
+      "moved": 0
+    },
+    {
+      "quality": "Ultra",
+      "mode": "REAL",
+      "moved": 0
+    },
+    {
+      "quality": "Ultra",
+      "mode": "STRESS",
+      "moved": 0
+    },
+    {
+      "quality": "Ultra",
+      "mode": "STRESS50",
+      "moved": 0
+    },
+    {
+      "quality": "Ultra",
+      "mode": "STRESS100",
+      "moved": 0
+    }
+  ],
+  "physicalMoved": 0,
+  "singleClamp": {
+    "index": 5,
+    "active": 1
+  },
+  "unrelatedStateApplications": 0,
+  "reverseActivation": {
+    "changedPixels": 0,
+    "meanAbsoluteRgb": 0
+  },
+  "cameraReturn": {
+    "changedPixels": 0,
+    "meanAbsoluteRgb": 0
+  },
+  "contextRecovery": {
+    "restores": 1,
+    "context": "ready",
+    "changedPixels": 0,
+    "meanAbsoluteRgb": 0
+  },
+  "errors": 0,
+  "package": {
+    "version": "0.3.0-beta.28-local.17",
+    "buildId": "04fccbce448721df42e22ddbfa58065018c9dec01543cd91ec3850ecf49ac869",
+    "sha256": "8c97d0627eb92381f787df9b8a10ce598c6d7445559f0f83c7b6e03b2f4cdd68",
+    "bytes": 23285413,
+    "entries": 398,
+    "oldZipsPreserved": 16,
+    "bundleBytes": {
+      "ha3d-panel.js": 9883410,
+      "ha3d-panel.css": 261229,
+      "ha3d-v2-preview.js": 2364424
+    },
+    "crc": "PASS",
+    "identity": "PASS",
+    "privateData": "absent",
+    "licensing": "preserved",
+    "v1Code": "unchanged except build identity",
+    "css": "byte-identical to local.16"
+  },
+  "checks": {
+    "bun": {
+      "pass": 48,
+      "fail": 0,
+      "assertions": 736
+    },
+    "strictTypecheck": "PASS",
+    "biomeFiles": 14,
+    "sourceWhitespace": "PASS",
+    "build": "PASS",
+    "ci": "NOT RUN"
+  }
+}

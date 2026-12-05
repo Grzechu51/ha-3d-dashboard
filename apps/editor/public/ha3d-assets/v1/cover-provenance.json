@@ -1,0 +1,74 @@
+[
+  {
+    "file": "roller-blind.glb",
+    "origin": "Authored for HA3D by scripts/author-ha3d-covers.ts; no external model",
+    "license": "HA3D Beta Evaluation License 1.0",
+    "sha256": "256e5ae0f72bc8077ccd6877329df8261421da9178ed62c0c9343bcff397e293",
+    "bytes": 5388,
+    "triangles": 36,
+    "materialSlots": [
+      "body",
+      "fabric"
+    ]
+  },
+  {
+    "file": "venetian-blind.glb",
+    "origin": "Authored for HA3D by scripts/author-ha3d-covers.ts; no external model",
+    "license": "HA3D Beta Evaluation License 1.0",
+    "sha256": "a6804db77724bd018be604d10c5f804c23d8d0c3739be9d3ef6770795c4ee9ef",
+    "bytes": 9264,
+    "triangles": 408,
+    "materialSlots": [
+      "body",
+      "slats"
+    ]
+  },
+  {
+    "file": "roller-shutter.glb",
+    "origin": "Authored for HA3D by scripts/author-ha3d-covers.ts; no external model",
+    "license": "HA3D Beta Evaluation License 1.0",
+    "sha256": "821da5676f3acca399902ab54b20c43631ba44dc9474b468f050afac1557badf",
+    "bytes": 9264,
+    "triangles": 432,
+    "materialSlots": [
+      "body",
+      "slats"
+    ]
+  },
+  {
+    "file": "facade-blind.glb",
+    "origin": "Authored for HA3D by scripts/author-ha3d-covers.ts; no external model",
+    "license": "HA3D Beta Evaluation License 1.0",
+    "sha256": "7baba52bc34cf41b8a53e26bbb9e298c131d558967e8d82ca5a67056ed77f2f8",
+    "bytes": 9508,
+    "triangles": 288,
+    "materialSlots": [
+      "body",
+      "slats"
+    ]
+  },
+  {
+    "file": "curtain-pleated.glb",
+    "origin": "Authored for HA3D by scripts/author-ha3d-covers.ts; no external model",
+    "license": "HA3D Beta Evaluation License 1.0",
+    "sha256": "2ce62a4805d23fb8ba6eaff33171b1d922236fde0bfb0132aca35d5bdec6a716",
+    "bytes": 37848,
+    "triangles": 1556,
+    "materialSlots": [
+      "body",
+      "fabric"
+    ]
+  },
+  {
+    "file": "curtain-sheer.glb",
+    "origin": "Authored for HA3D by scripts/author-ha3d-covers.ts; no external model",
+    "license": "HA3D Beta Evaluation License 1.0",
+    "sha256": "7abb316a5500ddee7284b63b2c09e01151e34d642a15207bf9688089594ddf79",
+    "bytes": 37868,
+    "triangles": 1556,
+    "materialSlots": [
+      "body",
+      "fabric"
+    ]
+  }
+]

@@ -1,13 +1,63 @@
 'use client'
 
-import { type AnyNodeId, sceneRegistry, useInteractive, useScene } from '@pascal-app/core'
-import { type LightSource, useItemLightPool } from '@pascal-app/viewer'
+import {
+  type AnyNodeId,
+  getEffectiveNode,
+  sceneRegistry,
+  useInteractive,
+  useScene,
+} from '@pascal-app/core'
+import {
+  type LightSource,
+  LOCAL_LIGHT_OCCLUDER_LAYER,
+  poseDoorMovingParts,
+  poseWindowMovingParts,
+  SCENE_LAYER,
+  SHADOW_ONLY_LAYER,
+  setSurfaceRaycastLayers,
+  useGraphicsQuality,
+  useItemLightPool,
+} from '@pascal-app/viewer'
 import { useFrame } from '@react-three/fiber'
-import { useEffect, useRef, useSyncExternalStore } from 'react'
-import type { Object3D, Vector3 } from 'three'
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
+import {
+  Box3,
+  type Object3D,
+  type OrthographicCamera,
+  type PerspectiveCamera,
+  Raycaster,
+  Vector3,
+} from 'three'
+import { coverAssetKind } from '../../lib/ha3d/cover-assets'
+import { ThreeCoverMotion } from '../../lib/ha3d/cover-presentation'
 import { resolveCoverOpenOffset, stepCoverOffset } from '../../lib/ha3d/cover-state'
+import { ThreeCoverWidth } from '../../lib/ha3d/cover-width'
+import { isTouchPanelNode } from '../../lib/ha3d/device-assets'
 import { DEFAULT_COVER_MOTION, type EntityBinding } from '../../lib/ha3d/entity-binding'
+import {
+  isDrivewayGate,
+  isWicketGate,
+  poseDrivewayGate,
+  poseWicketGate,
+} from '../../lib/ha3d/gate-asset'
+import { isHa3dGlowOccluded } from '../../lib/ha3d/glow-occlusion'
+import { irrigationPowerBindings } from '../../lib/ha3d/irrigation'
+import { createHa3dLightGlow, updateHa3dLightGlow } from '../../lib/ha3d/light-glow'
 import { resolveHomeAssistantLightVisualState } from '../../lib/ha3d/light-state'
+import {
+  type ContactOpeningKind,
+  ContactOpeningMotion,
+  configuredOpeningKind,
+  contactOpeningKind,
+  contactOpeningRestPose,
+  isGarageDoor,
+  isNativeOpeningCover,
+} from '../../lib/ha3d/opening-contact'
+import {
+  isPoweredDeviceBinding,
+  poweredDeviceKindForNode,
+  poweredDeviceStatus,
+} from '../../lib/ha3d/powered-device'
 import {
   getHa3dProjectConfigSnapshot,
   subscribeHa3dProjectConfig,
@@ -16,8 +66,13 @@ import {
   getHomeAssistantRuntimeSnapshot,
   subscribeHomeAssistantRuntime,
 } from '../../lib/ha3d/runtime'
+import { isSprinkler, sprinklerSettings } from '../../lib/ha3d/sprinkler-asset'
+import { Ha3dLocalLightOccluders } from './ha3d-local-light-occluders'
+import { Ha3dPoweredDevice } from './ha3d-powered-device'
+import { Ha3dRenderingDiagnostics } from './ha3d-rendering-diagnostics'
+import { Ha3dSprinkler } from './ha3d-sprinkler'
 
-const MAX_LIGHT_INTENSITY = 2
+const MAX_LIGHT_INTENSITY = 8
 const LIGHT_DISTANCE = 8
 const EXTERNAL_POSITION_EPSILON_SQ = 0.00000001
 
@@ -45,8 +100,83 @@ function HaLightBinding({
   runtime: ReturnType<typeof getHomeAssistantRuntimeSnapshot>
 }) {
   const adapter = runtime.adapter
+  const quality = useGraphicsQuality()
   const visual = resolveHomeAssistantLightVisualState(adapter?.getEntity(binding.entityId))
-  const sourceKey = `ha3d:${binding.nodeId}:${binding.entityId}:${visual.color}`
+  const sourceKey = `ha3d:${binding.nodeId}:${binding.entityId}`
+  const glow = useMemo(createHa3dLightGlow, [])
+  const glowRoot = useRef<Object3D | null>(null)
+  const glowWorldPosition = useMemo(() => new Vector3(), [])
+  const glowCameraDirection = useMemo(() => new Vector3(), [])
+  const glowRay = useMemo(() => {
+    const ray = new Raycaster()
+    setSurfaceRaycastLayers(ray.layers)
+    ray.layers.enable(SHADOW_ONLY_LAYER)
+    return ray
+  }, [])
+
+  useEffect(() => () => glow.dispose(), [glow])
+
+  useFrame(({ camera, size }) => {
+    const object = sceneRegistry.nodes.get(binding.nodeId as AnyNodeId)
+    if (!object || !adapter || !binding.enabled) {
+      glow.sprite.visible = false
+      return
+    }
+    if (glowRoot.current !== object) {
+      const bounds = new Box3().setFromObject(object)
+      const node = useScene.getState().nodes[binding.nodeId as AnyNodeId]
+      const effect =
+        node?.type === 'item'
+          ? node.asset.interactive?.effects.find((entry) => entry.kind === 'light')
+          : undefined
+      if (effect?.kind === 'light') glow.offset.fromArray(effect.offset)
+      else if (!bounds.isEmpty()) object.worldToLocal(bounds.getCenter(glow.offset))
+      else glow.offset.set(0, 0.15, 0)
+      glow.radius = !bounds.isEmpty()
+        ? Math.min(0.6, bounds.getSize(new Vector3()).length() / 2)
+        : 0.2
+      glowRoot.current = object
+    }
+    const current = resolveHomeAssistantLightVisualState(adapter.getEntity(binding.entityId))
+    updateHa3dLightGlow(glow, current)
+    let visible = object.layers.isEnabled(SCENE_LAYER)
+    for (let ancestor: Object3D | null = object; ancestor; ancestor = ancestor.parent) {
+      visible &&= ancestor.visible
+    }
+    glow.sprite.visible &&= visible
+    if (!glow.sprite.visible) return
+    glow.sprite.layers.mask = object.layers.mask
+    glowWorldPosition.copy(glow.offset)
+    object.localToWorld(glowWorldPosition)
+    camera.getWorldPosition(glowCameraDirection).sub(glowWorldPosition)
+    glowRay.far = glowCameraDirection.length()
+    glowCameraDirection.normalize()
+    glowRay.set(glowWorldPosition, glowCameraDirection)
+    const barriers = ['wall', 'slab', 'ceiling', 'roof', 'door', 'window'].flatMap((kind) => {
+      return [...(sceneRegistry.byType[kind] ?? [])].flatMap((id) => {
+        const root = sceneRegistry.nodes.get(id)
+        return root ? [root] : []
+      })
+    })
+    if (isHa3dGlowOccluded(glowRay, barriers, object)) {
+      glow.sprite.visible = false
+      return
+    }
+    // Occlusion uses the emitter, before the camera-facing housing offset.
+    glowWorldPosition.addScaledVector(glowCameraDirection, glow.radius)
+    glow.sprite.position.copy(glowWorldPosition)
+    if (quality && quality.dpr[1] < 1 && size.height > 0) {
+      const perspective = camera as PerspectiveCamera
+      const ortho = camera as OrthographicCamera
+      const worldHeight = perspective.isPerspectiveCamera
+        ? 2 *
+          camera.position.distanceTo(glowWorldPosition) *
+          Math.tan((perspective.getEffectiveFOV() * Math.PI) / 360)
+        : (ortho.top - ortho.bottom) / ortho.zoom
+      // Keep the depth-tested glow readable at LOW's reduced drawing resolution.
+      glow.sprite.scale.setScalar(Math.max(glow.sprite.scale.x, (worldHeight * 12) / size.height))
+    }
+  })
 
   useEffect(() => {
     if (!binding.enabled) return
@@ -85,12 +215,18 @@ function HaLightBinding({
     const source: LightSource = {
       key: sourceKey,
       nodeId,
-      color: visual.color,
+      allocationGroup: binding.entityId,
+      get color() {
+        return resolveHomeAssistantLightVisualState(adapter.getEntity(binding.entityId)).color
+      },
       distance: LIGHT_DISTANCE,
+      requiresOcclusion: true,
+      shadowCasterLayer: LOCAL_LIGHT_OCCLUDER_LAYER,
       getWorldPosition: (out) => {
         const object = sceneRegistry.nodes.get(nodeId)
         if (!object) return false
-        object.getWorldPosition(out)
+        out.copy(glow.offset)
+        object.localToWorld(out)
         return true
       },
       getIntensity: () => {
@@ -105,9 +241,9 @@ function HaLightBinding({
     return () => {
       useItemLightPool.getState().unregister(sourceKey)
     }
-  }, [adapter, binding.enabled, binding.entityId, binding.nodeId, sourceKey, visual.color])
+  }, [adapter, binding.enabled, binding.entityId, binding.nodeId, glow, sourceKey])
 
-  return null
+  return <primitive object={glow.sprite} />
 }
 
 function HaCoverBinding({
@@ -122,7 +258,9 @@ function HaCoverBinding({
   const basePositionRef = useRef<Vector3 | null>(null)
   const expectedPositionRef = useRef<Vector3 | null>(null)
   const currentOffsetRef = useRef(0)
+  const partsRef = useRef<ThreeCoverMotion | null>(null)
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Rebinding or changing the motion frame must restore the authored pose before restarting.
   useEffect(() => {
     return () => {
       const object = objectRef.current
@@ -132,8 +270,10 @@ function HaCoverBinding({
       basePositionRef.current = null
       expectedPositionRef.current = null
       currentOffsetRef.current = 0
+      partsRef.current?.dispose()
+      partsRef.current = null
     }
-  }, [motion.axis, runtime.adapter])
+  }, [motion.axis, runtime.adapter, binding.entityId])
 
   useFrame((_, deltaSeconds) => {
     const adapter = runtime.adapter
@@ -143,7 +283,19 @@ function HaCoverBinding({
     const object = sceneRegistry.nodes.get(nodeId)
     if (!object) return
 
+    const node = useScene.getState().nodes[nodeId]
+    const kind = coverAssetKind(node?.type === 'item' ? node.asset.id : undefined)
+    if (kind) {
+      if (partsRef.current?.root !== object || !partsRef.current.ready) {
+        partsRef.current?.dispose()
+        partsRef.current = new ThreeCoverMotion(object, kind)
+      }
+      partsRef.current.update(adapter.getEntity(binding.entityId), deltaSeconds, motion.durationMs)
+      return
+    }
+
     const targetOffset = resolveCoverOpenOffset(adapter.getEntity(binding.entityId), motion)
+    if (targetOffset === null) return
 
     if (objectRef.current !== object) {
       objectRef.current = object
@@ -180,7 +332,90 @@ function HaCoverBinding({
   return null
 }
 
+function HaCoverWidth({ nodeId }: { nodeId: AnyNodeId }) {
+  const sizing = useRef<ThreeCoverWidth | null>(null)
+  useEffect(() => () => sizing.current?.dispose(), [])
+  useFrame(() => {
+    const stored = useScene.getState().nodes[nodeId]
+    if (stored?.type !== 'item') return
+    const node = getEffectiveNode(stored)
+    const root = sceneRegistry.nodes.get(nodeId)
+    const kind = coverAssetKind(node.asset.id)
+    if (!root || !kind) return
+    if (sizing.current?.root !== root || sizing.current.kind !== kind || !sizing.current.ready) {
+      sizing.current?.dispose()
+      sizing.current = new ThreeCoverWidth(root, kind)
+    }
+    sizing.current.update(node.scale[0])
+  })
+  return null
+}
+
+function poseOpeningContact(id: AnyNodeId, fraction: number, kind?: ContactOpeningKind) {
+  const node = useScene.getState().nodes[id]
+  const root = sceneRegistry.nodes.get(id)
+  if (isWicketGate(node)) {
+    poseWicketGate(root, fraction)
+  } else if (isDrivewayGate(node)) {
+    poseDrivewayGate(root, fraction)
+  } else if (node?.type === 'window') {
+    poseWindowMovingParts(
+      getEffectiveNode(node),
+      root,
+      fraction,
+      kind === 'tilting-casement' ? 'tilt' : 'turn',
+    )
+  } else if (node?.type === 'door') {
+    if (contactOpeningKind(node) === 'sliding-door' || isGarageDoor(node)) {
+      poseDoorMovingParts(getEffectiveNode(node), root, fraction)
+      return
+    }
+    for (const leaf of root?.children ?? []) {
+      const marker = leaf.userData.pascalSwingLeaf
+      if (marker?.axis === 'y') leaf.rotation.y = marker.openRotationY * fraction
+    }
+  }
+}
+
+function HaOpeningContact({
+  binding,
+  adapter,
+  kind,
+}: {
+  binding: EntityBinding
+  adapter: ReturnType<typeof getHomeAssistantRuntimeSnapshot>['adapter']
+  kind: ContactOpeningKind
+}) {
+  const id = binding.nodeId as AnyNodeId
+  const motion = useMemo(() => new ContactOpeningMotion(kind), [kind])
+  useEffect(() => {
+    return () => {
+      const node = useScene.getState().nodes[id]
+      const restPose = contactOpeningRestPose(node)
+      if (restPose !== undefined) poseOpeningContact(id, restPose)
+    }
+  }, [id])
+
+  useFrame((_, deltaSeconds) => {
+    const stored = useScene.getState().nodes[id]
+    const restPose = contactOpeningRestPose(stored && getEffectiveNode(stored))
+    if (restPose === undefined) return
+    const fraction = motion.update(
+      adapter?.getEntity(binding.entityId),
+      restPose,
+      deltaSeconds,
+      kind === 'door' || kind === 'wicket-gate' ? binding.doorOpenAngle : binding.windowOpenAngle,
+      binding.domain === 'cover'
+        ? (binding.coverMotion?.durationMs ?? DEFAULT_COVER_MOTION.durationMs)
+        : undefined,
+    )
+    poseOpeningContact(id, fraction, motion.hasConfirmedState ? kind : undefined)
+  }, 2)
+  return null
+}
+
 export default function Ha3dPresentation() {
+  const nodes = useScene((state) => state.nodes)
   const project = useSyncExternalStore(
     subscribeHa3dProjectConfig,
     getHa3dProjectConfigSnapshot,
@@ -191,11 +426,59 @@ export default function Ha3dPresentation() {
     getHomeAssistantRuntimeSnapshot,
     getHomeAssistantRuntimeSnapshot,
   )
+  const irrigation = useMemo(() => irrigationPowerBindings(project.bindings), [project.bindings])
 
   return (
     <>
+      <Ha3dLocalLightOccluders />
+      <Ha3dRenderingDiagnostics />
+      {[...irrigation].map(([id, entities]) => {
+        const nodeId = id as AnyNodeId
+        return isSprinkler(nodes[nodeId]) ? (
+          <Ha3dSprinkler
+            key={nodeId}
+            nodeId={nodeId}
+            running={entities.some((entity) => runtime.adapter?.getEntity(entity)?.state === 'on')}
+            settings={sprinklerSettings(nodes[nodeId])}
+          />
+        ) : null
+      })}
+      {Object.values(nodes).map((node) => {
+        const kind = poweredDeviceKindForNode(node)
+        if (!kind) return null
+        const status = poweredDeviceStatus(
+          kind,
+          project.bindings
+            .filter(
+              (binding) => binding.nodeId === node.id && isPoweredDeviceBinding(kind, binding),
+            )
+            .map((binding) => runtime.adapter?.getEntity(binding.entityId)),
+        )
+        return (
+          <Ha3dPoweredDevice
+            key={node.id}
+            nodeId={node.id}
+            kind={kind}
+            state={status.state}
+            radiansPerSecond={status.radiansPerSecond}
+            louverRadians={status.louverRadians}
+            airflow={status.airflow}
+          />
+        )
+      })}
+      {Object.values(nodes)
+        .filter((node) => node.type === 'item' && coverAssetKind(node.asset.id))
+        .map((node) => (
+          <HaCoverWidth key={node.id} nodeId={node.id} />
+        ))}
       {project.bindings
-        .filter((binding) => binding.domain === 'light' && binding.enabled)
+        .filter(
+          (binding) =>
+            binding.domain === 'light' &&
+            binding.enabled &&
+            !binding.channel &&
+            !isTouchPanelNode(nodes[binding.nodeId as AnyNodeId]),
+        )
         .map((binding) => (
           <HaLightBinding
             binding={binding}
@@ -204,7 +487,12 @@ export default function Ha3dPresentation() {
           />
         ))}
       {project.bindings
-        .filter((binding) => binding.domain === 'cover' && binding.enabled)
+        .filter(
+          (binding) =>
+            binding.domain === 'cover' &&
+            binding.enabled &&
+            !isNativeOpeningCover(nodes[binding.nodeId as AnyNodeId]),
+        )
         .map((binding) => (
           <HaCoverBinding
             binding={binding}
@@ -212,6 +500,28 @@ export default function Ha3dPresentation() {
             runtime={runtime}
           />
         ))}
+      {project.bindings
+        .filter(
+          (binding) =>
+            binding.enabled &&
+            binding.domain ===
+              (isNativeOpeningCover(nodes[binding.nodeId as AnyNodeId])
+                ? 'cover'
+                : 'binary_sensor'),
+        )
+        .map((binding) => {
+          const node = nodes[binding.nodeId as AnyNodeId]
+          if (!node || contactOpeningRestPose(node) === undefined) return null
+          const kind = configuredOpeningKind(contactOpeningKind(node), binding.windowOpenMode)
+          return (
+            <HaOpeningContact
+              adapter={runtime.adapter}
+              binding={binding}
+              kind={kind}
+              key={`${binding.nodeId}:${binding.entityId}:${kind}`}
+            />
+          )
+        })}
     </>
   )
 }

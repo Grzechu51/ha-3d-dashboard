@@ -34,12 +34,12 @@ export function CameraActions({ hideOrbit = false }: { hideOrbit?: boolean }) {
             variant="ghost"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+            <img
               alt="Orbit Left"
-              className="h-[28px] w-[28px] -scale-x-100 object-contain opacity-70 transition-opacity group-hover:opacity-100"
-              height={28}
+              className="h-6 w-6 -scale-x-100 object-contain opacity-70 transition-opacity group-hover:opacity-100"
+              height={24}
               src="/icons/rotate.webp"
-              width={28}
+              width={24}
             />
           </ActionButton>
 
@@ -54,10 +54,10 @@ export function CameraActions({ hideOrbit = false }: { hideOrbit?: boolean }) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               alt="Orbit Right"
-              className="h-[28px] w-[28px] object-contain opacity-70 transition-opacity group-hover:opacity-100"
-              height={28}
+              className="h-6 w-6 object-contain opacity-70 transition-opacity group-hover:opacity-100"
+              height={24}
               src="/icons/rotate.webp"
-              width={28}
+              width={24}
             />
           </ActionButton>
         </>
@@ -73,12 +73,12 @@ export function CameraActions({ hideOrbit = false }: { hideOrbit?: boolean }) {
           variant="ghost"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+          <img
             alt="Top View"
-            className="h-[28px] w-[28px] object-contain opacity-70 transition-opacity group-hover:opacity-100"
-            height={28}
+            className="h-6 w-6 object-contain opacity-70 transition-opacity group-hover:opacity-100"
+            height={24}
             src="/icons/topview.webp"
-            width={28}
+            width={24}
           />
         </ActionButton>
       )}

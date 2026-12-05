@@ -1,10 +1,12 @@
 'use client'
 
+import { PanelLeftOpen, X } from 'lucide-react'
 import { type ReactNode, useCallback, useEffect, useRef } from 'react'
 import { useIsMobile } from '../../hooks/use-mobile'
 import useEditor from '../../store/use-editor'
 
 import { useSidebarStore } from '../ui/primitives/sidebar'
+import { LabeledSidebarTabs } from '../ui/sidebar/labeled-sidebar-tabs'
 import { IconRail, type SidebarTab } from '../ui/sidebar/tab-bar'
 import { EditorLayoutMobile } from './editor-layout-mobile'
 
@@ -18,12 +20,16 @@ const RAIL_WIDTH = 56
 
 function LeftColumn({
   tabs,
+  primarySidebarTabs,
   renderTabContent,
   sidebarOverlay,
+  floating = false,
 }: {
   tabs: SidebarTab[]
+  primarySidebarTabs?: readonly string[]
   renderTabContent: (tabId: string) => ReactNode
   sidebarOverlay?: ReactNode
+  floating?: boolean
 }) {
   const width = useSidebarStore((s) => s.width)
   const isCollapsed = useSidebarStore((s) => s.isCollapsed)
@@ -35,6 +41,7 @@ function LeftColumn({
   const setActivePanel = useEditor((s) => s.setActiveSidebarPanel)
 
   const isResizing = useRef(false)
+  const column = useRef<HTMLDivElement>(null)
 
   // Ensure active panel is a valid tab
   useEffect(() => {
@@ -100,8 +107,8 @@ function LeftColumn({
   useEffect(() => {
     const handlePointerMove = (e: PointerEvent) => {
       if (!isResizing.current) return
-      // Rail occupies the leftmost 48px; the panel starts after it.
-      const newWidth = e.clientX - RAIL_WIDTH
+      const left = column.current?.getBoundingClientRect().left ?? 0
+      const newWidth = e.clientX - left - (primarySidebarTabs ? 0 : RAIL_WIDTH)
       if (newWidth < SIDEBAR_COLLAPSE_THRESHOLD) {
         setIsCollapsed(true)
       } else {
@@ -121,36 +128,107 @@ function LeftColumn({
       window.removeEventListener('pointermove', handlePointerMove)
       window.removeEventListener('pointerup', handlePointerUp)
     }
-  }, [setWidth, setIsCollapsed, setIsDragging])
+  }, [primarySidebarTabs, setWidth, setIsCollapsed, setIsDragging])
+
+  const activeTab = tabs.find((tab) => tab.id === activePanel)
+  const showPanel = !isCollapsed && !activeTab?.noPanel
+  const panelContent = showPanel ? (
+    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+      {renderTabContent(activePanel)}
+      {sidebarOverlay && <div className="absolute inset-0 z-50">{sidebarOverlay}</div>}
+    </div>
+  ) : null
+  const resizeHandle = (
+    <div
+      className="absolute inset-y-0 -right-3 z-[100] flex w-6 cursor-col-resize items-center justify-center"
+      onPointerDown={handleResizerDown}
+    >
+      <div className="h-7 w-0.5 rounded-full bg-border" />
+    </div>
+  )
+
+  if (floating && primarySidebarTabs) {
+    return (
+      <div
+        className="pointer-events-none absolute inset-y-0 left-[19px] z-40 flex flex-col justify-end"
+        ref={column}
+      >
+        {showPanel ? (
+          <section
+            aria-label={activeTab?.label ?? 'Editor panel'}
+            data-floating-editor-panel
+            className="pointer-events-auto absolute bottom-[78px] left-0 top-[88px] flex max-w-[min(46vw,calc(100vw-2rem))] flex-col rounded-xl border border-border bg-sidebar text-sidebar-foreground shadow-lg"
+            style={{ width: Math.max(width, SIDEBAR_MIN_WIDTH) }}
+          >
+            <header className="flex min-h-11 shrink-0 items-center justify-between border-border border-b px-3">
+              <h2 className="font-semibold text-sm">{activeTab?.label}</h2>
+              <button
+                aria-label="Close editor panel"
+                className="grid size-9 place-items-center rounded-md hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring"
+                onClick={() => setIsCollapsed(true)}
+                type="button"
+              >
+                <X aria-hidden className="size-4" />
+              </button>
+            </header>
+            {panelContent}
+            {resizeHandle}
+          </section>
+        ) : null}
+        <div className="pointer-events-auto mb-[19px]" data-editor-tool-dock>
+          <LabeledSidebarTabs
+            activeId={showPanel ? activePanel : ''}
+            floating
+            onChange={handleRailClick}
+            primaryIds={primarySidebarTabs}
+            tabs={tabs}
+          />
+        </div>
+      </div>
+    )
+  }
 
   return (
-    <div className="relative z-10 flex h-full flex-shrink-0 bg-sidebar text-sidebar-foreground">
-      <IconRail
-        activeTab={activePanel}
-        collapsed={isCollapsed}
-        onIconClick={handleRailClick}
-        tabs={tabs}
-      />
-      {!isCollapsed && !tabs.find((t) => t.id === activePanel)?.noPanel && (
-        <div
-          className="relative flex h-full flex-col"
-          style={{
-            width,
-            transition: isDragging ? 'none' : 'width 150ms ease',
-          }}
-        >
-          <div className="relative flex flex-1 flex-col overflow-hidden">
-            {renderTabContent(activePanel)}
-            {sidebarOverlay && <div className="absolute inset-0 z-50">{sidebarOverlay}</div>}
-          </div>
-
-          {/* Resize handle + hit area */}
-          <div
-            className="absolute inset-y-0 -right-3 z-[100] flex w-6 cursor-col-resize items-center justify-center"
-            onPointerDown={handleResizerDown}
+    <div
+      className="relative z-10 flex h-full shrink-0 bg-sidebar text-sidebar-foreground"
+      ref={column}
+    >
+      {primarySidebarTabs ? (
+        isCollapsed ? (
+          <button
+            aria-label="Show editor tools"
+            className="m-1 flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={() => handleRailClick(activePanel)}
+            title="Show editor tools"
+            type="button"
           >
-            <div className="h-8 w-1 rounded-full bg-neutral-500" />
-          </div>
+            <PanelLeftOpen aria-hidden className="size-4" />
+          </button>
+        ) : null
+      ) : (
+        <IconRail
+          activeTab={activePanel}
+          collapsed={isCollapsed}
+          onIconClick={handleRailClick}
+          tabs={tabs}
+        />
+      )}
+      {showPanel && (
+        <div
+          className={`relative flex h-full flex-col ${primarySidebarTabs ? 'border-border border-r' : ''} ${isDragging ? '' : 'transition-[width] duration-150 motion-reduce:transition-none'}`}
+          style={{ width }}
+        >
+          {primarySidebarTabs ? (
+            <LabeledSidebarTabs
+              activeId={activePanel}
+              onChange={handleRailClick}
+              onCollapse={() => setIsCollapsed(true)}
+              primaryIds={primarySidebarTabs}
+              tabs={tabs}
+            />
+          ) : null}
+          {panelContent}
+          {resizeHandle}
         </div>
       )}
     </div>
@@ -166,6 +244,8 @@ function RightColumn({
   overlays,
   rightDock,
   stageOverlay,
+  flush,
+  floating = false,
 }: {
   toolbarLeft?: ReactNode
   toolbarRight?: ReactNode
@@ -173,15 +253,21 @@ function RightColumn({
   overlays?: ReactNode
   rightDock?: ReactNode
   stageOverlay?: ReactNode
+  flush?: boolean
+  floating?: boolean
 }) {
   return (
     <div
       className="relative flex min-w-0 flex-1 flex-col overflow-hidden"
-      style={{
-        borderTopLeftRadius: 16,
-        clipPath: 'inset(0 0 0 0 round 16px 0 0 0)',
-        boxShadow: '-4px -2px 16px rgba(0, 0, 0, 0.08), -1px 0 4px rgba(0, 0, 0, 0.04)',
-      }}
+      style={
+        flush
+          ? undefined
+          : {
+              borderTopLeftRadius: 16,
+              clipPath: 'inset(0 0 0 0 round 16px 0 0 0)',
+              boxShadow: '-4px -2px 16px rgba(0, 0, 0, 0.08), -1px 0 4px rgba(0, 0, 0, 0.04)',
+            }
+      }
     >
       {/* Viewer toolbar */}
       {(toolbarLeft || toolbarRight) && (
@@ -210,7 +296,8 @@ function RightColumn({
         <div
           className="pointer-events-none absolute right-3 bottom-3 z-40"
           style={{
-            top: toolbarLeft || toolbarRight ? 64 : 12,
+            top: floating ? 88 : toolbarLeft || toolbarRight ? 64 : 12,
+            bottom: floating ? 78 : undefined,
             width: 'min(21rem, calc(100% - 1.5rem))',
           }}
         >
@@ -223,7 +310,7 @@ function RightColumn({
         <div
           className="pointer-events-none absolute inset-0 z-30"
           data-viewer-bounds
-          style={{ transform: 'translateZ(0)' }}
+          style={{ transform: 'translateZ(0)', top: floating ? 88 : undefined }}
         >
           {overlays}
         </div>
@@ -237,6 +324,8 @@ function RightColumn({
 export interface EditorLayoutV2Props {
   navbarSlot?: ReactNode
   sidebarTabs?: SidebarTab[]
+  primarySidebarTabs?: readonly string[]
+  floatingSidebar?: boolean
   renderTabContent: (tabId: string) => ReactNode
   sidebarOverlay?: ReactNode
   viewerToolbarLeft?: ReactNode
@@ -250,6 +339,8 @@ export interface EditorLayoutV2Props {
 export function EditorLayoutV2({
   navbarSlot,
   sidebarTabs = [],
+  primarySidebarTabs,
+  floatingSidebar = false,
   renderTabContent,
   sidebarOverlay,
   viewerToolbarLeft,
@@ -265,8 +356,10 @@ export function EditorLayoutV2({
   if (isMobile) {
     return (
       <EditorLayoutMobile
+        floatingSidebar={floatingSidebar}
         navbarSlot={navbarSlot}
         overlays={overlays}
+        primarySidebarTabs={primarySidebarTabs}
         renderTabContent={renderTabContent}
         sidebarOverlay={sidebarOverlay}
         sidebarTabs={sidebarTabs.filter((t) => !t.noPanel)}
@@ -278,20 +371,27 @@ export function EditorLayoutV2({
   }
 
   return (
-    <div className="dark flex h-full w-full flex-col bg-sidebar text-foreground">
+    <div
+      className={`dark flex h-full w-full flex-col bg-sidebar text-foreground ${floatingSidebar ? 'relative overflow-hidden rounded-xl' : ''}`}
+      data-floating-workspace={floatingSidebar || undefined}
+    >
       {/* Top navbar */}
       {navbarSlot}
 
       {/* Main content: left column + right column */}
-      <div className="flex min-h-0 flex-1">
+      <div className="relative flex min-h-0 flex-1">
         {!isCaptureMode && sidebarTabs.length > 0 && (
           <LeftColumn
+            floating={floatingSidebar}
+            primarySidebarTabs={primarySidebarTabs}
             renderTabContent={renderTabContent}
             sidebarOverlay={sidebarOverlay}
             tabs={sidebarTabs}
           />
         )}
         <RightColumn
+          floating={floatingSidebar}
+          flush={!!primarySidebarTabs}
           overlays={overlays}
           rightDock={viewerRightDock}
           stageOverlay={stageOverlay}

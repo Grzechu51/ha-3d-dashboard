@@ -1,0 +1,734 @@
+{
+  "date": "2026-10-09",
+  "environment": {
+    "type": "Local test environment, native HA Dashboard with synthetic graphs and mock HA",
+    "backend": "WebGPU",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "ampere",
+      "device": "",
+      "description": ""
+    },
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
+    "viewportCss": [
+      853,
+      884
+    ],
+    "canvasCss": [
+      853,
+      828
+    ],
+    "existingFpsCap": 50,
+    "warmupMs": 2500,
+    "sampleMs": 5000,
+    "frameTimeMethod": "performance.now between completed frames",
+    "memoryMethod": "Three renderer.info.memory.total estimate; not physical VRAM",
+    "renderPassesMethod": "Three frameCalls, includes shadow faces, masks and postprocessing",
+    "limitations": [
+      "GPU model not exposed; vendor nvidia, architecture ampere only",
+      "Scenario C uses simple box proxy trees, not detailed catalog GLBs",
+      "Does not prove real HA, physical mobile GPU performance or unlimited switching stability"
+    ]
+  },
+  "scenarios": [
+    {
+      "scenario": "A",
+      "nodeCount": 21,
+      "rows": 1,
+      "columns": 2,
+      "measurements": [
+        {
+          "profile": "low",
+          "frames": 250,
+          "meanFps": 49.99800007999494,
+          "frameMs": 20.000800000000744,
+          "drawCalls": 296,
+          "localLights": 2,
+          "shadowMaps": 6,
+          "resolution": [
+            725,
+            703
+          ],
+          "renderPasses": 18,
+          "configuredEffects": [
+            "scene",
+            "zones",
+            "overlays",
+            "outlines"
+          ],
+          "memoryEstimateBytes": 82921462,
+          "textures": 39,
+          "saves": 0,
+          "sceneNodes": 21,
+          "registeredNodes": 21
+        },
+        {
+          "profile": "medium",
+          "frames": 250,
+          "meanFps": 50,
+          "frameMs": 20,
+          "drawCalls": 310,
+          "localLights": 2,
+          "shadowMaps": 6,
+          "resolution": [
+            1066,
+            1035
+          ],
+          "renderPasses": 32,
+          "configuredEffects": [
+            "GTAO",
+            "denoise",
+            "emissive bloom",
+            "scene",
+            "zones",
+            "overlays",
+            "outlines"
+          ],
+          "memoryEstimateBytes": 153105484,
+          "textures": 56,
+          "saves": 0,
+          "sceneNodes": 21,
+          "registeredNodes": 21
+        },
+        {
+          "profile": "high",
+          "frames": 250,
+          "meanFps": 50.01800648233178,
+          "frameMs": 19.992800000000745,
+          "drawCalls": 310,
+          "localLights": 2,
+          "shadowMaps": 6,
+          "resolution": [
+            1279,
+            1242
+          ],
+          "renderPasses": 32,
+          "configuredEffects": [
+            "GTAO",
+            "denoise",
+            "emissive bloom",
+            "scene",
+            "zones",
+            "overlays",
+            "outlines"
+          ],
+          "memoryEstimateBytes": 280542579,
+          "textures": 56,
+          "saves": 0,
+          "sceneNodes": 21,
+          "registeredNodes": 21
+        },
+        {
+          "profile": "ultra",
+          "frames": 249,
+          "meanFps": 49.76914313125307,
+          "frameMs": 20.092771084339592,
+          "drawCalls": 310,
+          "localLights": 2,
+          "shadowMaps": 6,
+          "resolution": [
+            1706,
+            1656
+          ],
+          "renderPasses": 32,
+          "configuredEffects": [
+            "GTAO",
+            "denoise",
+            "emissive bloom",
+            "scene",
+            "zones",
+            "overlays",
+            "outlines"
+          ],
+          "memoryEstimateBytes": 592939220,
+          "textures": 56,
+          "saves": 0,
+          "sceneNodes": 21,
+          "registeredNodes": 21
+        }
+      ],
+      "cameraStable": true,
+      "selectionStable": true,
+      "saves": 0
+    },
+    {
+      "scenario": "B",
+      "nodeCount": 101,
+      "rows": 3,
+      "columns": 4,
+      "measurements": [
+        {
+          "profile": "low",
+          "frames": 250,
+          "meanFps": 49.93707928009964,
+          "frameMs": 20.02520000000298,
+          "drawCalls": 688,
+          "localLights": 2,
+          "shadowMaps": 6,
+          "resolution": [
+            725,
+            703
+          ],
+          "renderPasses": 18,
+          "configuredEffects": [
+            "scene",
+            "zones",
+            "overlays",
+            "outlines"
+          ],
+          "memoryEstimateBytes": 86189279,
+          "textures": 53,
+          "saves": 0,
+          "sceneNodes": 101,
+          "registeredNodes": 101
+        },
+        {
+          "profile": "medium",
+          "frames": 251,
+          "meanFps": 49.97113221445408,
+          "frameMs": 20.01155378486204,
+          "drawCalls": 1198,
+          "localLights": 4,
+          "shadowMaps": 6,
+          "resolution": [
+            1066,
+            1035
+          ],
+          "renderPasses": 44,
+          "configuredEffects": [
+            "GTAO",
+            "denoise",
+            "emissive bloom",
+            "scene",
+            "zones",
+            "overlays",
+            "outlines"
+          ],
+          "memoryEstimateBytes": 166294119,
+          "textures": 70,
+          "saves": 0,
+          "sceneNodes": 101,
+          "registeredNodes": 101
+        },
+        {
+          "profile": "high",
+          "frames": 250,
+          "meanFps": 50.049048067109496,
+          "frameMs": 19.98039999999851,
+          "drawCalls": 1198,
+          "localLights": 4,
+          "shadowMaps": 6,
+          "resolution": [
+            1279,
+            1242
+          ],
+          "renderPasses": 44,
+          "configuredEffects": [
+            "GTAO",
+            "denoise",
+            "emissive bloom",
+            "scene",
+            "zones",
+            "overlays",
+            "outlines"
+          ],
+          "memoryEstimateBytes": 331480014,
+          "textures": 70,
+          "saves": 0,
+          "sceneNodes": 101,
+          "registeredNodes": 101
+        },
+        {
+          "profile": "ultra",
+          "frames": 250,
+          "meanFps": 49.926109358155514,
+          "frameMs": 20.029599999997764,
+          "drawCalls": 1198,
+          "localLights": 4,
+          "shadowMaps": 6,
+          "resolution": [
+            1706,
+            1656
+          ],
+          "renderPasses": 44,
+          "configuredEffects": [
+            "GTAO",
+            "denoise",
+            "emissive bloom",
+            "scene",
+            "zones",
+            "overlays",
+            "outlines"
+          ],
+          "memoryEstimateBytes": 643876706,
+          "textures": 70,
+          "saves": 0,
+          "sceneNodes": 101,
+          "registeredNodes": 101
+        }
+      ],
+      "cameraStable": true,
+      "selectionStable": true,
+      "saves": 0
+    },
+    {
+      "scenario": "C",
+      "nodeCount": 205,
+      "rows": 3,
+      "columns": 4,
+      "measurements": [
+        {
+          "profile": "low",
+          "frames": 250,
+          "meanFps": 50.03101923192006,
+          "frameMs": 19.98760000000149,
+          "drawCalls": 883,
+          "localLights": 2,
+          "shadowMaps": 6,
+          "resolution": [
+            725,
+            703
+          ],
+          "renderPasses": 18,
+          "configuredEffects": [
+            "scene",
+            "zones",
+            "overlays",
+            "outlines"
+          ],
+          "memoryEstimateBytes": 162007439,
+          "textures": 53,
+          "saves": 0,
+          "sceneNodes": 205,
+          "registeredNodes": 205
+        },
+        {
+          "profile": "medium",
+          "frames": 250,
+          "meanFps": 50.015004501350404,
+          "frameMs": 19.994,
+          "drawCalls": 1393,
+          "localLights": 4,
+          "shadowMaps": 6,
+          "resolution": [
+            1066,
+            1035
+          ],
+          "renderPasses": 44,
+          "configuredEffects": [
+            "GTAO",
+            "denoise",
+            "emissive bloom",
+            "scene",
+            "zones",
+            "overlays",
+            "outlines"
+          ],
+          "memoryEstimateBytes": 242112439,
+          "textures": 70,
+          "saves": 0,
+          "sceneNodes": 205,
+          "registeredNodes": 205
+        },
+        {
+          "profile": "high",
+          "frames": 250,
+          "meanFps": 50.04203530966198,
+          "frameMs": 19.983199999999254,
+          "drawCalls": 1393,
+          "localLights": 4,
+          "shadowMaps": 6,
+          "resolution": [
+            1279,
+            1242
+          ],
+          "renderPasses": 44,
+          "configuredEffects": [
+            "GTAO",
+            "denoise",
+            "emissive bloom",
+            "scene",
+            "zones",
+            "overlays",
+            "outlines"
+          ],
+          "memoryEstimateBytes": 407298334,
+          "textures": 70,
+          "saves": 0,
+          "sceneNodes": 205,
+          "registeredNodes": 205
+        },
+        {
+          "profile": "ultra",
+          "frames": 250,
+          "meanFps": 49.98900241947145,
+          "frameMs": 20.00439999999851,
+          "drawCalls": 1393,
+          "localLights": 4,
+          "shadowMaps": 6,
+          "resolution": [
+            1706,
+            1656
+          ],
+          "renderPasses": 44,
+          "configuredEffects": [
+            "GTAO",
+            "denoise",
+            "emissive bloom",
+            "scene",
+            "zones",
+            "overlays",
+            "outlines"
+          ],
+          "memoryEstimateBytes": 719695026,
+          "textures": 70,
+          "saves": 0,
+          "sceneNodes": 205,
+          "registeredNodes": 205
+        }
+      ],
+      "cameraStable": true,
+      "selectionStable": true,
+      "saves": 0
+    },
+    {
+      "scenario": "D",
+      "nodeCount": 101,
+      "rows": 3,
+      "columns": 4,
+      "measurements": [
+        {
+          "profile": "low",
+          "frames": 251,
+          "meanFps": 50.022918867217506,
+          "frameMs": 19.990836653383486,
+          "drawCalls": 626,
+          "localLights": 2,
+          "shadowMaps": 5,
+          "resolution": [
+            725,
+            703
+          ],
+          "renderPasses": 17,
+          "configuredEffects": [
+            "scene",
+            "zones",
+            "overlays",
+            "outlines"
+          ],
+          "memoryEstimateBytes": 159707831,
+          "textures": 63,
+          "saves": 0,
+          "sceneNodes": 101,
+          "registeredNodes": 101
+        },
+        {
+          "profile": "medium",
+          "frames": 250,
+          "meanFps": 49.9880028793071,
+          "frameMs": 20.004800000000746,
+          "drawCalls": 1160,
+          "localLights": 4,
+          "shadowMaps": 5,
+          "resolution": [
+            1066,
+            1035
+          ],
+          "renderPasses": 43,
+          "configuredEffects": [
+            "GTAO",
+            "denoise",
+            "emissive bloom",
+            "scene",
+            "zones",
+            "overlays",
+            "outlines"
+          ],
+          "memoryEstimateBytes": 233489731,
+          "textures": 80,
+          "saves": 0,
+          "sceneNodes": 101,
+          "registeredNodes": 101
+        },
+        {
+          "profile": "high",
+          "frames": 250,
+          "meanFps": 50.0610745109089,
+          "frameMs": 19.975599999997765,
+          "drawCalls": 1160,
+          "localLights": 4,
+          "shadowMaps": 5,
+          "resolution": [
+            1279,
+            1242
+          ],
+          "renderPasses": 43,
+          "configuredEffects": [
+            "GTAO",
+            "denoise",
+            "emissive bloom",
+            "scene",
+            "zones",
+            "overlays",
+            "outlines"
+          ],
+          "memoryEstimateBytes": 373511482,
+          "textures": 80,
+          "saves": 0,
+          "sceneNodes": 101,
+          "registeredNodes": 101
+        },
+        {
+          "profile": "ultra",
+          "frames": 250,
+          "meanFps": 49.97301457212919,
+          "frameMs": 20.010800000000746,
+          "drawCalls": 1160,
+          "localLights": 4,
+          "shadowMaps": 5,
+          "resolution": [
+            1706,
+            1656
+          ],
+          "renderPasses": 43,
+          "configuredEffects": [
+            "GTAO",
+            "denoise",
+            "emissive bloom",
+            "scene",
+            "zones",
+            "overlays",
+            "outlines"
+          ],
+          "memoryEstimateBytes": 585246558,
+          "textures": 80,
+          "saves": 0,
+          "sceneNodes": 101,
+          "registeredNodes": 101
+        }
+      ],
+      "cameraStable": true,
+      "selectionStable": true,
+      "saves": 0
+    }
+  ],
+  "switching": {
+    "changesPerRun": 24,
+    "runs": [
+      {
+        "before": {
+          "profile": "medium-before",
+          "frames": 250,
+          "meanFps": 49.97301457212919,
+          "frameMs": 20.010800000000746,
+          "drawCalls": 310,
+          "localLights": 2,
+          "shadowMaps": 6,
+          "resolution": [
+            1066,
+            1035
+          ],
+          "renderPasses": 32,
+          "configuredEffects": [
+            "GTAO",
+            "denoise",
+            "emissive bloom",
+            "scene",
+            "zones",
+            "overlays",
+            "outlines"
+          ],
+          "memoryEstimateBytes": 139470952,
+          "textures": 56,
+          "saves": 0,
+          "sceneNodes": 21,
+          "registeredNodes": 21
+        },
+        "after": {
+          "profile": "medium-after",
+          "frames": 249,
+          "meanFps": 49.861828667549624,
+          "frameMs": 20.05542168674624,
+          "drawCalls": 310,
+          "localLights": 2,
+          "shadowMaps": 6,
+          "resolution": [
+            1066,
+            1035
+          ],
+          "renderPasses": 32,
+          "configuredEffects": [
+            "GTAO",
+            "denoise",
+            "emissive bloom",
+            "scene",
+            "zones",
+            "overlays",
+            "outlines"
+          ],
+          "memoryEstimateBytes": 153076908,
+          "textures": 56,
+          "saves": 0,
+          "sceneNodes": 21,
+          "registeredNodes": 21
+        },
+        "cameraStable": true,
+        "selectionStable": true
+      },
+      {
+        "before": {
+          "profile": "medium-before",
+          "frames": 247,
+          "meanFps": 49.42174556805178,
+          "frameMs": 20.234008097165237,
+          "drawCalls": 310,
+          "localLights": 2,
+          "shadowMaps": 6,
+          "resolution": [
+            1066,
+            1035
+          ],
+          "renderPasses": 32,
+          "configuredEffects": [
+            "GTAO",
+            "denoise",
+            "emissive bloom",
+            "scene",
+            "zones",
+            "overlays",
+            "outlines"
+          ],
+          "memoryEstimateBytes": 153151817,
+          "textures": 56,
+          "saves": 0,
+          "sceneNodes": 21,
+          "registeredNodes": 21
+        },
+        "after": {
+          "profile": "medium-after",
+          "frames": 246,
+          "meanFps": 49.177378405935094,
+          "frameMs": 20.3345528455277,
+          "drawCalls": 310,
+          "localLights": 2,
+          "shadowMaps": 6,
+          "resolution": [
+            1066,
+            1035
+          ],
+          "renderPasses": 32,
+          "configuredEffects": [
+            "GTAO",
+            "denoise",
+            "emissive bloom",
+            "scene",
+            "zones",
+            "overlays",
+            "outlines"
+          ],
+          "memoryEstimateBytes": 153523993,
+          "textures": 56,
+          "saves": 0,
+          "sceneNodes": 21,
+          "registeredNodes": 21
+        },
+        "cameraStable": true,
+        "selectionStable": true
+      }
+    ],
+    "note": "First run includes cold cache/map sizing. Warm run: textures 56 to 56, memory estimate +372176 bytes, FPS 49.42 to 49.18; no large progressive collapse observed in 48 changes. Small memory growth remains, source not proven."
+  },
+  "webglFallback": {
+    "backend": "WebGL2",
+    "measurements": [
+      {
+        "profile": "low",
+        "frames": 250,
+        "meanFps": 49.99700017999106,
+        "frameMs": 20.001199999999255,
+        "drawCalls": 269,
+        "localLights": 2,
+        "shadowMaps": 6,
+        "resolution": [
+          725,
+          703
+        ],
+        "renderPasses": 17,
+        "configuredEffects": [
+          "direct PBR"
+        ],
+        "memoryEstimateBytes": 45447277,
+        "textures": 32,
+        "saves": 0,
+        "sceneNodes": 21,
+        "registeredNodes": 21
+      },
+      {
+        "profile": "medium",
+        "frames": 249,
+        "meanFps": 49.95886920407268,
+        "frameMs": 20.016465863452318,
+        "drawCalls": 269,
+        "localLights": 2,
+        "shadowMaps": 6,
+        "resolution": [
+          1066,
+          1035
+        ],
+        "renderPasses": 17,
+        "configuredEffects": [
+          "direct PBR"
+        ],
+        "memoryEstimateBytes": 77815458,
+        "textures": 32,
+        "saves": 0,
+        "sceneNodes": 21,
+        "registeredNodes": 21
+      },
+      {
+        "profile": "high",
+        "frames": 250,
+        "meanFps": 50.02701458787932,
+        "frameMs": 19.989199999999254,
+        "drawCalls": 269,
+        "localLights": 2,
+        "shadowMaps": 6,
+        "resolution": [
+          1279,
+          1242
+        ],
+        "renderPasses": 17,
+        "configuredEffects": [
+          "direct PBR"
+        ],
+        "memoryEstimateBytes": 171718338,
+        "textures": 32,
+        "saves": 0,
+        "sceneNodes": 21,
+        "registeredNodes": 21
+      },
+      {
+        "profile": "ultra",
+        "frames": 250,
+        "meanFps": 50.00400032002001,
+        "frameMs": 19.998400000002235,
+        "drawCalls": 269,
+        "localLights": 2,
+        "shadowMaps": 6,
+        "resolution": [
+          1706,
+          1656
+        ],
+        "renderPasses": 17,
+        "configuredEffects": [
+          "direct PBR"
+        ],
+        "memoryEstimateBytes": 387884346,
+        "textures": 32,
+        "saves": 0,
+        "sceneNodes": 21,
+        "registeredNodes": 21
+      }
+    ]
+  }
+}

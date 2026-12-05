@@ -30,8 +30,10 @@ import {
 } from '@pascal-app/core/procedural-items'
 import {
   applyFloorplanAlignment,
+  getPlacementMetadataRecord,
   isGridSnapActive,
   isMagneticSnapActive,
+  stripPlacementMetadataFlags,
   surfaceAttachmentId,
   surfaceFramePose,
   updateSurfaceNode,
@@ -43,6 +45,7 @@ import { createFloorplanCursorResolver } from '../shared/floorplan-cursor'
 import { restingNodePlanFrame } from '../shared/resting-surface-plan'
 import { findClosestWallInPlan, snapLocalXToNeighbors } from '../shared/wall-attach-target'
 import { resolveItemTransform } from './floorplan'
+import { undersidePlacementInPlan } from './underside-placement'
 
 /**
  * 2D floor-plan move handler for item. Branches on `asset.attachTo`:
@@ -122,6 +125,45 @@ export const itemFloorplanMoveTarget: FloorplanMoveTarget<ItemNode> = ({ node, n
     }
     return null
   })()
+
+  if (attachTo === 'underside') {
+    const resolvePoint = createPlanarMovePointResolver(resolveItemPlanPoint(node, nodes), node)
+    const scene = createSceneApi(useScene)
+    let patch: ReturnType<typeof undersidePlacementInPlan> = null
+    let lastPoint: readonly [number, number] | null = null
+    const apply = (point: readonly [number, number]) => {
+      lastPoint = point
+      patch = startLevelId
+        ? undersidePlacementInPlan(node, resolvePoint(point), startLevelId, scene)
+        : null
+      if (patch) useLiveNodeOverrides.getState().set(node.id, patch)
+      else useLiveNodeOverrides.getState().clear(node.id)
+      useScene.getState().markDirty(node.id)
+    }
+    return {
+      affectedIds: [node.id],
+      apply({ planPoint }) {
+        apply(planPoint)
+      },
+      canCommit() {
+        return patch !== null
+      },
+      commit() {
+        if (lastPoint) apply(lastPoint)
+        useLiveNodeOverrides.getState().clear(node.id)
+        if (patch)
+          useScene.getState().updateNodes([
+            {
+              id: node.id,
+              data: {
+                ...patch,
+                metadata: getPlacementMetadataRecord(stripPlacementMetadataFlags(node.metadata)),
+              },
+            },
+          ])
+      },
+    }
+  }
 
   if (attachTo === 'wall' || attachTo === 'wall-side') {
     return buildWallItemSession(node, startLevelId)

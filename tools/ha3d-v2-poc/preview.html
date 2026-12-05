@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HA3D V2 preview — local scene replay</title>
+<link rel="stylesheet" href="/ha3d-panel.css">
+<style>html,body,#root{margin:0;width:100%;height:100%;overflow:hidden}body{font-family:system-ui}body.hud-replay>button,body.hud-replay>select{display:none}</style>
+<div id="root"></div>
+<script type="module">
+const manifest = await (await fetch('/manifest.json')).json();
+const query=new URLSearchParams(location.search);
+if(query.get('hud')==='1')document.body.classList.add('hud-replay');
+const objects = manifest.objects;
+const bindings = objects.flatMap(object => object.bindings);
+const project = {schema_version:1,id:manifest.source.id,name:'Local real-house replay (HA transport fixture)',revision:manifest.source.revision,
+created_at:'2026-10-11',updated_at:'2026-10-11',scene:{nodes:Object.fromEntries(objects.map(o=>[o.id,{id:o.id,type:o.type}]))},ha_config:{version:1,bindings}};
+let selectedProject=query.get('v1') === '1' ? await (await fetch('/output/v1-smoke.json')).json() : query.get('full')==='1' ? await (await fetch('/input/project.json')).json() : project;
+const editorFixtureKey='ha3d-local-editor-fixture:'+selectedProject.id;
+if(query.get('edit')==='1'){
+const saved=localStorage.getItem(editorFixtureKey);
+if(saved)selectedProject=JSON.parse(saved);
+}
+const fixtureRevision=Number(query.get('revision'));
+if(query.has('revision')&&Number.isSafeInteger(fixtureRevision)&&fixtureRevision>0)selectedProject.revision=fixtureRevision;
+let states = Object.fromEntries(bindings.map(b=>[b.entityId,{entity_id:b.entityId,state:'off',attributes:{}}]));
+for(const source of manifest.emitters) states[source.entityId]={entity_id:source.entityId,state:'on',attributes:{brightness:255,supported_color_modes:['rgbw','color_temp'],color_mode:'rgbw',rgbw_color:[255,255,255,0]}};
+window.previewServices=[];window.previewMoreInfo=[];
+document.addEventListener('hass-more-info',event=>window.previewMoreInfo.push(event.detail.entityId));
+const updateStates=next=>{states=next;if(window.previewPanel)window.previewPanel.hass={...window.previewPanel.hass,states};else window.previewMount?.updateStates(states)};
+const callService=async(domain,service,data,target)=>{
+window.previewServices.push({domain,service,data,target});
+const entityId=target?.entity_id,state=states[entityId];
+if(!state)throw Error('Fixture entity missing');
+updateStates({...states,[entityId]:{...state,state:service==='turn_off'?'off':service==='turn_on'?'on':state.state,attributes:{...state.attributes,...data}}});
+};
+window.previewFixture={updateStates,callService,get states(){return states}};
+window.previewErrors=[];window.addEventListener('error',e=>window.previewErrors.push(e.message));
+const original=console.error;console.error=(...args)=>{window.previewErrors.push(args.map(String).join(' '));original(...args)};
+window.previewRequests=[];
+const host={callWS:async message=>{
+window.previewRequests.push(message.type);
+if(message.type === 'ha_3d_dashboard/project/list') return {projects:[selectedProject]};
+if(message.type === 'ha_3d_dashboard/project/save'&&query.get('edit')==='1'){
+if(message.expected_revision!==selectedProject.revision)throw {code:'version_conflict',message:'Fixture revision conflict'};
+for(const key of ['name','scene','ha_config'])if(key in message)selectedProject[key]=structuredClone(message[key]);
+selectedProject.revision++;selectedProject.updated_at=new Date().toISOString();
+localStorage.setItem(editorFixtureKey,JSON.stringify(selectedProject));
+return structuredClone(selectedProject);
+}
+if(message.type !== 'ha_3d_dashboard/project/get') throw new Error('Preview attempted a project write');
+return structuredClone(selectedProject)}};
+const fetchWithAuth=async(path,init)=>query.get('missing')==='1'?new Response('missing',{status:404}):query.get('stale')==='1'?new Response('stale',{status:409}):fetch('/output/'+path.split('/').pop(),init);
+if(new URLSearchParams(location.search).get('native') === '1') {
+await import('/ha3d-panel.js');
+const panel=document.createElement('ha3d-dashboard-panel');
+window.previewPanel=panel;
+panel.hass={...host,states,config:{latitude:52.2297,longitude:21.0122,time_zone:'Europe/Warsaw'},user:{is_admin:query.get('admin')==='1'},fetchWithAuth,callService};
+panel.panel={config:{version:window.ha3dFrontendBuild.version,asset_url:''}};
+document.querySelector('#root').append(panel);
+} else {
+const {mountPreview}=await import('/ha3d-v2-preview.js');
+window.previewMount=mountPreview(document.querySelector('#root'),{projectId:project.id,host,fetchWithAuth,states,callService,onShowMoreInfo:entityId=>window.previewMoreInfo.push(entityId),
+onBack:()=>window.previewMount.dispose(),onProjects:()=>window.previewMount.dispose(),buildVersion:'local production-module replay'});
+}
+const run = document.createElement('button');run.textContent='Run V2 checks';run.style='position:fixed;right:12px;top:56px;z-index:100;background:#243347;color:white;padding:8px';document.body.append(run);
+const toggle=document.createElement('button');toggle.textContent='Toggle fixture HA states';toggle.style='position:fixed;right:12px;bottom:8px;z-index:100;background:#243347;color:white;padding:8px';document.body.append(toggle);
+const inspect=document.createElement('button');inspect.textContent='Inspect surface response';inspect.style='position:fixed;right:12px;bottom:48px;z-index:100;background:#243347;color:white;padding:8px';document.body.append(inspect);
+inspect.onclick=()=>{const old=document.querySelector('#surfaceEvidence');if(old){old.remove();return}const pre=document.createElement('pre');pre.id='surfaceEvidence';pre.style='position:fixed;right:12px;top:120px;z-index:101;background:#172630;color:white;max-height:60vh;max-width:60vw;overflow:auto';pre.textContent=JSON.stringify({snapshot:window.ha3dV2Preview.snapshot(),surface:window.ha3dV2Preview.surfaceEvidence()},null,2);document.body.append(pre)};
+let fixtureOn=true;toggle.onclick=()=>{fixtureOn=!fixtureOn;updateStates(Object.fromEntries(Object.entries(states).map(([id,state])=>[id,{...state,state:fixtureOn?'on':'off'}])))};
+if(query.get('hud')==='1'){
+const audit=document.createElement('details');audit.style='position:fixed;right:6px;bottom:6px;z-index:100;background:#202322;color:#eceee9;font:11px system-ui;max-height:45vh;overflow:auto;max-width:340px';
+const summary=document.createElement('summary');summary.textContent='Fixture audit';audit.append(summary);
+const external=document.createElement('button');external.textContent='Toggle fixture states';external.onclick=()=>toggle.click();audit.append(external);
+const output=document.createElement('pre');output.id='hud-audit';output.style='white-space:pre-wrap';audit.append(output);document.body.append(audit);
+if(query.get('edit')==='1'){
+const reset=document.createElement('button');reset.textContent='Reset local editor fixture';reset.onclick=()=>{localStorage.removeItem(editorFixtureKey);location.reload()};audit.append(reset);
+const editorOutput=document.createElement('pre');editorOutput.id='editor-audit';audit.append(editorOutput);
+setInterval(()=>{const nodes=Object.values(selectedProject.scene?.nodes??{});const poses=JSON.stringify(nodes.filter(n=>n.type==='item').map(n=>[n.id,n.position,n.rotation,n.scale]));let poseHash=0;for(let i=0;i<poses.length;i++)poseHash=(Math.imul(poseHash,31)+poses.charCodeAt(i))|0;editorOutput.textContent=JSON.stringify({revision:selectedProject.revision,nodes:nodes.length,walls:nodes.filter(n=>n.type==='wall').length,items:nodes.filter(n=>n.type==='item').length,poseHash,paintedNodes:nodes.filter(n=>Object.keys(n.slots??{}).length).map(n=>({id:n.id,name:n.name,slots:n.slots})),writes:window.previewRequests.filter(t=>t==='ha_3d_dashboard/project/save').length},null,2)},250);
+}
+setInterval(()=>{const s=window.ha3dV2Preview?.snapshot();output.textContent=JSON.stringify({services:window.previewServices.length,moreInfo:window.previewMoreInfo.length,errors:window.previewErrors,requests:window.previewRequests,renderer:s?{active:s.lights.active,visibleReal:s.lights.visibleReal,level:s.level,responseMeshes:s.lights.response.meshes,visibleResponseMeshes:s.lights.response.visibleMeshes,highlights:s.highlights,daylight:s.lights.daylight,cacheGeneration:s.lights.response.generation,cacheRays:s.lights.response.visibilityRays,loadMs:s.loadMs,camera:s.camera,resolution:s.resolution,localShadowLights:s.lights.localShadowLights}:null})},250);
+}
+const scene=document.createElement('select');scene.setAttribute('aria-label','Evidence scene');scene.style='position:fixed;right:12px;bottom:88px;z-index:100;background:#243347;color:white;padding:8px';
+for(const name of ['Evidence scene','Day unlit','Night unlit','Night several rooms','Night surface-only']){const option=document.createElement('option');option.textContent=name;scene.append(option)}document.body.append(scene);
+scene.onchange=()=>{const r=window.ha3dV2Preview;if(!r||scene.value==='Evidence scene')return;const value=scene.value;r.quality('Medium');r.indicators(value!=='Night surface-only');r.labels(false);r.environment(value==='Day unlit'?'Day':'Night');
+if(value==='Night several rooms'){const regions=r.surfaceRegions(),seen=new Set(),next=structuredClone(states);manifest.emitters.forEach((source,i)=>{const room=regions.sourceRooms[i];next[source.entityId].state=room>=0&&!seen.has(room)?'on':'off';if(room>=0)seen.add(room)});r.states(next);r.lights('REAL','HA')}
+else r.lights('REAL',value==='Night surface-only'?'single':'OFF',0)};
+const settle = ms => new Promise(resolve=>setTimeout(resolve,ms));
+const diff=(a,b)=>{let changed=0,sum=0;for(let i=0;i<a.length;i+=4){const d=Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);sum+=d;if(d>6)changed++}return{changedPixels:changed,meanAbsoluteRgb:sum/(a.length/4*3)}};
+const contains=(x,y,polygon)=>{let inside=false;for(let a=0,b=polygon.length-1;a<polygon.length;b=a++){const p=polygon[a],q=polygon[b];if(p[1]>y!==q[1]>y&&x<(q[0]-p[0])*(y-p[1])/(q[1]-p[1])+p[0])inside=!inside}return inside};
+const nearEdge=(x,y,polygon)=>polygon.some((p,i)=>{const q=polygon[(i+1)%polygon.length],dx=q[0]-p[0],dy=q[1]-p[1],t=Math.max(0,Math.min(1,((x-p[0])*dx+(y-p[1])*dy)/(dx*dx+dy*dy)));return Math.hypot(x-p[0]-t*dx,y-p[1]-t*dy)<=1.5});
+const surfacePixels=(a,b,width,polygon)=>{let changedPixels=0,outsideRoomPixels=0,boundaryPixels=0;for(let i=0;i<a.length;i+=4){const d=Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);if(d<=6)continue;changedPixels++;const at=i/4,x=at%width+.5,y=Math.floor(at/width)+.5;if(!contains(x,y,polygon)){if(nearEdge(x,y,polygon))boundaryPixels++;else outsideRoomPixels++}}return{changedPixels,outsideRoomPixels,boundaryPixels}};
+run.onclick=async()=>{
+run.disabled=true;
+try {
+const r=window.ha3dV2Preview;if(!r)throw Error('Renderer not ready');
+const canvas=(window.previewPanel?.shadowRoot??document).querySelector('canvas[aria-label="PlayCanvas house preview"]');canvas.parentElement.style.flex='0 0 445px';
+const results=[],functional=[],colors=[],cacheChecks=[],preparations=[],bases=[],layouts=[],warmUpdates=[];
+const initialPositions=r.sourcePositions?.();
+r.indicators?.(true);r.windowLight?.(true);
+r.camera('fit');r.camera('top');r.projection(true);await settle(500);
+if(!r.environment){for(const mode of ['REAL','STRESS']){r.quality('Medium');r.lights(mode,'ON');await settle(750);results.push(await r.measure(10000))}window.v2BaselineEvidence={results,errors:window.previewErrors.slice()};const pre=document.createElement('pre');pre.id='baselineEvidence';pre.style='position:fixed;right:12px;top:120px;z-index:101;background:#172630;color:white;max-height:60vh;overflow:auto';pre.textContent=JSON.stringify(window.v2BaselineEvidence,null,2);document.body.append(pre);run.textContent='Baseline measured';return}
+r.labels(false);r.environment('Night');
+const polish=r.snapshot().lights.response.uniqueProbes!==undefined;
+for(const quality of ['Low','Medium','High','Ultra']){
+r.lights('REAL','OFF');let start=performance.now();r.quality(quality);const qualityPrepareMs=performance.now()-start;let cumulativePrepareMs=qualityPrepareMs;
+for(const mode of polish?['REAL','STRESS','STRESS50','STRESS100']:['REAL','STRESS','STRESS100']){
+run.textContent=`Measuring ${quality} ${mode}`;start=performance.now();r.lights(mode,'ON');const modePrepareMs=performance.now()-start;cumulativePrepareMs+=modePrepareMs;preparations.push({quality,mode,qualityPrepareMs,modePrepareMs,cumulativePrepareMs});if(initialPositions)layouts.push({quality,mode,moved:r.sourcePositions().filter((p,i)=>p.some((v,a)=>v!==initialPositions[i][a])).length});const times=[];for(let i=0;i<20;i++){start=performance.now();r.lights(mode,i%2?'ON':'OFF');times.push(performance.now()-start)}times.sort((a,b)=>a-b);warmUpdates.push({quality,mode,meanMs:times.reduce((a,b)=>a+b,0)/times.length,p95Ms:times[Math.ceil(times.length*.95)-1],maxMs:times.at(-1),generation:r.snapshot().lights.response.generation});await settle(750);results.push(await r.measure(5000));}}
+r.quality('Medium');r.indicators(false);r.lights('STRESS100','OFF');await settle(500);const dark=r.pixels(),regions=r.surfaceRegions(),width=canvas.width;
+for(let i=0;i<100;i++){run.textContent=`Surface-only source ${i+1}/100`;r.lights('STRESS100','single',i);await settle(100);functional.push({index:i,testOnly:i>=manifest.emitters.length,...surfacePixels(r.pixels(),dark,width,regions.polygons[regions.sourceRooms[i]]??[])})}
+const support=r.surfaceEvidence();
+r.lights('STRESS100','single',99);r.lights('REAL','single',99);const singleClamp={index:r.snapshot().lights.singleIndex,active:r.snapshot().lights.active};
+r.lights('REAL','HA');r.states(states);const stateBefore=r.snapshot().lights.stateApplications;r.states(Object.fromEntries(Object.entries(states).map(([id,state])=>[id,{...state,attributes:{...state.attributes,unrelated_sensor_value:42}}])));const unrelatedStateApplications=r.snapshot().lights.stateApplications-stateBefore;
+for(const test of ['ON','OFF','RGB','RGBW','warm','cool','dim']){r.lights('REAL',test);await settle(200);const data=r.pixels();let red=0,green=0,blue=0;for(let i=0;i<data.length;i+=4){red+=data[i];green+=data[i+1];blue+=data[i+2]}colors.push({test,red,green,blue});cacheChecks.push({test,generation:r.snapshot().lights.response.generation,lastDrawCalls:r.snapshot().lastDrawCalls})}
+if(r.windowLight){r.lights('REAL','OFF');for(const mood of ['Day','Night']){r.environment(mood);r.windowLight(false);await settle(100);const plain=r.pixels();r.windowLight(true);await settle(100);bases.push({mood,windowContribution:diff(plain,r.pixels()),response:r.snapshot().lights.response,generation:r.snapshot().lights.response.generation})}r.environment('Night')}
+r.lights('STRESS100','ON');await settle(500);const before=r.pixels();
+for(let i=99;i>=0;i--){r.lights('STRESS100','single',i);await settle(10)}r.lights('STRESS100','ON');await settle(300);const reverseActivation=diff(before,r.pixels());
+r.camera('iso');await settle(300);r.camera('top');await settle(300);const cameraReturn=diff(before,r.pixels());
+const beforeRecovery=r.pixels();r.simulateContextLoss();await settle(2000);const recovery={snapshot:r.snapshot(),...diff(beforeRecovery,r.pixels())};
+window.v2Evidence={results,preparations,warmUpdates,functional,support,colors,cacheChecks,bases,layouts,singleClamp,unrelatedStateApplications,physicalMoved:initialPositions?initialPositions.slice(0,manifest.emitters.length).filter((p,i)=>p.some((v,a)=>v!==manifest.emitters[i].position[a])).length:null,reverseActivation,cameraReturn,recovery,errors:window.previewErrors.slice(),scope:'Production stylized V2 module with HA transport fixture on the unchanged POC GLB; surface-only pixel checks hide markers and fixture emissive; not a real HA or iOS test'};
+const response=await fetch(polish?'/output/lighting-polish.json':'/output/stylized-preview.json',{method:'PUT',body:JSON.stringify(window.v2Evidence,null,2)});if(!response.ok)throw Error('Cannot save evidence');
+r.indicators(true);r.labels(true);r.lights('REAL','ON');r.environment('Day');
+run.textContent=`Saved: ${functional.filter(f=>f.changedPixels>0).length}/100 surface contributions, ${window.previewErrors.length} errors`;
+}catch(error){console.error(error);run.textContent=String(error)}finally{run.disabled=false}
+};
+</script></html>

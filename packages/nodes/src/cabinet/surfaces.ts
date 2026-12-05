@@ -85,6 +85,46 @@ export function getCabinetSurfaces(
   return surfaces
 }
 
+export function getCabinetUndersides(
+  node: CabinetNode,
+  ctx: GeometryContext,
+): DeclaredHostSurface[] {
+  if (node.runTier !== 'wall') return []
+  return ctx.children.flatMap((module) => {
+    if (
+      module.type !== 'cabinet-module' ||
+      !module.withBottomPanel ||
+      module.moduleKind !== 'standard'
+    )
+      return []
+    if (
+      module.stack?.some((compartment) => !['door', 'shelf', 'drawer'].includes(compartment.type))
+    )
+      return []
+    const left = -module.width / 2 + (module.openSide === 'left' ? 0 : module.boardThickness)
+    const right = module.width / 2 - (module.openSide === 'right' ? 0 : module.boardThickness)
+    const inset = Math.min(0.012, module.depth * 0.08)
+    const x = (left + right) / 2,
+      z = inset / 2
+    const angle = module.rotation
+    return [
+      {
+        id: `underside:${module.id}`,
+        label: 'Cabinet underside',
+        position: [
+          module.position[0] + x * Math.cos(angle) + z * Math.sin(angle),
+          module.position[1] + (module.showPlinth ? module.plinthHeight : 0),
+          module.position[2] - x * Math.sin(angle) + z * Math.cos(angle),
+        ],
+        rotation: [Math.PI, -angle, 0],
+        normal: [0, -1, 0],
+        gridSnap: true,
+        region: { kind: 'rect', size: [(right - left) / 2, (module.depth - inset) / 2] },
+      } as DeclaredHostSurface,
+    ]
+  })
+}
+
 function geometryContext(host: CabinetNode, ctx: SurfaceContext): GeometryContext {
   const nodes = ctx.scene.nodes()
   return {
@@ -102,7 +142,9 @@ function geometryContext(host: CabinetNode, ctx: SurfaceContext): GeometryContex
 export const cabinetSurfaceProvider: SurfaceProvider = {
   childFrame: 'host-local',
   surfaces(host, ctx) {
-    return host.type === 'cabinet' ? getCabinetSurfaces(host, geometryContext(host, ctx)) : []
+    if (host.type !== 'cabinet') return []
+    const geometry = geometryContext(host, ctx)
+    return [...getCabinetSurfaces(host, geometry), ...getCabinetUndersides(host, geometry)]
   },
   resolveHit(host, hit, ctx) {
     if (host.type !== 'cabinet' || !(hit.normalWorldY >= 0.75) || !hit.point.every(Number.isFinite))

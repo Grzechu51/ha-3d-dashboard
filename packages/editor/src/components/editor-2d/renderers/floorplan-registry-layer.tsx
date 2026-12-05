@@ -43,7 +43,7 @@ import {
 } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { markToolCancelConsumed } from '../../../hooks/use-keyboard'
-import { ROTATE_HANDLE_DRAG_LABEL } from '../../../lib/contextual-help'
+import { RESIZE_HANDLE_DRAG_LABEL, ROTATE_HANDLE_DRAG_LABEL } from '../../../lib/contextual-help'
 import {
   canDirectRotateNode,
   resolveDirectManipulationNode,
@@ -279,6 +279,9 @@ export function floorplanAffordanceReshapeScope(
   nodeId: string,
   payload: unknown,
 ): ActiveInteractionScope | null {
+  if (affordance === 'item-resize') {
+    return { kind: 'handle-drag', nodeId, handle: RESIZE_HANDLE_DRAG_LABEL }
+  }
   if (affordance.includes('vertex') || affordance.includes('edge')) {
     const holeIndex = (payload as { holeIndex?: number } | undefined)?.holeIndex
     return holeIndex !== undefined

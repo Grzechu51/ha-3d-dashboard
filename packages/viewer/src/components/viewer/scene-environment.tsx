@@ -1,11 +1,12 @@
 'use client'
 
-import { useThree } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three/webgpu'
 import { getSceneTheme } from '../../lib/scene-themes'
 import useViewer from '../../store/use-viewer'
 import { useSceneAtmosphere } from './scene-atmosphere'
+import { useSceneKeyLight } from './scene-key-light'
 
 /**
  * Scene IBL — a small procedural gradient sky (cool zenith → warm horizon →
@@ -69,8 +70,9 @@ function buildGradientSky(): THREE.DataTexture {
 export function SceneEnvironment() {
   const scene = useThree((state) => state.scene)
   const texture = useMemo(buildGradientSky, [])
-  const appearance = useViewer((state) => getSceneTheme(state.sceneTheme).appearance)
+  const theme = useViewer((state) => getSceneTheme(state.sceneTheme))
   const atmosphere = useSceneAtmosphere()
+  const keyLight = useSceneKeyLight()
   const atmosphereRef = useRef(atmosphere)
   atmosphereRef.current = atmosphere
 
@@ -92,8 +94,16 @@ export function SceneEnvironment() {
     // active. The gradient remains installed as the fallback texture and takes
     // over immediately when the atmosphere restores scene ownership.
     if (atmosphere) return
-    scene.environmentIntensity = appearance === 'dark' ? ENV_INTENSITY_DARK : ENV_INTENSITY
-  }, [appearance, atmosphere, scene])
+    scene.environmentIntensity =
+      keyLight?.environmentIntensity ??
+      theme.environmentIntensity ??
+      (theme.appearance === 'dark' ? ENV_INTENSITY_DARK : ENV_INTENSITY)
+  }, [theme, atmosphere, scene, keyLight])
+
+  useFrame(() => {
+    if (keyLight?.environmentIntensity !== undefined)
+      scene.environmentIntensity = keyLight.environmentIntensity
+  }, -1)
 
   return null
 }

@@ -3,8 +3,19 @@
 import { useScene } from '@pascal-app/core'
 import { useEditor } from '@pascal-app/editor'
 import { useViewer } from '@pascal-app/viewer'
-import { Box, Download, PackagePlus, RefreshCw, RotateCcw, SlidersHorizontal } from 'lucide-react'
-import { type ReactNode, useState, useSyncExternalStore } from 'react'
+import {
+  Box,
+  ChevronDown,
+  Download,
+  Eye,
+  Layers,
+  PackagePlus,
+  Plug,
+  RefreshCw,
+  RotateCcw,
+  SlidersHorizontal,
+} from 'lucide-react'
+import { useState, useSyncExternalStore } from 'react'
 import {
   getHa3dDashboardAppearanceServerSnapshot,
   getHa3dDashboardAppearanceSnapshot,
@@ -12,35 +23,19 @@ import {
   subscribeHa3dDashboardAppearance,
   updateHa3dDashboardAppearance,
 } from '../../lib/ha3d/dashboard-appearance'
+import type { HomeAssistantProjectApiHost } from '../../lib/ha3d/project-api'
 import {
   getHomeAssistantRuntimeSnapshot,
   subscribeHomeAssistantRuntime,
 } from '../../lib/ha3d/runtime'
+import { Ha3dPanelSection, Ha3dSegments } from './ha3d-panel-controls'
+import { Ha3dStructureManager } from './ha3d-structure-manager'
 
-function ToggleButton({
-  active,
-  children,
-  onClick,
-}: {
-  active: boolean
-  children: ReactNode
-  onClick: () => void
-}) {
-  return (
-    <button
-      aria-pressed={active}
-      className={
-        active
-          ? 'rounded-xl border border-primary/40 bg-primary/10 px-3 py-2 text-left text-primary text-sm'
-          : 'rounded-xl border border-border bg-background/60 px-3 py-2 text-left text-muted-foreground text-sm hover:bg-accent hover:text-foreground'
-      }
-      onClick={onClick}
-      type="button"
-    >
-      {children}
-    </button>
-  )
-}
+const SETTINGS_SECTIONS = [
+  { id: 'view', label: 'View' },
+  { id: 'assistant', label: 'Home Assistant' },
+  { id: 'project', label: 'Project' },
+] as const
 
 function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob)
@@ -68,7 +63,11 @@ function exportPascalJson() {
   )
 }
 
-export function Ha3dEditorSettings() {
+export function Ha3dEditorSettings({
+  structureHost,
+}: {
+  structureHost: HomeAssistantProjectApiHost
+}) {
   const shadows = useViewer((state) => state.shadows)
   const textures = useViewer((state) => state.textures)
   const cameraMode = useViewer((state) => state.cameraMode)
@@ -87,6 +86,8 @@ export function Ha3dEditorSettings() {
   const [refreshError, setRefreshError] = useState<string | null>(null)
   const [exporting, setExporting] = useState<string | null>(null)
   const [exportError, setExportError] = useState<string | null>(null)
+  const [mappingOpen, setMappingOpen] = useState(false)
+  const [section, setSection] = useState<(typeof SETTINGS_SECTIONS)[number]['id']>('view')
 
   const entityCount = runtime.adapter?.listEntities().length ?? 0
 
@@ -128,207 +129,177 @@ export function Ha3dEditorSettings() {
   }
 
   return (
-    <div className="flex h-full flex-col overflow-y-auto p-4">
-      <div>
-        <h2 className="font-semibold text-base">Settings</h2>
-        <p className="mt-1 text-muted-foreground text-sm">
-          Project tools and display options for the Home Assistant editor.
-        </p>
-      </div>
-
-      <section className="mt-4 rounded-xl border border-border bg-card/70 p-3">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <div className="font-medium text-sm">Home Assistant</div>
-            <div className="mt-1 text-muted-foreground text-xs">
-              {runtime.connected ? `Connected · ${entityCount} live entities` : 'Not connected'}
+    <div className="ha3d-editor-pane">
+      <Ha3dSegments
+        label="Project settings sections"
+        onChange={setSection}
+        options={SETTINGS_SECTIONS}
+        value={section}
+      />
+      {section === 'view' ? (
+        <div className="ha3d-control-stack">
+          <Ha3dPanelSection icon={Eye} title="Editor view">
+            <div className="ha3d-setting-rows">
+              <label className="ha3d-control-row">
+                Shadows
+                <input
+                  className="ha3d-toggle"
+                  type="checkbox"
+                  checked={shadows}
+                  onChange={(event) => useViewer.getState().setShadows(event.currentTarget.checked)}
+                />
+              </label>
+              <label className="ha3d-control-row">
+                Materials
+                <input
+                  className="ha3d-toggle"
+                  type="checkbox"
+                  checked={textures}
+                  onChange={(event) =>
+                    useViewer.getState().setTextures(event.currentTarget.checked)
+                  }
+                />
+              </label>
             </div>
-          </div>
-          <button
-            className="flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
-            disabled={!runtime.adapter?.refreshEntities || refreshing}
-            onClick={() => void refreshEntities()}
-            type="button"
-          >
-            <RefreshCw className={refreshing ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'} />
-            {refreshing ? 'Refreshing…' : 'Refresh'}
-          </button>
-        </div>
-        <p className="mt-3 text-muted-foreground text-xs leading-relaxed">
-          Entity states update live. Refresh forces a new entity inventory after adding or renaming
-          helpers and integrations.
-        </p>
-        {refreshError ? <p className="mt-2 text-destructive text-xs">{refreshError}</p> : null}
-      </section>
+            <div className="ha3d-control-field">
+              <span>Camera projection</span>
+              <Ha3dSegments
+                label="Camera projection"
+                onChange={useViewer.getState().setCameraMode}
+                options={[
+                  { id: 'perspective', label: 'Perspective' },
+                  { id: 'orthographic', label: 'Orthographic' },
+                ]}
+                value={cameraMode}
+              />
+            </div>
+          </Ha3dPanelSection>
 
-      <section className="mt-3 rounded-xl border border-border bg-card/70 p-3">
-        <div className="font-medium text-sm">Editor view</div>
-        <p className="mt-1 text-muted-foreground text-xs">
-          Rendering controls that affect the working 3D view.
-        </p>
-
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <ToggleButton active={shadows} onClick={() => useViewer.getState().setShadows(!shadows)}>
-            Shadows
-          </ToggleButton>
-          <ToggleButton
-            active={textures}
-            onClick={() => useViewer.getState().setTextures(!textures)}
-          >
-            Materials
-          </ToggleButton>
-        </div>
-
-        <div className="mt-3">
-          <div className="mb-2 text-muted-foreground text-[10px] uppercase tracking-wide">
-            Camera projection
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <ToggleButton
-              active={cameraMode === 'perspective'}
-              onClick={() => useViewer.getState().setCameraMode('perspective')}
-            >
-              Perspective
-            </ToggleButton>
-            <ToggleButton
-              active={cameraMode === 'orthographic'}
-              onClick={() => useViewer.getState().setCameraMode('orthographic')}
-            >
-              Orthographic
-            </ToggleButton>
-          </div>
-        </div>
-      </section>
-
-      <section className="mt-3 rounded-xl border border-border bg-card/70 p-3">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <SlidersHorizontal className="h-4 w-4 text-primary" />
-            <div className="font-medium text-sm">Dashboard labels</div>
-          </div>
-          <button
-            className="flex items-center gap-1 rounded-lg px-2 py-1 text-muted-foreground text-xs hover:bg-accent hover:text-foreground"
-            onClick={resetHa3dDashboardAppearance}
-            type="button"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Reset
-          </button>
-        </div>
-        <p className="mt-1 text-muted-foreground text-xs leading-relaxed">
-          Tune the floating Home Assistant labels shown over linked 3D objects.
-        </p>
-
-        <label className="mt-3 block">
-          <span className="flex items-center justify-between gap-3 text-xs">
-            <span>Background opacity</span>
-            <span className="text-muted-foreground">
-              {Math.round(dashboardAppearance.labelOpacity * 100)}%
-            </span>
-          </span>
-          <input
-            className="mt-2 w-full accent-primary"
-            max="0.95"
-            min="0.35"
-            onChange={(event) =>
-              updateHa3dDashboardAppearance({ labelOpacity: Number(event.currentTarget.value) })
-            }
-            step="0.05"
-            type="range"
-            value={dashboardAppearance.labelOpacity}
-          />
-        </label>
-
-        <label className="mt-3 block">
-          <span className="flex items-center justify-between gap-3 text-xs">
-            <span>Corner radius</span>
-            <span className="text-muted-foreground">{dashboardAppearance.labelRadiusPx}px</span>
-          </span>
-          <input
-            className="mt-2 w-full accent-primary"
-            max="24"
-            min="4"
-            onChange={(event) =>
-              updateHa3dDashboardAppearance({ labelRadiusPx: Number(event.currentTarget.value) })
-            }
-            step="1"
-            type="range"
-            value={dashboardAppearance.labelRadiusPx}
-          />
-        </label>
-
-        <p className="mt-2 text-muted-foreground text-[10px] leading-relaxed">
-          These display preferences are stored locally in this browser and do not alter the shared
-          HA project.
-        </p>
-      </section>
-
-      <section className="mt-3 rounded-xl border border-border bg-card/70 p-3">
-        <div className="flex items-center gap-2">
-          <Download className="h-4 w-4 text-primary" />
-          <div className="font-medium text-sm">Export</div>
-        </div>
-        <p className="mt-1 text-muted-foreground text-xs leading-relaxed">
-          Pascal JSON keeps the editable scene structure and can be imported into Pascal. Model
-          exports are flattened geometry for other 3D software.
-        </p>
-
-        <button
-          className="mt-3 flex w-full items-center justify-between rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-left text-sm hover:bg-primary/10"
-          onClick={exportPascalJson}
-          type="button"
-        >
-          <span>
-            <span className="block font-medium text-primary">Pascal project JSON</span>
-            <span className="block text-[10px] text-muted-foreground">Editable scene graph</span>
-          </span>
-          <Download className="h-4 w-4 text-primary" />
-        </button>
-
-        <div className="mt-2 grid grid-cols-3 gap-2">
-          {(['glb', 'obj', 'stl'] as const).map((format) => (
+          <Ha3dPanelSection icon={SlidersHorizontal} title="Dashboard labels">
+            <p className="ha3d-control-note">Label appearance on this browser.</p>
+            <label className="ha3d-range-row">
+              <span>Background opacity</span>
+              <output>{Math.round(dashboardAppearance.labelOpacity * 100)}%</output>
+              <input
+                aria-label="Background opacity"
+                max="0.95"
+                min="0.35"
+                onChange={(event) =>
+                  updateHa3dDashboardAppearance({ labelOpacity: Number(event.currentTarget.value) })
+                }
+                step="0.05"
+                type="range"
+                value={dashboardAppearance.labelOpacity}
+              />
+            </label>
+            <label className="ha3d-range-row">
+              <span>Corner radius</span>
+              <output>{dashboardAppearance.labelRadiusPx}px</output>
+              <input
+                aria-label="Corner radius"
+                max="24"
+                min="4"
+                onChange={(event) =>
+                  updateHa3dDashboardAppearance({
+                    labelRadiusPx: Number(event.currentTarget.value),
+                  })
+                }
+                step="1"
+                type="range"
+                value={dashboardAppearance.labelRadiusPx}
+              />
+            </label>
             <button
-              className="rounded-lg border border-border bg-background/60 px-2 py-2 font-medium text-xs uppercase hover:bg-accent disabled:cursor-wait disabled:opacity-50"
-              disabled={!modelExport || exporting !== null}
-              key={format}
-              onClick={() => void exportModel(format)}
+              className="ha3d-setting-action"
+              onClick={resetHa3dDashboardAppearance}
               type="button"
             >
-              {exporting === format ? 'Exporting…' : format}
+              <RotateCcw aria-hidden className="size-4" />
+              Reset label appearance
             </button>
-          ))}
+          </Ha3dPanelSection>
         </div>
-        {exportError ? <p className="mt-2 text-destructive text-xs">{exportError}</p> : null}
-      </section>
+      ) : null}
 
-      <section className="mt-3 rounded-xl border border-border bg-card/70 p-3">
-        <div className="flex items-center gap-2">
-          <Box className="h-4 w-4 text-primary" />
-          <div className="font-medium text-sm">Custom objects</div>
+      {section === 'assistant' ? (
+        <div className="ha3d-control-stack">
+          <Ha3dPanelSection icon={Plug} title="Connection">
+            <div className="ha3d-control-row">
+              <span role="status">
+                {runtime.connected ? `Connected · ${entityCount} entities` : 'Not connected'}
+              </span>
+              <button
+                className="ha3d-setting-action"
+                disabled={!runtime.adapter?.refreshEntities || refreshing}
+                onClick={() => void refreshEntities()}
+                type="button"
+              >
+                <RefreshCw aria-hidden className={refreshing ? 'size-4 animate-spin' : 'size-4'} />
+                {refreshing ? 'Refreshing…' : 'Refresh'}
+              </button>
+            </div>
+            {refreshError ? (
+              <p className="text-destructive text-sm" role="alert">
+                {refreshError}
+              </p>
+            ) : null}
+          </Ha3dPanelSection>
+
+          <div className="ha3d-panel-disclosures">
+            <details
+              onToggle={(event) => setMappingOpen(event.currentTarget.open)}
+              open={mappingOpen}
+            >
+              <summary>
+                <Layers aria-hidden className="size-4" />
+                Home Assistant floors and areas
+                <ChevronDown aria-hidden className="ha3d-disclosure-chevron size-4" />
+              </summary>
+              <div className="ha3d-disclosure-body">
+                <p className="ha3d-control-note">
+                  Match Home Assistant floors and areas with project levels and rooms.
+                </p>
+                {mappingOpen ? <Ha3dStructureManager host={structureHost} /> : null}
+              </div>
+            </details>
+          </div>
         </div>
-        <p className="mt-1 text-muted-foreground text-xs leading-relaxed">
-          Open Items and use the first <strong>Add GLB</strong> tile to place your own model. The
-          imported GLB is cached in this browser; the scene keeps its reference when the HA project
-          is saved.
-        </p>
-        <button
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-background/60 px-3 py-2 text-sm hover:bg-accent"
-          onClick={openCustomObjects}
-          type="button"
-        >
-          <PackagePlus className="h-4 w-4" />
-          Open Items / Add GLB
-        </button>
-      </section>
+      ) : null}
 
-      <section className="mt-3 rounded-xl border border-border bg-card/70 p-3">
-        <div className="font-medium text-sm">Project storage</div>
-        <p className="mt-1 text-muted-foreground text-xs leading-relaxed">
-          The editable scene and Home Assistant bindings are stored by the HA 3D integration.
-          Project export is available above; Pascal cloud sharing and internal scene diagnostics
-          remain hidden from this embedded interface.
-        </p>
-      </section>
+      {section === 'project' ? (
+        <div className="ha3d-control-stack">
+          <Ha3dPanelSection icon={Download} title="Export">
+            <button className="ha3d-setting-action" onClick={exportPascalJson} type="button">
+              <Download aria-hidden className="size-4" />
+              Editable project JSON
+            </button>
+            <div className="grid grid-cols-3 gap-2">
+              {(['glb', 'obj', 'stl'] as const).map((format) => (
+                <button
+                  className="ha3d-setting-action justify-center uppercase"
+                  disabled={!modelExport || exporting !== null}
+                  key={format}
+                  onClick={() => void exportModel(format)}
+                  type="button"
+                >
+                  {exporting === format ? 'Exporting…' : format}
+                </button>
+              ))}
+            </div>
+            {exportError ? (
+              <p className="text-destructive text-sm" role="alert">
+                {exportError}
+              </p>
+            ) : null}
+          </Ha3dPanelSection>
+          <Ha3dPanelSection icon={Box} title="Custom objects">
+            <button className="ha3d-setting-action" onClick={openCustomObjects} type="button">
+              <PackagePlus aria-hidden className="size-4" />
+              Open Library
+            </button>
+          </Ha3dPanelSection>
+        </div>
+      ) : null}
     </div>
   )
 }

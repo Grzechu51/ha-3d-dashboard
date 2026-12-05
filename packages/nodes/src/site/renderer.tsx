@@ -20,6 +20,7 @@ import {
   getSceneTheme,
   horizonHazeColor,
   NodeRenderer,
+  resolveCdnUrl,
   useImmersiveXRPresentation,
   useNodeEvents,
   useSceneAtmosphere,
@@ -33,8 +34,11 @@ import {
   DoubleSide,
   type Group,
   Path,
+  RepeatWrapping,
   Shape,
   ShapeGeometry,
+  SRGBColorSpace,
+  TextureLoader,
 } from 'three'
 import {
   cameraPosition,
@@ -42,6 +46,7 @@ import {
   mix,
   positionWorld,
   smoothstep,
+  texture,
   float as tslFloat,
   vec2,
 } from 'three/tsl'
@@ -176,6 +181,7 @@ export const SiteRenderer = ({ node }: { node: SiteNode }) => {
   useRegistry(node.id, 'site', ref)
 
   const bgColor = useViewer((state) => getSceneTheme(state.sceneTheme).ground)
+  const textures = useViewer((state) => state.textures)
   const backgroundColor = useViewer((state) => getSceneTheme(state.sceneTheme).background)
   const skyColor = useViewer((state) => {
     const theme = getSceneTheme(state.sceneTheme)
@@ -235,6 +241,31 @@ export const SiteRenderer = ({ node }: { node: SiteNode }) => {
     material.polygonOffsetUnits = 1
     return material
   }, [bgColor])
+
+  useEffect(() => {
+    if (!textures) return () => groundMaterial.dispose()
+    let active = true
+    const map = new TextureLoader().load(
+      resolveCdnUrl('/material/ground/ha3d-grass.png')!,
+      (loaded) => {
+        if (!active) return
+        loaded.wrapS = loaded.wrapT = RepeatWrapping
+        loaded.colorSpace = SRGBColorSpace
+        loaded.anisotropy = 4
+        groundMaterial.colorNode = texture(loaded, positionWorld.xz.mul(0.5)).rgb
+        groundMaterial.needsUpdate = true
+      },
+      undefined,
+      () => {},
+    )
+    return () => {
+      active = false
+      groundMaterial.colorNode = null
+      groundMaterial.needsUpdate = true
+      map.dispose()
+      groundMaterial.dispose()
+    }
+  }, [groundMaterial, textures])
 
   // Presentation horizon: a large ground disc under the lot, fading into the
   // active fog radiance (or the theme backdrop when there is no atmosphere) so

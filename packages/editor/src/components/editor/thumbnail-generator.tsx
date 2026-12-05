@@ -171,6 +171,10 @@ export function atCaptureSize<T>(
   height: number,
   render: () => T,
 ): T {
+  const native = renderer as unknown as {
+    withCaptureSize?: (width: number, height: number, render: () => T) => T
+  }
+  if (native.withCaptureSize) return native.withCaptureSize(width, height, render)
   const live = renderer.getCanvasTarget()
   if (live.domElement.width === width && live.domElement.height === height) return render()
   const stand = document.createElement('canvas')

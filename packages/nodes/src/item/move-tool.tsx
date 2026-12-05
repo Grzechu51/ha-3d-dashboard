@@ -16,6 +16,7 @@ import {
 } from '@pascal-app/editor'
 import { useMemo } from 'react'
 import { Vector3 } from 'three'
+import UndersideTool from './underside-tool'
 
 /**
  * Phase 5 Stage D — item's registry-driven 3D move affordance.
@@ -130,7 +131,7 @@ export function getInitialState(
   }
 }
 
-export function MoveItemTool({ node: source }: { node: ItemNode }) {
+function MoveItemContent({ node: source }: { node: ItemNode }) {
   const node = useMemo(
     () =>
       source.metadata?.isNew
@@ -196,6 +197,14 @@ export function MoveItemTool({ node: source }: { node: ItemNode }) {
   })
 
   return <>{cursor}</>
+}
+
+export function MoveItemTool({ node }: { node: ItemNode }) {
+  return node.asset.attachTo === 'underside' ? (
+    <UndersideTool asset={node.asset} source={node} />
+  ) : (
+    <MoveItemContent node={node} />
+  )
 }
 
 export default MoveItemTool

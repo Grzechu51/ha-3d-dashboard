@@ -1,84 +1,129 @@
-import { sceneRegistry, useScene } from '@pascal-app/core'
-import { getLevelPresentationY, useViewer } from '@pascal-app/viewer'
-import { Box3, Vector3 } from 'three'
+import { type AnyNodeId, findLevelAncestorId, sceneRegistry, useScene } from '@pascal-app/core'
+import {
+  BATCHED_LAYER,
+  getLevelPresentationY,
+  SCENE_LAYER,
+  SHADOW_ONLY_LAYER,
+  type useViewer,
+} from '@pascal-app/viewer'
+import {
+  Box3,
+  type InstancedMesh,
+  type Mesh,
+  type Object3D,
+  type SkinnedMesh,
+  Vector3,
+} from 'three'
 
-const resolvedBounds = new Box3()
-const levelBounds = new Box3()
-const levelOffset = new Vector3()
+type Ha3dLevelMode = ReturnType<typeof useViewer.getState>['levelMode']
+const STRUCTURE = new Set(['wall', 'slab', 'ceiling', 'roof', 'column', 'beam', 'stair'])
 
-function hasFiniteBounds(bounds: Box3) {
+function finite(bounds: Box3) {
   return (
-    Number.isFinite(bounds.min.x) &&
-    Number.isFinite(bounds.min.y) &&
-    Number.isFinite(bounds.min.z) &&
-    Number.isFinite(bounds.max.x) &&
-    Number.isFinite(bounds.max.y) &&
-    Number.isFinite(bounds.max.z)
+    !bounds.isEmpty() && [...bounds.min.toArray(), ...bounds.max.toArray()].every(Number.isFinite)
   )
 }
 
-type Ha3dLevelMode = ReturnType<typeof useViewer.getState>['levelMode']
-
-function expandLevelAtPresentationY(target: Box3, levelId: string, levelMode: Ha3dLevelMode) {
-  const levelObject = sceneRegistry.nodes.get(levelId)
-  if (!levelObject) return false
-
-  levelBounds.makeEmpty()
-  levelBounds.setFromObject(levelObject, true)
-  if (levelBounds.isEmpty() || !hasFiniteBounds(levelBounds)) return false
-
-  const targetY = getLevelPresentationY(levelId, useScene.getState().nodes, levelMode)
-  if (Number.isFinite(targetY) && Number.isFinite(levelObject.position.y)) {
-    levelBounds.translate(levelOffset.set(0, targetY - levelObject.position.y, 0))
-  }
-
-  target.union(levelBounds)
-  return true
+function geometryBounds(root: Object3D) {
+  const result = new Box3()
+  const box = new Box3()
+  const semanticRoots = new Set(sceneRegistry.nodes.values())
+  root.updateWorldMatrix(true, true)
+  root.traverse((object) => {
+    const mesh = object as Mesh
+    if (!mesh.isMesh || !mesh.geometry?.getAttribute('position')) return
+    if (
+      ![SCENE_LAYER, BATCHED_LAYER, SHADOW_ONLY_LAYER].some((layer) => mesh.layers.isEnabled(layer))
+    )
+      return
+    for (
+      let ancestor: Object3D | null = mesh;
+      ancestor && ancestor !== root;
+      ancestor = ancestor.parent
+    ) {
+      if (!ancestor.visible) return
+      if (semanticRoots.has(ancestor)) return
+    }
+    // A group includes invisible collision proxies and imported decoration;
+    // this mesh's own bounds exclude its children and presentation helpers.
+    const aggregate = mesh as InstancedMesh | SkinnedMesh
+    if ((mesh as InstancedMesh).isInstancedMesh || (mesh as SkinnedMesh).isSkinnedMesh) {
+      aggregate.computeBoundingBox()
+      if (!aggregate.boundingBox) return
+      box.copy(aggregate.boundingBox).applyMatrix4(mesh.matrixWorld)
+    } else {
+      mesh.geometry.computeBoundingBox()
+      if (!mesh.geometry.boundingBox) return
+      box.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld)
+    }
+    if (finite(box)) result.union(box)
+  })
+  return result
 }
 
-/**
- * Camera framing must follow the level's analytic presentation position rather
- * than the level group's transient animated Y. This keeps Fit/Iso/Top/Front/Right
- * stable while LevelSystem is settling and prevents a stale level transform from
- * sending the camera far away.
- */
+export function resolveHa3dSceneCameraBoundsDetail(
+  levelId: string | null,
+  levelMode: Ha3dLevelMode,
+) {
+  const nodes = useScene.getState().nodes
+  const candidates: Array<{ id: string; kind: string; bounds: Box3; structural: boolean }> = []
+  for (const [id, object] of sceneRegistry.nodes) {
+    const node = nodes[id as AnyNodeId]
+    if (
+      !node ||
+      ['site', 'building', 'level', 'zone'].includes(node.type) ||
+      node.visible === false
+    )
+      continue
+    let ancestor = node
+    const visited = new Set<string>()
+    while (ancestor.type !== 'building' && ancestor.parentId && !visited.has(ancestor.id)) {
+      visited.add(ancestor.id)
+      const parent = nodes[ancestor.parentId as AnyNodeId]
+      if (!parent || (parent.type !== 'site' && parent.visible === false)) break
+      ancestor = parent
+    }
+    if (ancestor.type !== 'building') continue
+    const ownerLevel = findLevelAncestorId(node.id, nodes)
+    if (levelMode === 'solo' && levelId && ownerLevel !== levelId) continue
+    const bounds = geometryBounds(object)
+    const level = ownerLevel ? sceneRegistry.nodes.get(ownerLevel) : null
+    if (level) {
+      const offset = new Vector3(
+        0,
+        getLevelPresentationY(ownerLevel!, nodes, levelMode) - level.position.y,
+        0,
+      )
+      if (level.parent) {
+        level.parent.updateWorldMatrix(true, false)
+        offset
+          .applyMatrix4(level.parent.matrixWorld)
+          .sub(new Vector3().setFromMatrixPosition(level.parent.matrixWorld))
+      }
+      bounds.translate(offset)
+    }
+    if (finite(bounds))
+      candidates.push({ id, kind: node.type, bounds, structural: STRUCTURE.has(node.type) })
+  }
+  const structural = candidates.filter((entry) => entry.structural)
+  const chosen = structural.length > 0 ? structural : candidates
+  const bounds = new Box3()
+  for (const entry of chosen) bounds.union(entry.bounds)
+  return {
+    bounds: finite(bounds) ? bounds : null,
+    source: structural.length > 0 ? 'building-structure' : 'building-content',
+    contributors: chosen.map((entry) => ({
+      id: entry.id,
+      kind: entry.kind,
+      min: entry.bounds.min.toArray(),
+      max: entry.bounds.max.toArray(),
+    })),
+  }
+}
+
 export function resolveHa3dSceneCameraBounds(
   levelId: string | null,
   levelMode: Ha3dLevelMode,
 ): Box3 | null {
-  resolvedBounds.makeEmpty()
-
-  if (
-    levelMode === 'solo' &&
-    levelId &&
-    expandLevelAtPresentationY(resolvedBounds, levelId, levelMode)
-  ) {
-    return resolvedBounds
-  }
-
-  // If the selected level is not registered yet, fall back to all authored
-  // levels instead of the whole Three.js scene (which may include Site/terrain).
-  resolvedBounds.makeEmpty()
-  for (const candidateId of sceneRegistry.byType.level ?? []) {
-    expandLevelAtPresentationY(resolvedBounds, candidateId, levelMode)
-  }
-
-  if (!resolvedBounds.isEmpty() && hasFiniteBounds(resolvedBounds)) {
-    return resolvedBounds
-  }
-
-  // Older / partial scenes may not have registered level groups yet.
-  for (const buildingId of sceneRegistry.byType.building ?? []) {
-    const buildingObject = sceneRegistry.nodes.get(buildingId)
-    if (buildingObject) resolvedBounds.expandByObject(buildingObject, true)
-  }
-
-  if (resolvedBounds.isEmpty()) {
-    for (const [nodeId, object] of sceneRegistry.nodes) {
-      if (sceneRegistry.byType.site?.has(nodeId)) continue
-      resolvedBounds.expandByObject(object, true)
-    }
-  }
-
-  return resolvedBounds.isEmpty() || !hasFiniteBounds(resolvedBounds) ? null : resolvedBounds
+  return resolveHa3dSceneCameraBoundsDetail(levelId, levelMode).bounds
 }

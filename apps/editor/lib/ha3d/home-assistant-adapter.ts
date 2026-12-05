@@ -28,4 +28,8 @@ export interface HomeAssistantAdapter {
   subscribe(listener: HomeAssistantStateListener): () => void
   callService(call: HomeAssistantServiceCall): Promise<void>
   refreshEntities?(): Promise<void>
+  getSolarContext?(): Readonly<{
+    config?: Readonly<Record<string, unknown>>
+    clock?: Readonly<{ epochMs: number; receivedAt: number }>
+  }>
 }

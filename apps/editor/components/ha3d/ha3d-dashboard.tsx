@@ -10,7 +10,13 @@ import { SceneEnvironment, useViewer, Viewer, ViewerPresentations } from '@pasca
 import Link from 'next/link'
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import { restoreHa3dDashboardProjectConfig } from '../../lib/ha3d/dashboard-persistence'
+import {
+  setDashboardPreference,
+  useDashboardPreference,
+} from '../../lib/ha3d/dashboard-preferences'
+import { useHa3dGraphicsQuality } from '../../lib/ha3d/graphics-preferences'
 import { resetHa3dProjectConfig } from '../../lib/ha3d/project-config'
+import { useHa3dEnvironmentMode } from '../../lib/ha3d/solar-preferences'
 import {
   Ha3dDashboardCameraControls,
   type Ha3dDashboardCameraRequest,
@@ -21,7 +27,8 @@ import {
   Ha3dDashboardInteractions,
 } from './ha3d-dashboard-interactions'
 import { Ha3dDashboardNavigation } from './ha3d-dashboard-navigation'
-import { type Ha3dEnvironmentMode, Ha3dSunEnvironment } from './ha3d-sun-environment'
+import { HA3D_DASHBOARD_THEME_STYLE } from './ha3d-dashboard-theme'
+import { Ha3dSunEnvironment } from './ha3d-sun-environment'
 
 export interface Ha3dDashboardSceneMeta {
   id: string
@@ -42,9 +49,10 @@ export function Ha3dDashboard({ scene, meta }: Ha3dDashboardProps) {
   const [viewerReady, setViewerReady] = useState(false)
   const [selectedInteractiveNodeId, setSelectedInteractiveNodeId] = useState<string | null>(null)
   const [expandedInteractiveNodeId, setExpandedInteractiveNodeId] = useState<string | null>(null)
-  const [interactiveHighlights, setInteractiveHighlights] = useState(true)
-  const [interactiveMarkers, setInteractiveMarkers] = useState(true)
-  const [environmentMode, setEnvironmentMode] = useState<Ha3dEnvironmentMode>('auto')
+  const { highlights: interactiveHighlights, labels: interactiveMarkers } = useDashboardPreference()
+  const graphicsQuality = useHa3dGraphicsQuality()
+  const [dashboardControlsCollapsed, setDashboardControlsCollapsed] = useState(true)
+  const [environmentMode, setEnvironmentMode] = useHa3dEnvironmentMode()
   const [cameraRequest, setCameraRequest] = useState<Ha3dDashboardCameraRequest | null>(null)
 
   const requestCameraPreset = useCallback((preset: Ha3dDashboardCameraRequest['preset']) => {
@@ -96,56 +104,73 @@ export function Ha3dDashboard({ scene, meta }: Ha3dDashboardProps) {
   }, [requestCameraPreset, viewerReady])
 
   return (
-    <main className="dark relative h-screen w-screen overflow-hidden bg-background text-foreground">
+    <main
+      className="ha3d-legacy-dashboard dark @container/ha3d relative h-screen w-screen overflow-hidden bg-[var(--ha3d-dashboard-chrome)] text-foreground"
+      style={HA3D_DASHBOARD_THEME_STYLE}
+    >
       {sceneHydrated ? (
-        <Viewer
-          defaultRender={{ shading: 'solid' }}
-          hoverStyles={HA3D_INTERACTIVE_HOVER_STYLES}
-          onSceneReadyChange={setViewerReady}
-          renderContext="viewer"
-          sceneReadyKey={`${meta.id}:${meta.version}`}
-          selectionManager="custom"
+        <div
+          className={
+            dashboardControlsCollapsed
+              ? 'absolute inset-0 top-14 z-0 overflow-hidden rounded-tl-2xl'
+              : 'absolute inset-0 top-14 z-0 overflow-hidden rounded-tl-2xl md:left-[21rem]'
+          }
         >
-          <SceneEnvironment />
-          <Ha3dDashboardCameraControls request={cameraRequest} />
-          {presentationsReady ? <ViewerPresentations /> : null}
-          <Ha3dSunEnvironment mode={environmentMode} />
-          <Ha3dDashboardInteractions
-            expandedNodeId={expandedInteractiveNodeId}
-            highlightsEnabled={interactiveHighlights}
-            markersEnabled={interactiveMarkers}
-            onExpandedNodeIdChange={setExpandedInteractiveNodeId}
-            onSelectedNodeIdChange={setSelectedInteractiveNodeId}
-            selectedNodeId={selectedInteractiveNodeId}
-          />
-        </Viewer>
+          <Viewer
+            graphicsQuality={graphicsQuality}
+            defaultRender={{ shading: 'rendered' }}
+            hoverStyles={HA3D_INTERACTIVE_HOVER_STYLES}
+            onSceneReadyChange={setViewerReady}
+            renderContext="viewer"
+            sceneReadyKey={`${meta.id}:${meta.version}`}
+            selectionManager="custom"
+          >
+            <SceneEnvironment />
+            <Ha3dDashboardCameraControls request={cameraRequest} />
+            {presentationsReady ? <ViewerPresentations /> : null}
+            <Ha3dSunEnvironment mode={environmentMode} />
+            <Ha3dDashboardInteractions
+              expandedNodeId={expandedInteractiveNodeId}
+              highlightsEnabled={interactiveHighlights}
+              markersEnabled={interactiveMarkers}
+              onExpandedNodeIdChange={setExpandedInteractiveNodeId}
+              onSelectedNodeIdChange={setSelectedInteractiveNodeId}
+              selectedNodeId={selectedInteractiveNodeId}
+            />
+          </Viewer>
+        </div>
       ) : null}
 
-      <div className="pointer-events-none absolute top-3 right-3 left-3 z-40 flex items-start justify-between gap-3 md:right-[21rem]">
-        <div className="min-w-0 rounded-xl border border-border/70 bg-background/90 px-3 py-2 shadow-lg backdrop-blur">
-          <div className="truncate font-semibold text-sm">{meta.name}</div>
-          <div className="text-muted-foreground text-[10px]">Dashboard · read-only scene</div>
-        </div>
-        <Link
-          className="pointer-events-auto shrink-0 rounded-xl border border-border/70 bg-background/90 px-3 py-2 font-medium text-xs shadow-lg backdrop-blur hover:bg-accent"
-          href={`/scene/${meta.id}`}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-50" title={meta.name}>
+        <Ha3dDashboardNavigation
+          controlsCollapsed={dashboardControlsCollapsed}
+          environmentMode={environmentMode}
+          highlightsEnabled={interactiveHighlights}
+          markersEnabled={interactiveMarkers}
+          onCameraPreset={requestCameraPreset}
+          onControlsCollapsedChange={setDashboardControlsCollapsed}
+          onEnvironmentModeChange={setEnvironmentMode}
+          onHighlightsEnabledChange={(highlights) => setDashboardPreference({ highlights })}
+          onMarkersEnabledChange={(labels) => setDashboardPreference({ labels })}
+          scene={scene}
         >
-          Open editor
-        </Link>
+          <Link
+            className="flex h-9 shrink-0 items-center rounded-full px-3 text-xs hover:bg-[var(--ha3d-dashboard-hover)]"
+            href="/"
+          >
+            Projects
+          </Link>
+          <Link
+            className="flex h-9 shrink-0 items-center rounded-full bg-[var(--ha3d-dashboard-primary-soft)] px-3 text-xs"
+            href={`/scene/${meta.id}`}
+          >
+            Edit
+          </Link>
+        </Ha3dDashboardNavigation>
       </div>
-
-      <Ha3dDashboardNavigation onCameraPreset={requestCameraPreset} scene={scene} />
-
       <Ha3dDashboardControls
-        environmentMode={environmentMode}
-        expandedNodeId={expandedInteractiveNodeId}
-        highlightsEnabled={interactiveHighlights}
-        markersEnabled={interactiveMarkers}
-        onEnvironmentModeChange={setEnvironmentMode}
-        onExpandedNodeIdChange={setExpandedInteractiveNodeId}
-        onHighlightsEnabledChange={setInteractiveHighlights}
-        onMarkersEnabledChange={setInteractiveMarkers}
-        selectedNodeId={selectedInteractiveNodeId}
+        collapsed={dashboardControlsCollapsed}
+        onCollapsedChange={setDashboardControlsCollapsed}
       />
 
       {!(sceneHydrated && viewerReady && presentationsReady) ? (

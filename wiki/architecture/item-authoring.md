@@ -23,8 +23,8 @@ meshes can never drift:
   `slot_bed_frame.001` both resolve to the slot `bed_frame`. Splitting one logical part
   across several Blender materials that dedupe to the same id **merges** them into a
   single slot — intentional, so a part split for modelling reasons still paints as one.
-- **Unmarked materials stay authored, forever.** A material without the `slot_` prefix
-  renders exactly as authored and exposes no slot. This is the right choice for fixed
+- **Unmarked materials on slot-authored models stay fixed.** A material without the `slot_` prefix
+  renders exactly as authored and exposes no slot when the model has named slots. This is the right choice for fixed
   labels, decals, signage, and baked detail (e.g. a fire-alarm sign, an AC front panel).
 - **Paintable by naming alone.** A solid-colour slot samples no UVs, so a flat-colour
   item becomes fully paintable just by renaming its materials — no re-unwrap needed.
@@ -83,5 +83,8 @@ under any finish.
 On load, the renderer keeps the GLB's authored materials and, for every material whose
 name derives a slot id, captures that slot on the instance so the paint tool can target
 `(nodeId, slotId)`. Items authored with no `slot_` materials simply render their authored
-look and expose no slots — there is no separate "mode" to set; the behaviour follows from
-the material names in the file.
+look until painted. Models with no `slot_` materials expose one runtime `body` slot for
+their opaque materials, allowing a whole sofa or table to be recolored without modifying
+the asset. Unmarked glass remains outside that body target. The override uses the existing
+`node.slots.body` MaterialRef and resetting it restores the authored material. Models with
+any named slots keep their existing part boundaries and fixed, unmarked details.

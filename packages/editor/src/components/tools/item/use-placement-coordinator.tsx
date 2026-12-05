@@ -3098,63 +3098,33 @@ export function usePlacementCoordinator(config: PlacementCoordinatorConfig): Rea
         ref={measurementHeightRef}
         renderOrder={998}
       />
-      <Html center position={widthLabelPosition} style={{ pointerEvents: 'none' }}>
-        <div
-          style={{
-            background: 'rgba(15, 23, 42, 0.86)',
-            border: '1px solid rgba(15, 23, 42, 0.65)',
-            borderRadius: '999px',
-            color: '#f8fafc',
-            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
-            fontSize: '11px',
-            fontWeight: 600,
-            lineHeight: 1,
-            padding: '4px 8px',
-            pointerEvents: 'none',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {widthLabel}
-        </div>
-      </Html>
-      <Html center position={depthLabelPosition} style={{ pointerEvents: 'none' }}>
-        <div
-          style={{
-            background: 'rgba(15, 23, 42, 0.86)',
-            border: '1px solid rgba(15, 23, 42, 0.65)',
-            borderRadius: '999px',
-            color: '#f8fafc',
-            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
-            fontSize: '11px',
-            fontWeight: 600,
-            lineHeight: 1,
-            padding: '4px 8px',
-            pointerEvents: 'none',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {depthLabel}
-        </div>
-      </Html>
-      <Html center position={heightLabelPosition} style={{ pointerEvents: 'none' }}>
-        <div
-          style={{
-            background: 'rgba(15, 23, 42, 0.86)',
-            border: '1px solid rgba(15, 23, 42, 0.65)',
-            borderRadius: '999px',
-            color: '#f8fafc',
-            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
-            fontSize: '11px',
-            fontWeight: 600,
-            lineHeight: 1,
-            padding: '4px 8px',
-            pointerEvents: 'none',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {heightLabel}
-        </div>
-      </Html>
+      {typeof document !== 'undefined' && typeof document.createElement === 'function'
+        ? [
+            { label: widthLabel, position: widthLabelPosition, axis: 'width' },
+            { label: depthLabel, position: depthLabelPosition, axis: 'depth' },
+            { label: heightLabel, position: heightLabelPosition, axis: 'height' },
+          ].map(({ label, position, axis }) => (
+            <Html key={axis} center position={position} style={{ pointerEvents: 'none' }}>
+              <div
+                style={{
+                  background: 'rgba(15, 23, 42, 0.86)',
+                  border: '1px solid rgba(15, 23, 42, 0.65)',
+                  borderRadius: '999px',
+                  color: '#f8fafc',
+                  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+                  fontSize: '11px',
+                  fontWeight: 600,
+                  lineHeight: 1,
+                  padding: '4px 8px',
+                  pointerEvents: 'none',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {label}
+              </div>
+            </Html>
+          ))
+        : null}
     </>
   )
 

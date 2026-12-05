@@ -17,6 +17,7 @@ export {
   pendingSceneBuildCount,
   type ViewerHandle,
   type ViewerImmersiveSession,
+  type ViewerRenderBackend,
 } from './components/viewer'
 export {
   type BVHEcctrlApi,
@@ -52,6 +53,7 @@ export {
   STAND_FLOAT_HEIGHT,
   WALKTHROUGH_FOV,
 } from './components/viewer/glb-walkthrough-controller'
+export { useGraphicsQuality } from './components/viewer/graphics-quality-context'
 export type { HoverStyle, HoverStyles } from './components/viewer/post-processing'
 export {
   DEFAULT_HOVER_STYLES,
@@ -67,6 +69,7 @@ export {
   SceneGroundReplacement,
   useSceneGroundReplacement,
 } from './components/viewer/scene-ground-replacement'
+export { SceneKeyLight, type SceneKeyLightSource } from './components/viewer/scene-key-light'
 export {
   isViewerPresentationTextureBorrowed,
   markViewerPresentationTextureBorrowed,
@@ -106,6 +109,14 @@ export { disposeObject3DResources } from './lib/dispose-object3d'
 export type { EdgeMode } from './lib/edge-style'
 export { PERF_OVERLAY_ENABLED } from './lib/gpu-perf'
 export {
+  GRAPHICS_PROFILES,
+  GRAPHICS_QUALITY_IDS,
+  type GraphicsQuality,
+  type GraphicsQualitySettings,
+  isGraphicsQuality,
+  supportsGraphicsPostProcessing,
+} from './lib/graphics-quality'
+export {
   computeHeroFraming,
   DEFAULT_FRAMING_EXCLUDED_TYPES,
   type HeroFraming,
@@ -125,6 +136,7 @@ export { LayerPassIndex } from './lib/layer-pass'
 export {
   BATCHED_LAYER,
   GRID_LAYER,
+  LOCAL_LIGHT_OCCLUDER_LAYER,
   OVERLAY_LAYER,
   SCENE_LAYER,
   SHADOW_ONLY_LAYER,
@@ -193,6 +205,7 @@ export {
   hideFromScene,
   showInScene,
   temporarilyShowShadowOnly,
+  unbatchedSceneMask,
 } from './lib/scene-visibility'
 export {
   createPlainSnapshotPipeline,

@@ -11,7 +11,7 @@ export const ha3dPlugin: Plugin = {
 export const ha3dHostPanel: EditorHostPanel = {
   id: 'ha3d:home-assistant:panel',
   pluginId: ha3dPlugin.id,
-  label: 'Home Assistant',
+  label: 'Entity links',
   description: 'Bind Pascal scene objects to Home Assistant entities.',
   creator: {
     name: 'HA 3D Dashboard',

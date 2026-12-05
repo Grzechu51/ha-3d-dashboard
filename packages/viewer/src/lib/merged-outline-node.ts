@@ -94,13 +94,19 @@ function makeGroupTargets(downSampleRatio: number) {
   }
 
   function dispose() {
-    maskBuffer.dispose()
-    maskDownSample.dispose()
-    edgeBuffer1.dispose()
-    edgeBuffer2.dispose()
-    blurBuffer1.dispose()
-    blurBuffer2.dispose()
-    composite.dispose()
+    for (const target of [
+      maskBuffer,
+      maskDownSample,
+      edgeBuffer1,
+      edgeBuffer2,
+      blurBuffer1,
+      blurBuffer2,
+      composite,
+    ]) {
+      target.dispose()
+      // Empty groups can be sampled before the renderer installs target disposal.
+      target.texture.dispose()
+    }
   }
 
   return {
@@ -749,8 +755,8 @@ export class MergedOutlineNode extends TempNode {
   }
 
   dispose() {
-    this.primaryObjects.length = 0
-    this.secondaryObjects.length = 0
+    this.primaryObjects = []
+    this.secondaryObjects = []
     for (const proxy of this._proxiesA.values()) this._disposeProxyMaterial(proxy)
     for (const proxy of this._proxiesB.values()) this._disposeProxyMaterial(proxy)
     this._maskSceneA.clear()

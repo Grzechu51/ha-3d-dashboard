@@ -1,9 +1,6 @@
 'use client'
 
-import type {
-  ConstructionDimensionChainMode,
-  ConstructionDimensionMode,
-} from '@pascal-app/core'
+import type { ConstructionDimensionChainMode, ConstructionDimensionMode } from '@pascal-app/core'
 import {
   Box,
   Check,
@@ -19,6 +16,7 @@ import {
   Waypoints,
 } from 'lucide-react'
 import { useState } from 'react'
+import { activateMeasurementTool } from '../../../lib/analysis-tool-activation'
 import type { CreatableMeasurementKind } from '../../../lib/measurement-kind'
 import { cn } from '../../../lib/utils'
 import useEditor from '../../../store/use-editor'
@@ -75,7 +73,6 @@ export function MeasurementControl() {
   )
   const setMode = useEditor((state) => state.setMode)
   const setPhase = useEditor((state) => state.setPhase)
-  const setLastMeasurementKind = useEditor((state) => state.setLastMeasurementKind)
   const setStructureLayer = useEditor((state) => state.setStructureLayer)
   const setTool = useEditor((state) => state.setTool)
   const setToolDefaults = useEditor((state) => state.setToolDefaults)
@@ -104,12 +101,7 @@ export function MeasurementControl() {
       : selectedOption.label
 
   const activateMeasurement = (kind: CreatableMeasurementKind) => {
-    setPhase('structure')
-    setStructureLayer('elements')
-    setLastMeasurementKind(kind)
-    setToolDefaults('measurement', { kind })
-    setMode('build')
-    setTool('measurement')
+    activateMeasurementTool(kind)
   }
 
   const handlePrimaryClick = () => {
@@ -121,11 +113,7 @@ export function MeasurementControl() {
   }
 
   const activateSmartMeasurement = () => {
-    setPhase('structure')
-    setStructureLayer('elements')
-    setToolDefaults('measurement', { kind: 'smart' })
-    setMode('build')
-    setTool('measurement')
+    activateMeasurementTool('smart')
   }
 
   const activateConstructionDimension = (
@@ -171,10 +159,8 @@ export function MeasurementControl() {
             aria-haspopup="menu"
             aria-label="Measurement options"
             className={cn(
-              'flex h-11 w-6 items-center justify-center rounded-r-lg text-muted-foreground transition-colors',
-              isOpen
-                ? 'bg-cyan-500/15 text-cyan-400'
-                : 'hover:bg-cyan-500/10 hover:text-cyan-400',
+              'flex h-10 w-6 items-center justify-center rounded-r-lg text-muted-foreground transition-colors',
+              isOpen ? 'bg-cyan-500/15 text-cyan-400' : 'hover:bg-cyan-500/10 hover:text-cyan-400',
             )}
             type="button"
           >

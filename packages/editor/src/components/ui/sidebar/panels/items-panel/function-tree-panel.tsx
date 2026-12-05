@@ -56,6 +56,7 @@ export function FunctionTreePanel({
   searchResults,
   leadingTile,
   emptyState,
+  showSourceFilter = true,
 }: {
   functionTree: FunctionTreeNode[]
   items?: AssetInput[]
@@ -63,12 +64,15 @@ export function FunctionTreePanel({
   searchResults?: AssetInput[] | null
   leadingTile?: React.ReactNode
   emptyState?: React.ReactNode
+  showSourceFilter?: boolean
 }) {
   const [activeRootSlug, setActiveRootSlug] = useState<string | null>(
     functionTree[0]?.slug ?? null,
   )
   const [activeChildSlug, setActiveChildSlug] = useState<string | null>(null)
-  const [activeSource, setActiveSource] = useState<AssetInput['source'] | null>('library')
+  const [activeSource, setActiveSource] = useState<AssetInput['source'] | null>(
+    showSourceFilter ? 'library' : null,
+  )
   const [search, setSearch] = useState('')
 
   const isServerSearch = onSearchChange !== undefined
@@ -93,13 +97,17 @@ export function FunctionTreePanel({
 
   const treeItems = useMemo(() => {
     const base = items ?? []
+    if (search && !isServerSearch)
+      return base.filter(
+        (item) => matchesSource(item) && item.name.toLowerCase().includes(search.toLowerCase()),
+      )
     if (!activeNode) return base.filter(matchesSource)
     const slugs = descendantSlugs(activeNode)
     return base.filter(
       (item) => matchesSource(item) && itemFunctionSlugs(item).some((s) => slugs.has(s)),
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, activeNode, activeSource])
+  }, [items, activeNode, activeSource, search, isServerSearch])
 
   const searchItems = useMemo(() => {
     if (!(isServerSearch && search && searchResults)) return null
@@ -132,6 +140,7 @@ export function FunctionTreePanel({
               <TooltipRoot key={root.slug}>
                 <TooltipTrigger asChild>
                   <button
+                    aria-label={root.name}
                     className={cn(
                       'relative flex aspect-square items-center justify-center rounded-xl transition-all duration-200',
                       isActive
@@ -173,7 +182,10 @@ export function FunctionTreePanel({
       <div className="flex shrink-0 flex-col gap-2 border-border/70 border-b p-2">
         <div className="flex items-center gap-1.5">
           <input
-            className="w-1/2 min-w-0 shrink-0 rounded-lg bg-muted px-2.5 py-1.5 text-xs placeholder:text-muted-foreground focus:outline-none"
+            className={cn(
+              'min-w-0 shrink-0 rounded-lg bg-muted px-2.5 py-1.5 text-xs placeholder:text-muted-foreground focus:outline-none',
+              showSourceFilter ? 'w-1/2' : 'w-full',
+            )}
             onChange={(e) => {
               setSearch(e.target.value)
               onSearchChange?.(e.target.value)
@@ -182,8 +194,9 @@ export function FunctionTreePanel({
             type="text"
             value={search}
           />
-          <div className="flex w-1/2 min-w-0 shrink-0 rounded-lg bg-muted p-0.5">
-            {SOURCE_CHIPS.map((chip) => {
+          {showSourceFilter && (
+            <div className="flex w-1/2 min-w-0 shrink-0 rounded-lg bg-muted p-0.5">
+              {SOURCE_CHIPS.map((chip) => {
               const isActive = activeSource === chip.id
               return (
                 <button
@@ -200,8 +213,9 @@ export function FunctionTreePanel({
                   {chip.label}
                 </button>
               )
-            })}
-          </div>
+              })}
+            </div>
+          )}
         </div>
 
         {/* Child nodes of the active root as a secondary chip row */}

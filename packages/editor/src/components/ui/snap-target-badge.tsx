@@ -3,19 +3,21 @@ import { isProceduralItem } from '@pascal-app/core/procedural-items'
 import type { ReactNode } from 'react'
 import { cn } from '../../lib/utils'
 
-export type SnapTarget = 'wall' | 'ceiling' | 'roof'
+export type SnapTarget = 'wall' | 'ceiling' | 'roof' | 'underside'
 export type SnapTargetBadgeSize = 'tile' | 'tree'
 
 const SNAP_TARGET_ICONS: Record<SnapTarget, string> = {
   wall: '/icons/wall.webp',
   ceiling: '/icons/ceiling.webp',
   roof: '/icons/roof.webp',
+  underside: '/icons/ceiling.webp',
 }
 
 const SNAP_TARGET_LABELS: Record<SnapTarget, string> = {
   wall: 'Wall attachment',
   ceiling: 'Ceiling attachment',
   roof: 'Roof attachment',
+  underside: 'Cabinet underside attachment',
 }
 
 const SNAP_TARGET_BADGE_SIZE_CLASSES: Record<SnapTargetBadgeSize, string> = {
@@ -31,6 +33,7 @@ const SNAP_TARGET_ICON_SIZE_CLASSES: Record<SnapTargetBadgeSize, string> = {
 export function resolveAssetSnapTarget(attachTo: AssetInput['attachTo']): SnapTarget | null {
   if (attachTo === 'wall' || attachTo === 'wall-side') return 'wall'
   if (attachTo === 'ceiling') return 'ceiling'
+  if (attachTo === 'underside') return 'underside'
   return null
 }
 
