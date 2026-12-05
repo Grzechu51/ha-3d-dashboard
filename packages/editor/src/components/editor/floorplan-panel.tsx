@@ -11615,7 +11615,7 @@ export function FloorplanPanel({
                   active kind is registry-driven. Renders via a portal
                   into the floor-plan scene <g> (the data-floorplan-scene
                   attribute below); see floorplan-registry-move-overlay.tsx. */}
-              <FloorplanRegistryMoveOverlay />
+              <FloorplanRegistryMoveOverlay sceneRef={floorplanSceneRef} />
 
               {/* Figma-style alignment guides published by the move
                   overlay during a free-translate drag. Sits above the

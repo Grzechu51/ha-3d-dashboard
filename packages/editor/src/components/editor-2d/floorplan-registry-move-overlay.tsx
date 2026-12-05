@@ -23,7 +23,7 @@ import {
 } from '@pascal-app/core'
 import { nodeLevelFrame } from '@pascal-app/core/procedural-items'
 import { useViewer } from '@pascal-app/viewer'
-import { useEffect, useMemo, useRef } from 'react'
+import { type RefObject, useEffect, useMemo } from 'react'
 import { commitFreshPlacementSubtree } from '../../lib/fresh-planar-placement'
 import { isHistoryShortcut } from '../../lib/history'
 import { isFreshPlacementMetadata, stripPlacementMetadataFlags } from '../../lib/placement-metadata'
@@ -75,8 +75,11 @@ const ALIGNMENT_THRESHOLD_M = 0.08
  * conversion routes through the scene `<g>`'s `getScreenCTM` so
  * cursor → meters accounts for pan / zoom / building rotation.
  */
-export function FloorplanRegistryMoveOverlay() {
-  const anchor = useRef<SVGGElement>(null)
+export function FloorplanRegistryMoveOverlay({
+  sceneRef,
+}: {
+  sceneRef?: RefObject<SVGGElement | null>
+}) {
   const source = useMovingNode()
   const registryToolOwnsPlacement = useInteractionScope(
     (state) => state.scope.kind === 'placing' && state.scope.driver === 'registry-tool',
@@ -98,8 +101,7 @@ export function FloorplanRegistryMoveOverlay() {
   useEffect(() => {
     if (!isActive || !movingNode) return
 
-    const root = anchor.current?.getRootNode() as Document | ShadowRoot | undefined
-    const scene = root?.querySelector<SVGGElement>('[data-floorplan-scene]')
+    const scene = sceneRef?.current ?? document.querySelector<SVGGElement>('[data-floorplan-scene]')
     if (!scene) return
 
     const toMeters = (clientX: number, clientY: number): [number, number] | null => {
@@ -970,9 +972,9 @@ export function FloorplanRegistryMoveOverlay() {
       boxEl.remove()
       useAlignmentGuides.getState().clear()
     }
-  }, [isActive, movingNode, setMovingNode, setMovingNodeOrigin, hasMoveTarget, def])
+  }, [isActive, movingNode, setMovingNode, setMovingNodeOrigin, hasMoveTarget, def, sceneRef])
 
-  return <g ref={anchor} />
+  return null
 }
 
 // ── Snapshot helpers (shared shape with floorplan-registry-layer) ───
