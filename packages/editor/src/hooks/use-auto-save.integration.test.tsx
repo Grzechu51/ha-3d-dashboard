@@ -309,3 +309,53 @@ test('collaboration callback failures still report error', async () => {
   expect(writes).toEqual([4])
   expect(statuses).toEqual(['pending', 'saving', 'error'])
 })
+
+test.each([
+  'pagehide',
+  'unmount',
+])('acknowledging an older snapshot keeps the latest edit dirty until %s flushes it', async (exit) => {
+  const first = Promise.withResolvers<void>()
+  let calls = 0
+  const { writes, statuses, controls } = await mount(12, undefined, () =>
+    ++calls === 1 ? first.promise : Promise.resolve(),
+  )
+  useScene.setState(graph(13))
+  controls.saveNow()
+  useScene.setState(graph(14))
+  first.resolve()
+  await Bun.sleep(0)
+  expect(statuses).not.toContain('saved')
+  if (exit === 'pagehide') window.dispatchEvent(new Event(exit))
+  else {
+    await renderer!.unmount()
+    renderer = undefined
+  }
+  await Bun.sleep(0)
+  expect(writes).toEqual([13, 14])
+  expect(statuses.at(-1)).toBe('saved')
+})
+
+test.each([
+  'pagehide',
+  'unmount',
+])('%s during an in-flight save drains the latest snapshot serially', async (exit) => {
+  const first = Promise.withResolvers<void>()
+  let calls = 0
+  const { writes, controls } = await mount(12, undefined, () =>
+    ++calls === 1 ? first.promise : Promise.resolve(),
+  )
+  useScene.setState(graph(13))
+  controls.saveNow()
+  useScene.setState(graph(14))
+  if (exit === 'pagehide') {
+    window.dispatchEvent(new Event(exit))
+    window.dispatchEvent(new Event('beforeunload'))
+  } else {
+    await renderer!.unmount()
+    renderer = undefined
+  }
+  expect(writes).toEqual([13])
+  first.resolve()
+  await Bun.sleep(0)
+  expect(writes).toEqual([13, 14])
+})

@@ -1,4 +1,12 @@
+import type { EntityBinding } from './entity-binding'
+
 export type Ha3dDashboardMenuMode = 'auto' | 'lovelace'
+
+export function linkedDashboardEntityIds(bindings: readonly EntityBinding[]) {
+  return Array.from(
+    new Set(bindings.filter(({ enabled }) => enabled).map(({ entityId }) => entityId)),
+  )
+}
 
 export interface Ha3dJsonObject {
   readonly [key: string]: Ha3dJsonValue

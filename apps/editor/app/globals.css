@@ -372,3 +372,855 @@
       100% 100%;
   }
 }
+
+:where(.ha3d-spatial-workspace, .ha3d-legacy-dashboard) {
+  --ha3d-panel-inset: 16px;
+  --ha3d-panel-base: var(--ha3d-dashboard-chrome);
+  --ha3d-panel-raised: color-mix(in srgb, var(--ha3d-panel-base) 94%, var(--ha3d-dashboard-text));
+  --ha3d-panel-field: var(--ha3d-dashboard-surface);
+  --ha3d-panel-line: var(--ha3d-dashboard-border);
+  --ha3d-panel-shadow: 0 16px 40px #10151335, 0 3px 10px #10151326;
+}
+
+.ha3d-spatial-workspace {
+  container: ha3d-space ha3d ha3d-editor / inline-size;
+  --ha3d-spatial-edge: 20px;
+  --ha3d-spatial-panel-top: 84px;
+  background: var(--ha3d-spatial-frame);
+  color: var(--ha3d-dashboard-text);
+  font-family: system-ui, sans-serif;
+  font-size: 14px;
+}
+
+.ha3d-spatial-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.ha3d-spatial-editor [data-floating-workspace] {
+  border-radius: 0;
+}
+
+.ha3d-spatial-header {
+  pointer-events: none;
+  position: absolute;
+  z-index: 50;
+  inset: var(--ha3d-spatial-edge) var(--ha3d-spatial-edge) auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+}
+
+.ha3d-spatial-group,
+.ha3d-spatial-panel {
+  border: 1px solid var(--ha3d-dashboard-border);
+  background: var(--ha3d-dashboard-chrome);
+  color: var(--ha3d-dashboard-text);
+}
+
+.ha3d-spatial-group {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px #10151326;
+}
+
+.ha3d-spatial-group button {
+  min-height: 38px;
+  border-radius: 7px;
+  font-size: 14px;
+}
+
+.ha3d-spatial-group button:is([aria-current], [aria-expanded="true"], [aria-pressed="true"]) {
+  background: var(--ha3d-dashboard-hover);
+}
+
+.ha3d-spatial-project {
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 50px;
+  padding-right: 12px;
+}
+
+.ha3d-spatial-project > button {
+  gap: 4px;
+  padding-inline: 3px 5px;
+}
+
+.ha3d-spatial-brand {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  background: var(--ha3d-dashboard-primary);
+  color: var(--ha3d-dashboard-on-primary);
+}
+
+.ha3d-spatial-project-name {
+  min-width: 0;
+}
+
+.ha3d-spatial-project-name :is(h1, p) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ha3d-spatial-project-name h1 {
+  font-size: 15px;
+  line-height: 1.2;
+  font-weight: 650;
+}
+
+.ha3d-spatial-project-name p,
+.ha3d-spatial-save {
+  color: var(--ha3d-dashboard-muted);
+  font-size: 12px;
+}
+
+.ha3d-spatial-save {
+  padding-left: 6px;
+  white-space: nowrap;
+}
+
+.ha3d-spatial-mode {
+  display: flex;
+  gap: 2px;
+}
+
+.ha3d-spatial-mode button:not([aria-current]) {
+  color: var(--ha3d-dashboard-muted);
+}
+
+.ha3d-spatial-actions-slot {
+  grid-column: 2;
+  justify-self: end;
+}
+
+.ha3d-spatial-divider {
+  height: 23px;
+  width: 1px;
+  margin-inline: 3px;
+  background: var(--ha3d-dashboard-border);
+}
+
+.ha3d-spatial-camera {
+  position: absolute;
+  z-index: 20;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+}
+
+.ha3d-spatial-camera-controls {
+  display: flex;
+  gap: 2px;
+}
+
+.ha3d-spatial-mode button[aria-current] {
+  background: var(--ha3d-dashboard-primary);
+  color: var(--ha3d-dashboard-on-primary);
+  font-weight: 650;
+}
+
+.ha3d-spatial-panel {
+  position: absolute;
+  z-index: 35;
+  inset: var(--ha3d-spatial-panel-top) var(--ha3d-spatial-edge) auto auto;
+  display: flex;
+  flex-direction: column;
+  width: min(380px, calc(100% - var(--ha3d-spatial-edge) * 2));
+  max-height: calc(100% - var(--ha3d-spatial-panel-top) - 88px);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: var(--ha3d-panel-shadow);
+}
+
+.ha3d-spatial-panel[data-dock="devices"] {
+  width: min(clamp(400px, 34cqw, 496px), calc(100% - var(--ha3d-spatial-edge) * 2));
+  height: min(740px, calc(100% - var(--ha3d-spatial-panel-top) - 88px));
+}
+
+.ha3d-panel-heading {
+  display: flex;
+  min-height: 62px;
+  align-items: center;
+  flex: none;
+  gap: 10px;
+  border-bottom: 1px solid var(--ha3d-panel-line);
+  padding-inline: var(--ha3d-panel-inset);
+}
+
+.ha3d-panel-heading h2 {
+  flex: 1;
+  letter-spacing: -0.02em;
+}
+
+.ha3d-panel-heading-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--ha3d-dashboard-primary-soft);
+  color: var(--ha3d-dashboard-primary);
+}
+
+.ha3d-panel-scroll,
+.ha3d-editor-pane {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  padding: var(--ha3d-panel-inset);
+}
+
+.ha3d-editor-pane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 14px;
+}
+
+.ha3d-device-cards {
+  --ha-card-border-radius: 8px;
+  --ha-card-box-shadow: none;
+  --vertical-stack-card-margin: 6px;
+}
+
+.ha3d-device-search {
+  position: sticky;
+  z-index: 2;
+  top: calc(var(--ha3d-panel-inset) * -1);
+  margin-top: calc(var(--ha3d-panel-inset) * -1);
+  padding-block: var(--ha3d-panel-inset) 10px;
+  background: var(--ha3d-panel-base);
+}
+
+.ha3d-control-stack,
+.ha3d-control-section-body,
+.ha3d-disclosure-body,
+.ha3d-entity-picker-body,
+.ha3d-control-field {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+}
+
+.ha3d-control-stack {
+  gap: 12px;
+}
+
+.ha3d-control-section,
+.ha3d-panel-disclosures,
+.ha3d-entity-picker {
+  min-width: 0;
+  border: 1px solid var(--ha3d-panel-line);
+  border-radius: 9px;
+  background: var(--ha3d-panel-raised);
+}
+
+.ha3d-control-section > h3,
+.ha3d-panel-disclosures > details > summary,
+.ha3d-entity-picker > summary {
+  display: flex;
+  min-height: 43px;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.3;
+  padding-inline: 12px;
+}
+
+.ha3d-control-section > h3 {
+  border-bottom: 1px solid var(--ha3d-panel-line);
+}
+
+.ha3d-control-section > h3 svg,
+.ha3d-panel-disclosures > details > summary svg,
+.ha3d-entity-picker > summary svg {
+  flex: none;
+  color: var(--ha3d-dashboard-primary);
+}
+
+.ha3d-control-section-body,
+.ha3d-disclosure-body,
+.ha3d-entity-picker-body {
+  padding: 11px 12px 12px;
+}
+
+.ha3d-panel-disclosures > details + details {
+  border-top: 1px solid var(--ha3d-panel-line);
+}
+
+.ha3d-control-note,
+.ha3d-disclosure-body > p {
+  color: var(--ha3d-dashboard-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ha3d-options summary,
+.ha3d-panel-disclosures summary,
+.ha3d-entity-picker > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+:is(.ha3d-options, .ha3d-panel-disclosures > details, .ha3d-entity-picker) > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ha3d-disclosure-chevron {
+  margin-inline-start: auto;
+}
+
+details[open] > summary .ha3d-disclosure-chevron,
+.ha3d-options[open] > summary svg {
+  transform: rotate(180deg);
+}
+
+.ha3d-options {
+  min-width: 0;
+  border: 1px solid var(--ha3d-panel-line);
+  border-radius: 7px;
+  background: var(--ha3d-panel-field);
+}
+
+.ha3d-options > summary {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+}
+
+.ha3d-options-label {
+  color: var(--ha3d-dashboard-muted);
+  font-size: 13px;
+}
+
+.ha3d-options-value {
+  min-width: 0;
+  margin-inline-start: auto;
+  overflow-wrap: anywhere;
+  color: var(--ha3d-dashboard-text);
+  text-align: end;
+  font-weight: 550;
+}
+
+.ha3d-options-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  max-height: 230px;
+  overflow-y: auto;
+  padding: 5px;
+  border-top: 1px solid var(--ha3d-panel-line);
+}
+
+.ha3d-options-grid button {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  border-radius: 5px;
+  padding: 6px 8px;
+  text-align: start;
+  font-size: 13px;
+}
+
+.ha3d-options-grid button[aria-pressed="true"] {
+  background: var(--ha3d-dashboard-primary-soft);
+  color: var(--ha3d-dashboard-primary);
+}
+
+.ha3d-options-grid button:disabled,
+.ha3d-setting-action:disabled {
+  opacity: 0.5;
+}
+
+.ha3d-view-presets,
+.ha3d-segments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  border: 1px solid var(--ha3d-panel-line);
+  border-radius: 8px;
+  background: var(--ha3d-panel-field);
+  padding: 3px;
+}
+
+.ha3d-view-presets button,
+.ha3d-segments label {
+  min-width: 0;
+  flex: 1 0 auto;
+}
+
+.ha3d-view-presets button[aria-pressed="true"],
+.ha3d-segments label:has(:checked) span {
+  background: var(--ha3d-dashboard-hover);
+  color: var(--ha3d-dashboard-text);
+}
+
+.ha3d-segments label {
+  position: relative;
+  display: grid;
+  text-align: center;
+}
+
+.ha3d-segments label span {
+  display: grid;
+  min-height: 36px;
+  align-items: center;
+  border-radius: 5px;
+  padding: 5px 7px;
+  color: var(--ha3d-dashboard-muted);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ha3d-segments label:has(:focus-visible) span,
+.ha3d-spatial-workspace summary:focus-visible,
+.ha3d-options-grid button:focus-visible,
+.ha3d-setting-action:focus-visible {
+  outline: 2px solid var(--ha3d-dashboard-primary);
+  outline-offset: -2px;
+}
+
+.ha3d-control-row,
+.ha3d-range-row,
+.ha3d-control-field {
+  font-size: 13px;
+}
+
+.ha3d-control-row,
+.ha3d-setting-rows > label {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ha3d-setting-rows > label + label {
+  border-top: 1px solid var(--ha3d-panel-line);
+}
+
+.ha3d-control-field {
+  gap: 5px;
+}
+
+.ha3d-control-field > span {
+  color: var(--ha3d-dashboard-muted);
+}
+
+.ha3d-range-row {
+  display: grid;
+  min-height: 47px;
+  grid-template-columns: 1fr auto;
+  gap: 4px 8px;
+}
+
+.ha3d-range-row > input {
+  grid-column: 1 / -1;
+  width: 100%;
+  accent-color: var(--ha3d-dashboard-primary);
+}
+
+.ha3d-range-row output {
+  color: var(--ha3d-dashboard-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ha3d-setting-action,
+.ha3d-search-field {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--ha3d-panel-line);
+  border-radius: 7px;
+  background: var(--ha3d-panel-field);
+  padding: 5px 10px;
+  font-size: 14px;
+}
+
+.ha3d-setting-action {
+  text-align: start;
+}
+
+.ha3d-selection-banner {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+  border-radius: 8px;
+  background: var(--ha3d-panel-field);
+  padding: 12px;
+}
+
+.ha3d-selection-banner > svg {
+  margin-top: 3px;
+  color: var(--ha3d-dashboard-primary);
+}
+
+.ha3d-setting-action:not(:disabled):hover,
+.ha3d-options-grid button:not(:disabled):hover,
+.ha3d-segments label:hover span {
+  background: var(--ha3d-dashboard-hover);
+}
+
+.ha3d-search-field:focus-within {
+  border-color: var(--ha3d-dashboard-primary);
+}
+
+.ha3d-entity-results {
+  border: 1px solid var(--ha3d-panel-line);
+  border-radius: 7px;
+  background: var(--ha3d-panel-field);
+}
+
+.ha3d-entity-results button + button {
+  border-top: 1px solid var(--ha3d-panel-line);
+}
+
+.ha3d-spatial-panel h2 {
+  font-size: 16px;
+}
+
+.ha3d-spatial-context button,
+.ha3d-spatial-context select,
+.ha3d-spatial-context label {
+  font-size: 14px;
+}
+
+.ha3d-spatial-context :is(button:not([role="switch"]), select),
+.ha3d-spatial-context .ha3d-view-presets {
+  border-radius: 7px;
+}
+
+.ha3d-spatial-context .ha3d-view-presets button {
+  min-width: 0;
+  padding-inline: 7px;
+}
+
+.ha3d-spatial-context input[type="checkbox"],
+.ha3d-toggle {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  width: 38px;
+  height: 24px;
+  flex: none;
+  padding: 2px;
+  border: 1px solid var(--ha3d-dashboard-border);
+  border-radius: 100px;
+  background: var(--ha3d-dashboard-surface);
+}
+
+.ha3d-spatial-context input[type="checkbox"]::before,
+.ha3d-toggle::before {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--ha3d-dashboard-muted);
+}
+
+.ha3d-spatial-context input[type="checkbox"]:checked,
+.ha3d-toggle:checked {
+  border-color: var(--ha3d-dashboard-primary);
+  background: var(--ha3d-dashboard-primary);
+}
+
+.ha3d-spatial-context input[type="checkbox"]:checked::before,
+.ha3d-toggle:checked::before {
+  margin-inline-start: auto;
+  background: var(--ha3d-dashboard-on-primary);
+}
+
+.ha3d-spatial-context input[type="checkbox"]:focus-visible,
+.ha3d-toggle:focus-visible {
+  outline: 2px solid var(--ha3d-dashboard-primary);
+  outline-offset: 2px;
+}
+
+.ha3d-spatial-editor :is([data-floating-workspace], [data-editor-mobile]) {
+  --radius: 0.5rem;
+  --background: var(--ha3d-spatial-frame);
+  --foreground: var(--ha3d-dashboard-text);
+  --border: var(--ha3d-dashboard-border);
+  --card: var(--ha3d-dashboard-chrome);
+  --card-foreground: var(--ha3d-dashboard-text);
+  --popover: var(--ha3d-dashboard-chrome);
+  --popover-foreground: var(--ha3d-dashboard-text);
+  --muted: var(--ha3d-dashboard-surface);
+  --muted-foreground: var(--ha3d-dashboard-muted);
+  --accent: var(--ha3d-dashboard-hover);
+  --accent-foreground: var(--ha3d-dashboard-text);
+  --primary: var(--ha3d-dashboard-primary);
+  --primary-foreground: var(--ha3d-dashboard-on-primary);
+  --ring: var(--ha3d-dashboard-primary);
+  --sidebar: var(--ha3d-dashboard-chrome);
+  --sidebar-foreground: var(--ha3d-dashboard-text);
+  --sidebar-accent: var(--ha3d-dashboard-hover);
+  --sidebar-accent-foreground: var(--ha3d-dashboard-text);
+}
+
+.ha3d-spatial-stage [data-ha3d-object] > [aria-hidden="true"] {
+  width: 16px !important;
+  height: 16px !important;
+  border-color: var(--ha3d-dashboard-text) !important;
+  background: var(--ha3d-dashboard-chrome) !important;
+}
+
+.ha3d-spatial-editor [data-viewer-bounds] {
+  --ha3d-spatial-camera-clearance: 26px;
+}
+
+.ha3d-spatial-editor .ha3d-spatial-camera {
+  bottom: var(--ha3d-spatial-camera-clearance, 26px);
+}
+
+.ha3d-spatial-editor [data-editor-mobile] [data-viewer-bounds]:has([data-mobile-selection-bar]) {
+  --ha3d-spatial-camera-clearance: 86px;
+}
+
+.ha3d-spatial-editor [data-editor-mobile] {
+  --ha3d-scene-tools-bottom: 84px;
+}
+
+.ha3d-spatial-editor [data-editor-mobile]:has([data-mobile-selection-bar]) {
+  --ha3d-scene-tools-bottom: 144px;
+}
+
+.ha3d-spatial-editor [data-editor-mobile] .editor-floating-actions {
+  right: 10px;
+  bottom: var(--ha3d-scene-tools-bottom);
+}
+
+.ha3d-spatial-editor [data-floorplan-compass] {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--ha3d-panel-line);
+  border-radius: 8px;
+  background: var(--ha3d-panel-base);
+}
+
+.ha3d-spatial-editor [data-floorplan-compass]:hover {
+  background: var(--ha3d-dashboard-hover);
+}
+
+.ha3d-spatial-editor [data-floating-workspace] [data-floorplan-compass] {
+  bottom: 26px;
+  left: 19px;
+}
+
+.ha3d-spatial-editor [data-floating-workspace]:has([data-floorplan-compass]) [data-editor-tool-dock] {
+  margin-inline-start: 44px;
+}
+
+.ha3d-spatial-editor [data-editor-mobile] [data-floorplan-compass] {
+  bottom: calc(var(--ha3d-scene-tools-bottom) + 4px);
+  left: 10px;
+}
+
+.ha3d-spatial-editor [data-floating-workspace] .ha3d-spatial-header {
+  --ha3d-spatial-edge: 19px;
+}
+
+.ha3d-spatial-editor [data-floating-editor-panel] {
+  min-width: min(348px, 46cqw);
+  border-radius: 12px;
+  box-shadow: var(--ha3d-panel-shadow);
+}
+
+.ha3d-spatial-editor [data-floating-editor-panel] > header {
+  min-height: 55px;
+  padding-inline: var(--ha3d-panel-inset) 9px;
+}
+
+.ha3d-spatial-editor [data-floating-editor-panel] > header h2 {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+
+.ha3d-spatial-editor [data-editor-tools] > button[aria-pressed="true"],
+.ha3d-spatial-editor [data-editor-tools] > div > button[aria-expanded="true"] {
+  background: var(--ha3d-dashboard-primary-soft);
+  color: var(--ha3d-dashboard-primary);
+}
+
+@container ha3d-space (max-width: 1360px) {
+  .ha3d-spatial-editor [data-floating-workspace] .editor-floating-actions {
+    bottom: calc(var(--ha3d-spatial-camera-clearance, 26px) + 59px);
+  }
+}
+
+@container ha3d-space (max-width: 940px) {
+  .ha3d-spatial-editor [data-floating-workspace] [data-viewer-bounds] {
+    --ha3d-spatial-camera-clearance: 80px;
+  }
+}
+
+.ha3d-spatial-workspace[data-ha3d-dock] {
+  --ha3d-dock-width: 380px;
+}
+
+.ha3d-spatial-workspace[data-ha3d-dock="devices"] {
+  --ha3d-dock-width: clamp(400px, 34cqw, 496px);
+}
+
+@container ha3d-space (min-width: 900px) {
+  [data-ha3d-dock] > .ha3d-spatial-header {
+    inset-inline-end: 0;
+    grid-template-columns: minmax(0, 1fr) var(--ha3d-dock-width);
+    column-gap: 0;
+  }
+
+  [data-ha3d-dock] .ha3d-spatial-actions-slot {
+    justify-self: stretch;
+    padding-inline: calc(1px + var(--ha3d-panel-inset)) var(--ha3d-panel-inset);
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+
+  [data-ha3d-dock] .ha3d-spatial-actions > button {
+    flex: 1;
+  }
+
+  [data-ha3d-dock] > .ha3d-spatial-stage {
+    inset-inline-end: var(--ha3d-dock-width);
+  }
+
+  [data-ha3d-dock] > .ha3d-spatial-camera {
+    left: calc((100% - var(--ha3d-dock-width)) / 2);
+  }
+
+  [data-ha3d-dock] > .ha3d-spatial-panel[data-dock] {
+    inset: 0 0 0 auto;
+    width: var(--ha3d-dock-width);
+    height: auto;
+    max-height: none;
+    padding-top: calc(50px + 2 * var(--ha3d-spatial-edge));
+    border-width: 0 0 0 1px;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  [data-ha3d-dock] .ha3d-panel-heading {
+    border-top: 1px solid var(--ha3d-panel-line);
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+}
+
+@container ha3d-space (max-width: 810px) {
+  .ha3d-spatial-header {
+    --ha3d-spatial-edge: 16px;
+  }
+
+  .ha3d-spatial-actions button {
+    gap: 5px;
+    padding-inline: 7px;
+  }
+
+  .ha3d-spatial-panel {
+    --ha3d-spatial-edge: 16px;
+  }
+
+}
+
+@container ha3d-space (max-width: 636px) {
+  .ha3d-spatial-header {
+    inset: 13px 13px auto;
+    gap: 6px;
+  }
+
+  .ha3d-spatial-project {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+  }
+
+  .ha3d-spatial-editor .ha3d-spatial-project {
+    grid-column: 1;
+  }
+
+  .ha3d-spatial-actions-slot {
+    grid-column: 2;
+  }
+
+  .ha3d-spatial-group {
+    padding: 3px;
+  }
+
+  .ha3d-spatial-group button {
+    min-height: 44px;
+  }
+
+  .ha3d-spatial-header .ha3d-spatial-actions button {
+    padding-inline: 7px;
+  }
+
+  .ha3d-spatial-editor .ha3d-spatial-header .ha3d-view-menu-trigger {
+    min-width: 44px;
+  }
+
+  .ha3d-spatial-editor .ha3d-spatial-header .ha3d-view-menu-trigger > span {
+    display: none;
+  }
+
+  .ha3d-spatial-panel,
+  .ha3d-spatial-panel[data-dock] {
+    inset: auto 13px 78px;
+    width: auto;
+    max-height: min(55%, 470px);
+  }
+
+  .ha3d-spatial-panel[data-dock="devices"] {
+    height: min(55%, 470px);
+  }
+
+  .ha3d-spatial-camera {
+    bottom: 18px;
+  }
+
+  .ha3d-spatial-camera button {
+    padding-inline: 7px;
+  }
+}
+
+@container ha3d-space (max-width: 390px) {
+  .ha3d-spatial-actions button span + svg,
+  .ha3d-spatial-actions button > svg {
+    display: none;
+  }
+
+  .ha3d-spatial-header .ha3d-spatial-group button {
+    font-size: 13px;
+  }
+
+  .ha3d-spatial-editor .ha3d-spatial-header .ha3d-view-menu-trigger > svg {
+    display: block;
+  }
+
+  .ha3d-spatial-camera-controls button:not(:last-child) > svg {
+    display: none;
+  }
+
+  .ha3d-spatial-camera .ha3d-spatial-divider {
+    margin-inline: 0;
+  }
+}

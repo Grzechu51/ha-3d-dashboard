@@ -1,11 +1,14 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Color, Layers, Matrix4, type Object3D, Scene, UnsignedByteType } from 'three'
+import { bloom } from 'three/addons/tsl/display/BloomNode.js'
+import { ao as gtao } from 'three/addons/tsl/display/GTAONode.js'
 import { ssgi } from 'three/addons/tsl/display/SSGINode.js'
 import { denoise } from 'three/examples/jsm/tsl/display/DenoiseNode.js'
 import {
   add,
   diffuseColor,
+  emissive,
   mix,
   mrt,
   normalView,
@@ -15,6 +18,7 @@ import {
   pass,
   premultiplyAlpha,
   renderOutput,
+  rtt,
   sample,
   saturation,
   screenUV,
@@ -29,6 +33,7 @@ import { RenderPipeline, TimestampQuery, type WebGPURenderer } from 'three/webgp
 import { backdropGradient, deepSkyColor, horizonHazeColor } from '../../lib/backdrop'
 import { edgeColorFor, edgeOpacityScaleFor } from '../../lib/edge-style'
 import { PERF_OVERLAY_ENABLED } from '../../lib/gpu-perf'
+import { supportsGraphicsPostProcessing } from '../../lib/graphics-quality'
 import { inkedEdges } from '../../lib/ink-edges'
 import { refreshIsolation } from '../../lib/isolation'
 import { LayerPassIndex, LayerPassNode } from '../../lib/layer-pass'
@@ -40,7 +45,9 @@ import { PostProcessingResources } from '../../lib/post-processing-resources'
 import { getSceneTheme } from '../../lib/scene-themes'
 import { packNormalToRGB, unpackRGBToNormal } from '../../lib/tsl-compat'
 import useViewer from '../../store/use-viewer'
+import { useGraphicsQuality } from './graphics-quality-context'
 import { useSceneAtmosphere } from './scene-atmosphere'
+import { useSceneKeyLight } from './scene-key-light'
 
 // Scene-referred grade applied before the output tone mapping (AgX). AgX rolls
 // highlights off gently but reads flat on its own; a mild mid-gray-pivot
@@ -89,6 +96,7 @@ function readPerfDisableFlags() {
       denoise: false,
       outline: false,
       postFx: false,
+      bloom: false,
     }
   }
   const raw = new URLSearchParams(window.location.search).get('disable') ?? ''
@@ -103,6 +111,7 @@ function readPerfDisableFlags() {
     denoise: set.has('denoise'),
     outline: set.has('outline'),
     postFx: set.has('postFx'),
+    bloom: set.has('bloom'),
   }
 }
 
@@ -204,8 +213,10 @@ const PostProcessingPasses = ({
   disablePostFx?: boolean
 }) => {
   const { gl: renderer, invalidate, scene, camera, size } = useThree()
+  const quality = useGraphicsQuality()
   const resourcesRef = useRef<PostProcessingResources | null>(null)
   const atmosphere = useSceneAtmosphere()
+  const keyLight = useSceneKeyLight()
   const directSkyNode = useMemo(
     () => (atmosphere ? atmosphere.skyRadiance(normalWorldGeometry) : null),
     [atmosphere],
@@ -377,7 +388,12 @@ const PostProcessingPasses = ({
       disposePipeline()
       return
     }
-    const ssgiEnabled = shading === 'rendered' && SSGI_PARAMS.enabled && !perfDisable.ao
+    const ssgiEnabled =
+      shading === 'rendered' &&
+      (quality ? quality.aoSamples > 0 : SSGI_PARAMS.enabled) &&
+      !perfDisable.ao
+    const bloomEnabled =
+      shading === 'rendered' && quality !== null && quality.bloomStrength > 0 && !perfDisable.bloom
     const denoiseEnabled = ssgiEnabled && !perfDisable.denoise
     const outlineEnabled = !perfDisable.outline
     const inkEnabled = edges !== 'off'
@@ -412,27 +428,24 @@ const PostProcessingPasses = ({
     // loop fights the direct-render fallback path. Short-circuit here so
     // `useFrame` uses the direct `renderer.render(scene, camera)` path
     // exclusively and never attempts the TSL pipeline.
-    const hasWebGPU = typeof navigator !== 'undefined' && 'gpu' in navigator
+    const hasWebGPU = supportsGraphicsPostProcessing(renderer)
     if (!hasWebGPU) {
       hasPipelineErrorRef.current = true
       resourcesRef.current = null
       return
     }
 
-    // Clear outliner arrays synchronously to prevent stale Object3D refs
-    // from the previous project leaking into the new pipeline's outline passes.
     const outliner = useViewer.getState().outliner
     sanitizeOutlineObjects(outliner.selectedObjects)
     sanitizeOutlineObjects(outliner.hoveredObjects)
-    outliner.selectedObjects.length = 0
-    outliner.hoveredObjects.length = 0
 
     const resources = new PostProcessingResources()
     resourcesRef.current = resources
     try {
       const layerIndex = new LayerPassIndex(scene, [ZONE_LAYER, OVERLAY_LAYER])
       resources.layerIndex = layerIndex
-      const scenePass = pass(scene, camera)
+      // GTAO gathers resolved depth; multisampled depth cannot be gathered in WGSL.
+      const scenePass = pass(scene, camera, quality ? { samples: 0 } : undefined)
       resources.passes.push(scenePass)
       scenePass.setLayers(sceneOnlyLayers)
       const zonePass = new LayerPassNode(layerIndex, camera, ZONE_LAYER, scenePass)
@@ -467,15 +480,16 @@ const PostProcessingPasses = ({
       // The normal MRT is only built when SSGI or ink needs it.
       const scenePassDepth = scenePass.getTextureNode('depth')
       let scenePassNormal: any = null
-      if (needsNormalMRT) {
+      if (needsNormalMRT || bloomEnabled) {
         scenePass.setMRT(
           mrt({
             output,
             diffuseColor,
-            normal: packNormalToRGB(normalView),
+            ...(needsNormalMRT ? { normal: packNormalToRGB(normalView) } : {}),
+            ...(bloomEnabled ? { emissive: vec4(emissive.mul(output.a), output.a) } : {}),
           }),
         )
-        scenePassNormal = scenePass.getTextureNode('normal')
+        if (needsNormalMRT) scenePassNormal = scenePass.getTextureNode('normal')
       }
       if (scenePassNormal) {
         const normalTexture = scenePass.getTexture('normal')
@@ -487,12 +501,32 @@ const PostProcessingPasses = ({
         ? sample((uv) => unpackRGBToNormal(normalNode.sample(uv)))
         : null
 
-      if (ssgiEnabled && scenePassDepth && sceneNormal) {
+      if (ssgiEnabled && scenePassDepth && sceneNormal && quality) {
+        const aoPass = gtao(scenePassDepth, sceneNormal, camera)
+        resources.effects.push(aoPass)
+        aoPass.samples.value = quality.aoSamples
+        aoPass.resolutionScale = quality.aoScale
+        aoPass.radius.value = quality.aoRadius
+        aoPass.thickness.value = 0.3
+        let occlusion: any = aoPass.getTextureNode().r
+        if (denoiseEnabled) {
+          const aoInput = rtt(vec4(occlusion, occlusion, occlusion, 1))
+          resources.effects.push(aoInput)
+          const filter = denoise(aoInput, scenePassDepth, sceneNormal, camera)
+          resources.effects.push(filter)
+          filter.radius.value = 3
+          occlusion = (filter as any).r
+        }
+        const farFade = smoothstep(0.9994, 0.9998, scenePassDepth.sample(screenUV).r)
+        occlusion = mix(occlusion, tslFloat(1), farFade)
+        sceneColor = vec4(scenePassColor.rgb.mul(occlusion).add(zonePass.rgb), contentAlpha)
+      } else if (ssgiEnabled && scenePassDepth && sceneNormal) {
         const scenePassDiffuse = scenePass.getTextureNode('diffuseColor')
         const diffuseTexture = scenePass.getTexture('diffuseColor')
         diffuseTexture.type = UnsignedByteType
 
         const giPass = ssgi(scenePassColor, scenePassDepth, sceneNormal, camera as any)
+        resources.effects.push(giPass)
         giPass.sliceCount.value = SSGI_PARAMS.sliceCount
         giPass.stepCount.value = SSGI_PARAMS.stepCount
         giPass.radius.value = SSGI_PARAMS.radius
@@ -515,7 +549,10 @@ const PostProcessingPasses = ({
           // DenoiseNode only denoises RGB — alpha is passed through unchanged.
           // SSGI's AO is a single red channel, so we remap it into RGB before denoising.
           const aoAsRgb = vec4(aoTexture.r, aoTexture.r, aoTexture.r, tslFloat(1))
-          const denoisePass = denoise(aoAsRgb, scenePassDepth, sceneNormal, camera)
+          const aoInput = rtt(aoAsRgb)
+          resources.effects.push(aoInput)
+          const denoisePass = denoise(aoInput, scenePassDepth, sceneNormal, camera)
+          resources.effects.push(denoisePass)
           denoisePass.index.value = 0
           denoisePass.radius.value = 4
           ao = (denoisePass as any).r
@@ -543,6 +580,18 @@ const PostProcessingPasses = ({
         )
       }
 
+      if (bloomEnabled && quality) {
+        const bloomPass = bloom(
+          scenePass.getTextureNode('emissive'),
+          quality.bloomStrength,
+          0.35,
+          0.15,
+        )
+        ;(bloomPass as any).setResolutionScale(quality.bloomScale)
+        resources.effects.push(bloomPass)
+        sceneColor = vec4(sceneColor.rgb.add(bloomPass.rgb), sceneColor.a)
+      }
+
       // Screen-space ink outline (SketchUp look) — depth/normal edge detection
       // over the composited scene. Topology-agnostic, so it handles CSG-cut
       // walls cleanly. Applied before the selection outline + background mix.
@@ -567,7 +616,7 @@ const PostProcessingPasses = ({
       // horizon disc) matches it exactly.
       const gradeRgb = (rgb: any) =>
         saturation(
-          rgb.div(0.18).pow(vec3(GRADE_PARAMS.contrast)).mul(0.18),
+          rgb.max(0).div(0.18).pow(vec3(GRADE_PARAMS.contrast)).mul(0.18),
           GRADE_PARAMS.saturation,
         )
       if (shading === 'rendered') {
@@ -689,6 +738,7 @@ const PostProcessingPasses = ({
     // whole pipeline. The uniform refs below are stable (useMemo), so they
     // never trigger a rebuild either.
     atmosphere,
+    quality,
     camera,
     disablePostFx,
     disposePipeline,
@@ -738,18 +788,18 @@ const PostProcessingPasses = ({
 
     // Animate background colour toward the current scene theme target (same lerp as AnimatedBackground)
     const bgTheme = getSceneTheme(useViewer.getState().sceneTheme)
-    bgTarget.current.set(bgTheme.background)
+    const background = keyLight?.background ?? bgTheme.background
+    const backgroundSky = keyLight?.backgroundSky ?? bgTheme.backgroundSky ?? background
+    bgTarget.current.set(background)
     bgCurrent.current.lerp(bgTarget.current, Math.min(delta, 0.1) * 4)
     bgUniform.current.value.copy(bgCurrent.current)
-    bgSkyTarget.current.set(bgTheme.backgroundSky ?? bgTheme.background)
+    bgSkyTarget.current.set(backgroundSky)
     bgSkyCurrent.current.lerp(bgSkyTarget.current, Math.min(delta, 0.1) * 4)
     bgSkyUniform.current.value.copy(bgSkyCurrent.current)
-    bgHazeTarget.current.set(
-      horizonHazeColor(bgTheme.backgroundSky ?? bgTheme.background, bgTheme.appearance),
-    )
+    bgHazeTarget.current.set(horizonHazeColor(backgroundSky, bgTheme.appearance))
     bgHazeCurrent.current.lerp(bgHazeTarget.current, Math.min(delta, 0.1) * 4)
     bgHazeUniform.current.value.copy(bgHazeCurrent.current)
-    bgSkyDeepTarget.current.set(deepSkyColor(bgTheme.backgroundSky ?? bgTheme.background))
+    bgSkyDeepTarget.current.set(deepSkyColor(backgroundSky))
     bgSkyDeepCurrent.current.lerp(bgSkyDeepTarget.current, Math.min(delta, 0.1) * 4)
     bgSkyDeepUniform.current.value.copy(bgSkyDeepCurrent.current)
     camProjInvUniform.current.value.copy(camera.projectionMatrixInverse)

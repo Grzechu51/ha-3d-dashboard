@@ -1,7 +1,7 @@
 'use client'
 
 import * as TooltipPrimitive from '@radix-ui/react-tooltip'
-import type * as React from 'react'
+import * as React from 'react'
 
 import { cn } from '../../../lib/utils'
 
@@ -18,16 +18,46 @@ function TooltipProvider({
   )
 }
 
+const TooltipPortalContext = React.createContext<{
+  container: ShadowRoot | null
+  rememberRoot: (node: Node) => void
+} | null>(null)
+
 function Tooltip({ ...props }: React.ComponentProps<typeof TooltipPrimitive.Root>) {
+  const [container, setContainer] = React.useState<ShadowRoot | null>(null)
+  const rememberRoot = React.useCallback((node: Node) => {
+    const root = node.getRootNode()
+    setContainer(root instanceof ShadowRoot ? root : null)
+  }, [])
   return (
-    <TooltipProvider>
-      <TooltipPrimitive.Root data-slot="tooltip" {...props} />
-    </TooltipProvider>
+    <TooltipPortalContext.Provider value={{ container, rememberRoot }}>
+      <TooltipProvider>
+        <TooltipPrimitive.Root data-slot="tooltip" {...props} />
+      </TooltipProvider>
+    </TooltipPortalContext.Provider>
   )
 }
 
-function TooltipTrigger({ ...props }: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
-  return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />
+function TooltipTrigger({
+  onFocusCapture,
+  onMouseEnter,
+  ...props
+}: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
+  const portal = React.useContext(TooltipPortalContext)
+  return (
+    <TooltipPrimitive.Trigger
+      data-slot="tooltip-trigger"
+      onFocusCapture={(event) => {
+        portal?.rememberRoot(event.currentTarget)
+        onFocusCapture?.(event)
+      }}
+      onMouseEnter={(event) => {
+        portal?.rememberRoot(event.currentTarget)
+        onMouseEnter?.(event)
+      }}
+      {...props}
+    />
+  )
 }
 
 function TooltipContent({
@@ -36,8 +66,9 @@ function TooltipContent({
   children,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Content>) {
+  const portal = React.useContext(TooltipPortalContext)
   return (
-    <TooltipPrimitive.Portal>
+    <TooltipPrimitive.Portal container={portal?.container as unknown as HTMLElement | undefined}>
       <TooltipPrimitive.Content
         className={cn(
           'fade-in-0 zoom-in-95 data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 w-fit origin-(--radix-tooltip-content-transform-origin) animate-in text-balance rounded-md bg-foreground px-3 py-1.5 font-barlow text-background text-xs data-[state=closed]:animate-out',

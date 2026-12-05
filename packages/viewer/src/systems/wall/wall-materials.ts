@@ -435,6 +435,7 @@ function createInvisibleWallMaterial(color: string, shading: RenderShading): Mat
         })
 
   material.opacityNode = mix(float(0.0), float(0.24), dotPattern())
+  material.userData.pascalCutaway = true
   return material
 }
 

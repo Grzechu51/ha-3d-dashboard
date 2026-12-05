@@ -115,6 +115,7 @@ export const CeilingRenderer = ({ node }: { node: CeilingNode }) => {
 
   return (
     <mesh
+      castShadow
       geometry={placeholderGeometry}
       material={materials.bottomMaterial}
       position={position}

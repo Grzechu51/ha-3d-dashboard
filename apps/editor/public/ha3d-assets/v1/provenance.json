@@ -1,0 +1,158 @@
+[
+  {
+    "file": "led-strip.glb",
+    "origin": "Authored for HA3D by scripts/author-ha3d-lighting.ts; no external model",
+    "license": "HA3D Beta Evaluation License 1.0",
+    "sha256": "d904ca5d3a6d60c60e4c385ded745f2f7055f283f59785e2ae74eed409e30751",
+    "bytes": 3780,
+    "triangles": 24,
+    "materialSlots": [
+      "body"
+    ],
+    "emitterMaterial": "ha3d_emitter"
+  },
+  {
+    "file": "wall-sconce.glb",
+    "origin": "Authored for HA3D by scripts/author-ha3d-lighting.ts; no external model",
+    "license": "HA3D Beta Evaluation License 1.0",
+    "sha256": "d73c5cc72ced23b80f924a17efa4b90a2a5b31a32d3eab3344c6ca75cfdcfa35",
+    "bytes": 9104,
+    "triangles": 120,
+    "materialSlots": [
+      "body"
+    ],
+    "emitterMaterial": "ha3d_emitter"
+  },
+  {
+    "file": "wall-up-down.glb",
+    "origin": "Authored for HA3D by scripts/author-ha3d-lighting.ts; no external model",
+    "license": "HA3D Beta Evaluation License 1.0",
+    "sha256": "bf9149cf018be985c892ee79692a1c5c13bb75f82522d5d8339d2c5bf9527885",
+    "bytes": 18904,
+    "triangles": 300,
+    "materialSlots": [
+      "body"
+    ],
+    "emitterMaterial": "ha3d_emitter"
+  },
+  {
+    "file": "downlight.glb",
+    "origin": "Authored for HA3D by scripts/author-ha3d-lighting.ts; no external model",
+    "license": "HA3D Beta Evaluation License 1.0",
+    "sha256": "55fa48c469b98aa90fc14842acbae8ed0eb640cc74c83328a6ccc9f68f911891",
+    "bytes": 18060,
+    "triangles": 288,
+    "materialSlots": [
+      "body"
+    ],
+    "emitterMaterial": "ha3d_emitter"
+  },
+  {
+    "file": "ceiling-flush.glb",
+    "origin": "Authored for HA3D by scripts/author-ha3d-lighting.ts; no external model",
+    "license": "HA3D Beta Evaluation License 1.0",
+    "sha256": "21a0f93bee83059f6a4d3a659d30a8b575ec4ea90dcfae1bfceaa4f919e3260b",
+    "bytes": 18060,
+    "triangles": 288,
+    "materialSlots": [
+      "body"
+    ],
+    "emitterMaterial": "ha3d_emitter"
+  },
+  {
+    "file": "pendant.glb",
+    "origin": "Authored for HA3D by scripts/author-ha3d-lighting.ts; no external model",
+    "license": "HA3D Beta Evaluation License 1.0",
+    "sha256": "4653adef5790a0e2a61c10c5f553dcfa33f8dac378f00cbcd9161911386cd59f",
+    "bytes": 23364,
+    "triangles": 384,
+    "materialSlots": [
+      "body"
+    ],
+    "emitterMaterial": "ha3d_emitter"
+  },
+  {
+    "file": "ceiling-spot.glb",
+    "origin": "Authored for HA3D by scripts/author-ha3d-lighting.ts; no external model",
+    "license": "HA3D Beta Evaluation License 1.0",
+    "sha256": "404183fc3f2c35b4fc0e6ff23b8ccd5d7c57bd5e1827d726bfa7a265bcd9a756",
+    "bytes": 18064,
+    "triangles": 288,
+    "materialSlots": [
+      "body"
+    ],
+    "emitterMaterial": "ha3d_emitter"
+  },
+  {
+    "file": "floor-lamp.glb",
+    "origin": "Authored for HA3D by scripts/author-ha3d-lighting.ts; no external model",
+    "license": "HA3D Beta Evaluation License 1.0",
+    "sha256": "46f84f1d4ee9ca9cd8fee2a8d5e6aca00423b0acb0981ff7445de7725f168993",
+    "bytes": 23376,
+    "triangles": 384,
+    "materialSlots": [
+      "body"
+    ],
+    "emitterMaterial": "ha3d_emitter"
+  },
+  {
+    "file": "led-corner.glb",
+    "origin": "Authored for HA3D by scripts/author-ha3d-lighting.ts; no external model",
+    "license": "HA3D Beta Evaluation License 1.0",
+    "sha256": "f611d7bb9b31d2cde7d90073c01dd95245fd3382426d2bf857cbe38ae8986e00",
+    "bytes": 5460,
+    "triangles": 48,
+    "materialSlots": [
+      "body"
+    ],
+    "emitterMaterial": "ha3d_emitter"
+  },
+  {
+    "file": "led-recessed.glb",
+    "origin": "Authored for HA3D by scripts/author-ha3d-lighting.ts; no external model",
+    "license": "HA3D Beta Evaluation License 1.0",
+    "sha256": "44782d929de87f4d7fe6847ecc9fc5ce88db251ae2194f4f796fc52c6218ff01",
+    "bytes": 4628,
+    "triangles": 36,
+    "materialSlots": [
+      "body"
+    ],
+    "emitterMaterial": "ha3d_emitter"
+  },
+  {
+    "file": "outdoor-bollard.glb",
+    "origin": "Authored for HA3D by scripts/author-ha3d-lighting.ts; no external model",
+    "license": "HA3D Beta Evaluation License 1.0",
+    "sha256": "485942218856dd20acacc1e664b499a015d06c6b59f96490d68772277fa9a5b6",
+    "bytes": 5464,
+    "triangles": 48,
+    "materialSlots": [
+      "body"
+    ],
+    "emitterMaterial": "ha3d_emitter"
+  },
+  {
+    "file": "outdoor-wall.glb",
+    "origin": "Authored for HA3D by scripts/author-ha3d-lighting.ts; no external model",
+    "license": "HA3D Beta Evaluation License 1.0",
+    "sha256": "f02ea854028ab03f89ac2f750f2a6d83cc6ea7123db4a629bcc4170a00283e18",
+    "bytes": 7152,
+    "triangles": 72,
+    "materialSlots": [
+      "body"
+    ],
+    "emitterMaterial": "ha3d_emitter"
+  },
+  {
+    "file": "led-under-cabinet.glb",
+    "origin": "Authored for HA3D by scripts/author-ha3d-lighting.ts; no external model",
+    "license": "HA3D Beta Evaluation License 1.0",
+    "sha256": "d444bdfbf63f6fc3c401bd8f64ec7c03fc342eebce761a974b3abb605e01f111",
+    "bytes": 3760,
+    "triangles": 24,
+    "materialSlots": [
+      "body"
+    ],
+    "emitterMaterial": "ha3d_emitter"
+  }
+]

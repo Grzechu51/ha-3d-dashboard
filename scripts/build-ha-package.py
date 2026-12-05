@@ -129,6 +129,8 @@ def package_files() -> list[Path]:
         if not path.is_file():
             continue
         relative = path.relative_to(COMPONENT_DIR)
+        if relative.parts[:2] in {("frontend", "icons"), ("frontend", "material")}:
+            continue
         if any(part in EXCLUDED_PARTS for part in relative.parts):
             continue
         if path.suffix in EXCLUDED_SUFFIXES:
@@ -152,10 +154,15 @@ def package_files() -> list[Path]:
         COMPONENT_DIR / "storage.py",
         COMPONENT_DIR / "strings.json",
         COMPONENT_DIR / "websocket.py",
+        COMPONENT_DIR / "v2_preview.py",
         COMPONENT_DIR / "translations/en.json",
         COMPONENT_DIR / "translations/pl.json",
         COMPONENT_DIR / "frontend/ha3d-panel.css",
         COMPONENT_DIR / "frontend/ha3d-panel.js",
+        COMPONENT_DIR / "frontend/ha3d-v2-preview.js",
+        COMPONENT_DIR / "frontend/ha3d-response-worker.js",
+        COMPONENT_DIR / "frontend/ha3d-scene-compiler.js",
+        COMPONENT_DIR / "frontend/ha3d-scene-compiler.html",
     }
     missing = sorted(path for path in required if path not in files or not path.exists())
     if missing:
@@ -165,6 +172,9 @@ def package_files() -> list[Path]:
     for frontend_file in (
         COMPONENT_DIR / "frontend/ha3d-panel.css",
         COMPONENT_DIR / "frontend/ha3d-panel.js",
+        COMPONENT_DIR / "frontend/ha3d-v2-preview.js",
+        COMPONENT_DIR / "frontend/ha3d-response-worker.js",
+        COMPONENT_DIR / "frontend/ha3d-scene-compiler.js",
     ):
         if frontend_file.stat().st_size < 1024:
             raise RuntimeError(
@@ -186,6 +196,12 @@ def icon_asset_files() -> list[Path]:
         raise RuntimeError(
             f"Pascal icon asset directory is missing: {PASCAL_ICONS_DIR.relative_to(REPO_ROOT)}"
         )
+    palette = (REPO_ROOT / "apps/editor/lib/build-palette.ts").read_text(encoding="utf-8")
+    references = set(re.findall(r'''["'](/icons/[^"']+\.(?:webp|png|svg))["']''', palette))
+    missing = sorted(reference for reference in references
+                     if not (PASCAL_ICONS_DIR / reference.removeprefix("/icons/")).is_file())
+    if missing:
+        raise RuntimeError(f"Build palette references missing runtime icons: {missing}")
     return sorted(path for path in PASCAL_ICONS_DIR.rglob("*") if path.is_file())
 
 
@@ -199,6 +215,7 @@ def icon_archive_name(path: Path, layout: str) -> str:
 def validate_material_catalog_assets() -> None:
     """Ensure every static material URL used by the catalog ships in the HA package."""
     source = MATERIAL_LIBRARY_PATH.read_text(encoding="utf-8")
+    source += (REPO_ROOT / "packages/nodes/src/site/renderer.tsx").read_text(encoding="utf-8")
     references = sorted(set(re.findall(r"""["'](/material/[^"']+)["']""", source)))
     missing = [
         reference
@@ -271,6 +288,8 @@ def verify_archive(
     expected_names.extend(icon_archive_name(path, layout) for path in icon_files)
     expected_names.extend(material_archive_name(path, layout) for path in material_files)
     with zipfile.ZipFile(output, "r") as archive:
+        if archive.testzip() is not None:
+            raise RuntimeError("ZIP CRC verification failed")
         actual_names = archive.namelist()
         if actual_names != expected_names:
             raise RuntimeError("ZIP content does not match the selected integration runtime files")

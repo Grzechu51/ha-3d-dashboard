@@ -55,7 +55,7 @@ export type HomeAssistantProjectSession = Readonly<{
   saveScene: (scene: SceneGraph, options?: SaveHomeAssistantProjectSceneOptions) => Promise<void>
   flushConfiguration: () => Promise<void>
   getProject: () => Ha3dStoredProject | null
-  dispose: () => void
+  dispose: (options?: { flushScene?: () => Promise<void> }) => Promise<void>
 }>
 
 const defaultConfiguration: HomeAssistantProjectConfigurationPort = {
@@ -85,6 +85,10 @@ class HomeAssistantProjectSessionImpl implements HomeAssistantProjectSession {
   private configurationTimer: ReturnType<typeof setTimeout> | undefined
   private suppressConfigurationWrites = false
   private disposed = false
+  private closing = false
+  private disposal: Promise<void> | undefined
+  private closingConfiguration: unknown
+  private drainingScene = false
 
   constructor(
     api: HomeAssistantProjectApiHost,
@@ -124,6 +128,7 @@ class HomeAssistantProjectSessionImpl implements HomeAssistantProjectSession {
 
     if (recoveringFromConflict) {
       await this.writeTail.catch(() => undefined)
+      this.writeTail = Promise.resolve()
     } else {
       await this.writeTail
       if (this.configurationDirty) await this.flushConfiguration()
@@ -156,11 +161,13 @@ class HomeAssistantProjectSessionImpl implements HomeAssistantProjectSession {
     scene: SceneGraph,
     options: SaveHomeAssistantProjectSceneOptions = {},
   ): Promise<void> =>
-    this.enqueueWrite(() =>
-      this.persistMutation({
-        scene,
-        forceEmptyScene: options.forceEmptyScene,
-      }),
+    this.enqueueWrite(
+      () =>
+        this.persistMutation({
+          scene,
+          forceEmptyScene: options.forceEmptyScene,
+        }),
+      this.drainingScene,
     )
 
   flushConfiguration = (): Promise<void> => {
@@ -179,24 +186,60 @@ class HomeAssistantProjectSessionImpl implements HomeAssistantProjectSession {
     return run
   }
 
-  dispose = (): void => {
-    if (this.disposed) return
-    this.disposed = true
+  dispose = (options: { flushScene?: () => Promise<void> } = {}): Promise<void> => {
+    if (this.disposal) return this.disposal
+    this.closingConfiguration = structuredClone(this.configuration.getSnapshot())
+    this.closing = true
     this.clearConfigurationTimer()
     this.unsubscribeConfiguration()
-    this.publish('disposed')
-    this.listeners.clear()
+    this.drainingScene = Boolean(options.flushScene)
+    // Invoke before React removes children or a new project replaces the store.
+    let sceneFlush: Promise<void> | undefined
+    try {
+      sceneFlush = options.flushScene?.()
+    } catch (error) {
+      sceneFlush = Promise.reject(error)
+    }
+    this.disposal = Promise.resolve()
+      .then(async () => {
+        let flushFailed = false
+        let flushError: unknown
+        try {
+          await sceneFlush
+        } catch (error) {
+          flushFailed = true
+          flushError = error
+        }
+        this.drainingScene = false
+        await this.writeTail
+        if (flushFailed) throw flushError
+        if (this.configurationDirty) {
+          this.assertWritable()
+          await this.persistMutation({})
+        }
+      })
+      .catch((error) => {
+        if (this.snapshot.status !== 'conflict') this.publishError(error)
+        throw error
+      })
+      .finally(() => {
+        this.drainingScene = false
+        this.disposed = true
+        this.publish('disposed', this.snapshot.errorCode, this.snapshot.errorMessage)
+        this.listeners.clear()
+      })
+    return this.disposal
   }
 
   private readonly handleConfigurationChange = (): void => {
-    if (this.disposed || this.suppressConfigurationWrites || !this.project) return
+    if (this.closing || this.disposed || this.suppressConfigurationWrites || !this.project) return
     this.configurationGeneration += 1
     this.configurationDirty = true
     this.scheduleConfigurationFlush()
   }
 
   private scheduleConfigurationFlush(): void {
-    if (this.disposed || !this.configurationDirty) return
+    if (this.closing || this.disposed || !this.configurationDirty) return
     this.clearConfigurationTimer()
     this.configurationTimer = setTimeout(() => {
       this.configurationTimer = undefined
@@ -210,8 +253,8 @@ class HomeAssistantProjectSessionImpl implements HomeAssistantProjectSession {
     this.configurationTimer = undefined
   }
 
-  private enqueueWrite(operation: () => Promise<void>): Promise<void> {
-    this.assertActive()
+  private enqueueWrite(operation: () => Promise<void>, drainingScene = false): Promise<void> {
+    if (!drainingScene) this.assertActive()
     const run = this.writeTail
       .catch(() => undefined)
       .then(async () => {
@@ -232,7 +275,9 @@ class HomeAssistantProjectSessionImpl implements HomeAssistantProjectSession {
     const configurationGeneration = this.configurationGeneration
     const includeConfiguration = this.configurationDirty
     const haConfig = includeConfiguration
-      ? parseHa3dProjectConfig(this.configuration.getSnapshot())
+      ? parseHa3dProjectConfig(
+          this.closing ? this.closingConfiguration : this.configuration.getSnapshot(),
+        )
       : undefined
 
     this.publish('saving')
@@ -260,11 +305,11 @@ class HomeAssistantProjectSessionImpl implements HomeAssistantProjectSession {
   }
 
   private assertActive(): void {
-    if (this.disposed) throw new Error('[ha3d] project session is disposed')
+    if (this.closing || this.disposed) throw new Error('[ha3d] project session is disposed')
   }
 
   private assertWritable(): void {
-    this.assertActive()
+    if (this.disposed) throw new Error('[ha3d] project session is disposed')
     if (this.snapshot.status === 'conflict') {
       throw new Error('[ha3d] project session must reload after a version conflict')
     }

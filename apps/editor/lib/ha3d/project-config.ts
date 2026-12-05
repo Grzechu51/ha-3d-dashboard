@@ -15,7 +15,12 @@ import {
   entityDomain,
   normalizeCoverMotionConfig,
   normalizeDashboardInteractionAction,
+  normalizeDoorOpenAngle,
+  normalizeSwitchChannel,
+  normalizeWindowOpenAngle,
+  normalizeWindowOpenMode,
   type SupportedHomeAssistantDomain,
+  type SwitchChannel,
 } from './entity-binding'
 
 export const HA3D_PROJECT_CONFIG_VERSION = 1 as const
@@ -41,8 +46,8 @@ let snapshot: Ha3dProjectConfig = {
   dashboardMenu: DEFAULT_HA3D_DASHBOARD_MENU,
 }
 
-function bindingKey(binding: Pick<EntityBinding, 'nodeId' | 'domain'>): string {
-  return `${binding.nodeId}\u0000${binding.domain}`
+function bindingKey(binding: Pick<EntityBinding, 'nodeId' | 'domain' | 'channel'>): string {
+  return `${binding.nodeId}\u0000${binding.channel ?? binding.domain}`
 }
 
 function coverMotionEqual(left: EntityBinding, right: EntityBinding): boolean {
@@ -61,9 +66,13 @@ function bindingsEqual(left: EntityBinding, right: EntityBinding): boolean {
     left.nodeId === right.nodeId &&
     left.entityId === right.entityId &&
     left.domain === right.domain &&
+    left.channel === right.channel &&
     left.enabled === right.enabled &&
     left.tapAction === right.tapAction &&
     left.holdAction === right.holdAction &&
+    left.windowOpenAngle === right.windowOpenAngle &&
+    left.windowOpenMode === right.windowOpenMode &&
+    left.doorOpenAngle === right.doorOpenAngle &&
     coverMotionEqual(left, right)
   )
 }
@@ -88,6 +97,7 @@ function sortBindings(bindings: readonly EntityBinding[]): EntityBinding[] {
   return [...bindings].sort(
     (left, right) =>
       left.nodeId.localeCompare(right.nodeId) ||
+      (left.channel ?? '').localeCompare(right.channel ?? '') ||
       left.domain.localeCompare(right.domain) ||
       left.entityId.localeCompare(right.entityId),
   )
@@ -192,7 +202,11 @@ function parsePersistedBinding(raw: unknown): EntityBinding {
     enabled: record.enabled as boolean | undefined,
     tapAction: normalizeDashboardInteractionAction(record.tapAction),
     holdAction: normalizeDashboardInteractionAction(record.holdAction),
+    channel: normalizeSwitchChannel(record.channel, domain),
     coverMotion: domain === 'cover' ? normalizeCoverMotionConfig(record.coverMotion) : undefined,
+    windowOpenAngle: normalizeWindowOpenAngle(record.windowOpenAngle, domain),
+    windowOpenMode: normalizeWindowOpenMode(record.windowOpenMode, domain),
+    doorOpenAngle: normalizeDoorOpenAngle(record.doorOpenAngle, domain),
   })
   if (record.domain !== undefined && record.domain !== binding.domain) {
     throw new Error('[ha3d] persisted binding domain does not match entity id')
@@ -240,10 +254,13 @@ export function upsertEntityBinding(binding: EntityBinding): void {
   publish([...snapshot.bindings.filter((candidate) => bindingKey(candidate) !== key), binding])
 }
 
-export function removeEntityBinding(nodeId: string, domain: SupportedHomeAssistantDomain): void {
-  const next = snapshot.bindings.filter(
-    (binding) => !(binding.nodeId === nodeId && binding.domain === domain),
-  )
+export function removeEntityBinding(
+  nodeId: string,
+  domain: SupportedHomeAssistantDomain,
+  channel?: SwitchChannel,
+): void {
+  const key = bindingKey({ nodeId, domain, channel })
+  const next = snapshot.bindings.filter((binding) => bindingKey(binding) !== key)
   if (next.length === snapshot.bindings.length) return
   publish(next)
 }

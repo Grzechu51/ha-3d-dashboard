@@ -21,6 +21,7 @@ import {
   Viewer,
   type ViewerImmersiveSession,
   ViewerPresentations,
+  type ViewerRenderBackend,
 } from '@pascal-app/viewer'
 import {
   memo,
@@ -66,6 +67,7 @@ import { ZoneSystem } from '../systems/zone/zone-system'
 import { BoxSelectTool } from '../tools/select/box-select-tool'
 import { ToolManager } from '../tools/tool-manager'
 import { ActionMenu } from '../ui/action-menu'
+import { AnalysisToolHint } from '../ui/action-menu/analysis-tool-hint'
 import { CommandPalette, type CommandPaletteEmptyAction } from '../ui/command-palette'
 import { EditorCommands } from '../ui/command-palette/editor-commands'
 import { FloatingLevelSelector } from '../ui/floating-level-selector'
@@ -166,6 +168,7 @@ function initializeEditorRuntime(): () => void {
   }
 }
 export interface EditorProps {
+  viewerRenderBackend?: ViewerRenderBackend
   // Layout version — 'v1' (default) or 'v2' (navbar + two-column)
   layoutVersion?: 'v1' | 'v2'
 
@@ -176,8 +179,11 @@ export interface EditorProps {
   // UI slots (v2)
   navbarSlot?: ReactNode
   sidebarTabs?: (SidebarTab & { component: React.ComponentType })[]
+  primarySidebarTabs?: readonly string[]
+  floatingSidebar?: boolean
   viewerToolbarLeft?: ReactNode
   viewerToolbarRight?: ReactNode
+  viewerBottomToolbar?: ReactNode
   /**
    * Host-owned panel docked below the v2 viewer toolbar on desktop. While present,
    * generic floating inspector/help panels are hidden so surfaces do not overlap.
@@ -238,6 +244,7 @@ export interface EditorProps {
   onSaveShortcut?: () => boolean | undefined
   onDirty?: () => void
   onSaveStatusChange?: (status: SaveStatus) => void
+  onAutoSaveFlushChange?: (flush: (() => Promise<void>) | null) => void
 
   // Version preview
   previewScene?: SceneGraph
@@ -560,7 +567,7 @@ function CameraControlHintItem({
     <div
       className={
         compact
-          ? 'flex min-w-0 flex-col items-center gap-1 px-2 text-center first:pl-0 last:pr-0'
+          ? 'flex h-10 min-w-0 flex-col items-center justify-center gap-1 px-2 text-center first:pl-0 last:pr-0'
           : 'flex min-w-0 flex-col items-center gap-1.5 px-4 text-center first:pl-0 last:pr-0'
       }
     >
@@ -644,14 +651,14 @@ function ViewerCanvasControlsHint({
           aria-label="Camera controls hint"
           className={
             embedded
-              ? 'pointer-events-auto flex items-center gap-2 px-1 py-0.5'
+              ? 'pointer-events-auto flex min-h-10 items-center gap-2 px-1'
               : 'pointer-events-auto flex items-start gap-3 rounded-2xl border border-border/35 bg-background/90 px-3.5 py-2.5 shadow-elevation-4 backdrop-blur-xl'
           }
         >
           <div
             className={
               embedded
-                ? 'flex min-w-0 flex-1 items-start divide-x divide-border/18'
+                ? 'flex min-w-0 flex-1 items-center divide-x divide-border/18'
                 : 'grid min-w-0 flex-1 items-start divide-x divide-border/18'
             }
             style={
@@ -1145,6 +1152,7 @@ const ViewerCanvas = memo(function ViewerCanvas({
   onDismissCameraControlsHint,
   disablePostFx = false,
   immersive,
+  viewerRenderBackend,
 }: {
   isVersionPreviewMode: boolean
   isLoading: boolean
@@ -1162,6 +1170,7 @@ const ViewerCanvas = memo(function ViewerCanvas({
   onDismissCameraControlsHint: () => void
   disablePostFx?: boolean
   immersive?: ViewerImmersiveSession
+  viewerRenderBackend?: ViewerRenderBackend
 }) {
   const viewMode = useEditor((s) => s.viewMode)
   const floorplanPaneRatio = useEditor((s) => s.floorplanPaneRatio)
@@ -1174,6 +1183,7 @@ const ViewerCanvas = memo(function ViewerCanvas({
   )
 
   const viewerAreaRef = useRef<HTMLDivElement>(null)
+  const [renderError, setRenderError] = useState<unknown>(null)
   // State mirror of `viewerAreaRef` so the floorplan compass portal re-renders
   // once the container exists (a plain ref mutation wouldn't trigger it).
   const [viewerAreaEl, setViewerAreaEl] = useState<HTMLDivElement | null>(null)
@@ -1214,6 +1224,8 @@ const ViewerCanvas = memo(function ViewerCanvas({
 
   const show2d = viewMode === '2d' || viewMode === 'split'
   const show3d = viewMode === '3d' || viewMode === 'split'
+
+  if (renderError) throw renderError
 
   return (
     <ErrorBoundary fallback={<EditorSceneCrashFallback />}>
@@ -1266,7 +1278,10 @@ const ViewerCanvas = memo(function ViewerCanvas({
           ) : null}
           <SelectionPersistenceManager enabled={hasLoadedInitialScene && !showLoader} />
           <Viewer
-            defaultRender={EDITOR_DEFAULT_RENDER}
+            renderBackend={viewerRenderBackend}
+            defaultRender={
+              viewerRenderBackend ? { shading: 'rendered', textures: true } : EDITOR_DEFAULT_RENDER
+            }
             disablePostFx={disablePostFx}
             hoverStyles={EDITOR_HOVER_STYLES}
             isolate={presetIsolation}
@@ -1274,6 +1289,7 @@ const ViewerCanvas = memo(function ViewerCanvas({
             // Other modes retain the viewer's configured background policy.
             transparent={presetIsolation === null ? undefined : true}
             onSceneReadyChange={onSceneReadyChange}
+            onRenderError={setRenderError}
             renderContext="editor"
             renderPaused={!show3d && !showLoader}
             sceneReadyKey={sceneReadyKey}
@@ -1362,8 +1378,11 @@ function EditorContent({
   sidebarTop,
   navbarSlot,
   sidebarTabs,
+  primarySidebarTabs,
+  floatingSidebar = false,
   viewerToolbarLeft,
   viewerToolbarRight,
+  viewerBottomToolbar,
   viewerRightDock,
   compactOverlayControls = false,
   stageOverlay,
@@ -1379,6 +1398,7 @@ function EditorContent({
   onSaveShortcut,
   onDirty,
   onSaveStatusChange,
+  onAutoSaveFlushChange,
   previewScene,
   isVersionPreviewMode = false,
   isLoading = false,
@@ -1386,6 +1406,7 @@ function EditorContent({
   onThumbnailCapture,
   disablePostFx = false,
   immersive,
+  viewerRenderBackend,
   sidebarOverlay,
   viewerBanner,
   settingsPanelProps,
@@ -1438,6 +1459,7 @@ function EditorContent({
     onSave,
     onDirty,
     onSaveStatusChange,
+    onAutoSaveFlushChange,
     isVersionPreviewMode,
   })
 
@@ -1473,7 +1495,6 @@ function EditorContent({
   const showCompactControlDock =
     layoutVersion === 'v2' &&
     compactOverlayControls &&
-    !isMobile &&
     !(isVersionPreviewMode || isCaptureMode || isStudioMode || stageOverlay)
 
   const sidebarWidth = useSidebarStore((s) => s.width)
@@ -1493,7 +1514,8 @@ function EditorContent({
   useEffect(() => {
     void useEditor.persist.rehydrate()
     void useSidebarStore.persist.rehydrate()
-  }, [])
+    if (floatingSidebar) useSidebarStore.getState().setIsCollapsed(true)
+  }, [floatingSidebar])
 
   useEffect(() => {
     useViewer.getState().setProjectId(projectId ?? null)
@@ -1658,6 +1680,7 @@ function EditorContent({
 
   const previewViewerContent = (
     <Viewer
+      renderBackend={viewerRenderBackend}
       defaultRender={EDITOR_DEFAULT_RENDER}
       disablePostFx={disablePostFx}
       hoverStyles={EDITOR_HOVER_STYLES}
@@ -1696,6 +1719,7 @@ function EditorContent({
       viewerSceneSlot={viewerSceneSlot}
       floorplanSceneSlot={floorplanSceneSlot}
       immersive={immersive}
+      viewerRenderBackend={viewerRenderBackend}
     />
   )
 
@@ -1761,6 +1785,15 @@ function EditorContent({
     const showFloatingActionMenu =
       !showCompactControlDock && !(isVersionPreviewMode || isCaptureMode || isStudioMode)
 
+    const actionControls = (
+      <>
+        <AnalysisToolHint />
+        <FloatingLevelSelector embedded />
+        <div className="mx-0.5 h-6 w-px shrink-0 self-center bg-border/70" />
+        <ActionMenu embedded />
+      </>
+    )
+
     return (
       <>
         <FloorplanModeCoordinator />
@@ -1785,17 +1818,25 @@ function EditorContent({
         ) : (
           <>
             <EditorLayoutV2
+              floatingSidebar={floatingSidebar}
               navbarSlot={navbarSlot}
               overlays={
                 <>
-                  {showCompactControlDock ? (
-                    <div className="pointer-events-auto absolute bottom-3 left-3 z-50 flex items-end gap-1 rounded-2xl border border-border bg-background/90 p-1 shadow-2xl backdrop-blur-md">
-                      <FloatingLevelSelector embedded />
-                      <div className="mx-0.5 h-7 w-px self-end bg-border/70" />
-                      <ActionMenu embedded />
+                  {showCompactControlDock && floatingSidebar ? (
+                    <div
+                      aria-label="Scene tools"
+                      className="editor-floating-actions pointer-events-auto absolute right-[19px] bottom-[19px] z-50 flex max-w-[calc(100%-38px)] items-center gap-1 rounded-[10px] border border-border bg-sidebar p-1.5 shadow-lg"
+                      role="group"
+                    >
+                      {actionControls}
+                    </div>
+                  ) : null}
+                  {showCompactControlDock && !floatingSidebar ? (
+                    <div className="pointer-events-auto absolute bottom-3 left-3 z-50 flex max-w-[calc(100%_-_1.5rem)] flex-wrap items-center gap-1 rounded-lg border border-border bg-sidebar p-1 shadow-md @max-[767px]/ha3d-editor:top-2 @max-[767px]/ha3d-editor:bottom-auto">
+                      {actionControls}
                       {isCameraControlsHintVisible && !isFirstPersonMode && !showLoader ? (
                         <>
-                          <div className="mx-0.5 h-7 w-px self-end bg-border/70" />
+                          <div className="mx-0.5 h-6 w-px shrink-0 self-center bg-border/70" />
                           <ViewerCanvasControlsHint
                             embedded
                             isPreviewMode={false}
@@ -1805,6 +1846,7 @@ function EditorContent({
                       ) : null}
                     </div>
                   ) : null}
+                  {!isCaptureMode ? viewerBottomToolbar : null}
                   {showFloatingLevelSelector ? <FloatingLevelSelector /> : null}
                   {showFloatingActionMenu ? (
                     <div className="pointer-events-auto">
@@ -1819,7 +1861,7 @@ function EditorContent({
                       />
                     </div>
                   ) : null}
-                  {!viewerRightDock && !isCaptureMode ? (
+                  {!viewerRightDock && !isCaptureMode && !floatingSidebar ? (
                     <div className="pointer-events-auto">
                       <HelperManager />
                     </div>
@@ -1836,6 +1878,7 @@ function EditorContent({
                   {projectId ? <SnapshotCaptureOverlay projectId={projectId} /> : null}
                 </>
               }
+              primarySidebarTabs={primarySidebarTabs}
               renderTabContent={renderTabContent}
               sidebarOverlay={sidebarOverlay}
               sidebarTabs={tabBarTabs}

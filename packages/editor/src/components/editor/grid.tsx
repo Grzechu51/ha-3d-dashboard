@@ -145,7 +145,7 @@ export const Grid = ({
     const boostedAlpha = alpha.mul(patchAlphaUniform).min(1)
     const finalAlpha = mix(boostedAlpha.mul(0.75), boostedAlpha, g2)
 
-    return new MeshBasicNodeMaterial({
+    const material = new MeshBasicNodeMaterial({
       transparent: true,
       colorNode: gridColor,
       opacityNode: finalAlpha,
@@ -159,6 +159,14 @@ export const Grid = ({
       // lattice must render from both faces.
       side: DoubleSide,
     })
+    material.userData.pascalGrid = {
+      cursor: cursorPositionRef.current,
+      step: cellSizeUniform,
+      radius: revealRadiusUniform,
+      cell: effectiveCellColor,
+      section: effectiveSectionColor,
+    }
+    return material
   }, [
     cellThickness,
     effectiveCellColor,

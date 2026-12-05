@@ -6,6 +6,7 @@ import {
   type HandleDescriptor,
   type HandleDragModifiers,
   nodeRegistry,
+  resolveSurfacePlacement,
   type SceneApi,
   surfaceRegionContainsFootprint,
 } from '@pascal-app/core'
@@ -68,17 +69,35 @@ export function hostedChildUpdates(
           transformPoint(frame(position, rotation), p),
         ),
       )
+      const underside = child.type === 'item' && child.asset.attachTo === 'underside'
+      const contactY = underside ? projected.max[1] : projected.min[1]
       const hit = {
         point: [
           (projected.min[0] + projected.max[0]) / 2,
-          projected.min[1],
+          contactY,
           (projected.min[2] + projected.max[2]) / 2,
         ] as const,
         normalWorldY: 1,
       }
-      const previousSurface = provider.resolveHit(host, hit, { scene: surfaceScene(before) })
-      if (!previousSurface || Math.abs(previousSurface.position[1] - projected.min[1]) > 1e-5)
-        continue
+      const childFootprint = { size: bounds.size, rotationY: rotation[1], rotation, localBounds }
+      const previousPose = underside
+        ? resolveSurfacePlacement({
+            host,
+            mounting: 'underside',
+            childKind: child.type,
+            childId: child.id,
+            childFootprint,
+            hit,
+            origin: position,
+            scene: surfaceScene(before),
+          })
+        : null
+      const previousSurface = underside
+        ? provider
+            .surfaces?.(host, { scene: surfaceScene(before) })
+            .find((surface) => surface.id === previousPose?.surfaceId)
+        : provider.resolveHit(host, hit, { scene: surfaceScene(before) })
+      if (!previousSurface || Math.abs(previousSurface.position[1] - contactY) > 1e-5) continue
       const nextSurface = nextSurfaces.find((surface) => surface.id === previousSurface.id)
       if (!nextSurface) return null
       const nextPosition: [number, number, number] = [
@@ -92,13 +111,25 @@ export function hostedChildUpdates(
         nextPosition[2] - nextSurface.position[2],
       ]
       if (
-        !surfaceRegionContainsFootprint(
-          nextSurface.region,
-          surfaceLocal,
-          bounds.size,
-          rotation,
-          localBounds,
-        )
+        underside
+          ? !resolveSurfacePlacement({
+              host: nextHost,
+              surface: nextSurface,
+              mounting: 'underside',
+              childKind: child.type,
+              childId: child.id,
+              childFootprint,
+              hit,
+              origin: nextPosition,
+              scene: surfaceScene(after),
+            })
+          : !surfaceRegionContainsFootprint(
+              nextSurface.region,
+              surfaceLocal,
+              bounds.size,
+              rotation,
+              localBounds,
+            )
       )
         return null
       if (Math.abs(nextPosition[1] - position[1]) > 1e-8)

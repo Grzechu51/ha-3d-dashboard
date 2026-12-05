@@ -3,6 +3,7 @@
 import { Icon } from '@iconify/react'
 import { type LucideIcon, Trash2 } from 'lucide-react'
 import { Fragment } from 'react'
+import { activateZoneTool } from '../../../lib/analysis-tool-activation'
 import { cn } from './../../../lib/utils'
 import useEditor from './../../../store/use-editor'
 import { ActionButton } from './action-button'
@@ -51,6 +52,7 @@ const controls: ControlConfig[] = [
 
 export function ControlModes() {
   const mode = useEditor((state) => state.mode)
+  const tool = useEditor((state) => state.tool)
   const phase = useEditor((state) => state.phase)
   const selectionTool = useEditor((state) => state.floorplanSelectionTool)
   const armToolMode = useEditor((state) => state.armToolMode)
@@ -66,7 +68,9 @@ export function ControlModes() {
     if (id === 'select') return mode === 'select' && selectionTool === 'click'
     if (id === 'box-select') return mode === 'select' && selectionTool === 'marquee'
     if (id === 'zone')
-      return mode === 'build' && phase === 'structure' && structureLayer === 'zones'
+      return (
+        mode === 'build' && tool === 'zone' && phase === 'structure' && structureLayer === 'zones'
+      )
     return mode === id
   }
 
@@ -90,9 +94,7 @@ export function ControlModes() {
       if (getIsActive('zone')) {
         armToolMode({ mode: 'select' })
       } else {
-        setPhase('structure')
-        setStructureLayer('zones')
-        armToolMode({ mode: 'build', tool: 'zone' })
+        activateZoneTool()
       }
     } else {
       armToolMode({ mode: id })
@@ -110,6 +112,7 @@ export function ControlModes() {
           <Fragment key={c.id}>
             {c.id === 'delete' ? <MeasurementControl /> : null}
             <ActionButton
+              aria-pressed={isActive}
               className={cn(
                 'group text-muted-foreground',
                 !(isImageMode || isActive) && c.color,
@@ -134,14 +137,14 @@ export function ControlModes() {
                 <img
                   alt={c.label}
                   className={cn(
-                    'h-[28px] w-[28px] object-contain transition-[opacity,filter] duration-200',
+                    'h-6 w-6 object-contain transition-[opacity,filter] duration-200',
                     isActive
                       ? 'opacity-100 grayscale-0'
                       : 'opacity-60 grayscale group-hover:opacity-100 group-hover:grayscale-0',
                   )}
-                  height={28}
+                  height={24}
                   src={c.imageSrc}
-                  width={28}
+                  width={24}
                 />
               ) : c.iconifyIcon ? (
                 <Icon color="currentColor" height={18} icon={c.iconifyIcon} width={18} />

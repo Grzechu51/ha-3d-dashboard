@@ -103,6 +103,10 @@ export type SnapshotPipeline = {
   }) => Promise<SnapshotCaptureResult>
   dispose: () => void
 }
+
+type SnapshotRenderer = {
+  createSnapshotPipeline?: (scene: Scene, camera: Camera) => SnapshotPipeline
+}
 class SnapshotScenePass extends PassNode {
   override updateBefore(frame: NodeFrame) {
     const renderer = frame.renderer!
@@ -130,6 +134,8 @@ export async function createSnapshotPipeline({
   atmosphere?: SceneAtmosphereSource | null
 }): Promise<SnapshotPipeline | null> {
   try {
+    const native = renderer as unknown as SnapshotRenderer
+    if (native.createSnapshotPipeline) return native.createSnapshotPipeline(scene, camera)
     if ((renderer as any).init) await (renderer as any).init()
 
     // Backdrop compositing for scene snapshots (studio renders, project
@@ -475,6 +481,8 @@ export async function createPlainSnapshotPipeline({
   camera: Camera
 }): Promise<SnapshotPipeline | null> {
   try {
+    const native = renderer as unknown as SnapshotRenderer
+    if (native.createSnapshotPipeline) return native.createSnapshotPipeline(scene, camera)
     if ((renderer as any).init) await (renderer as any).init()
     const { width, height } = renderer.domElement
     const renderTarget = new RenderTarget(width, height, { depthBuffer: true })

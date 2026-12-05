@@ -40,7 +40,7 @@ class HomeAssistantProjectStore:
         self._projects, ignored = ProjectCollection.from_storage(raw)
         if ignored:
             _LOGGER.warning(
-                "Ignored invalid HA 3D project storage entries: %s",
+                "Preserved unreadable HA 3D project storage entries (unsupported root blocks writes): %s",
                 ", ".join(ignored),
             )
 
@@ -52,7 +52,7 @@ class HomeAssistantProjectStore:
         """Return one full project document."""
         return self._projects.get(project_id)
 
-    async def _async_save_with_rollback(self, before: dict[str, Any]) -> None:
+    async def _async_save_with_rollback(self, before: Any) -> None:
         """Persist current state, verify it, or restore the previous RAM snapshot."""
         expected = self._projects.export()
         try:

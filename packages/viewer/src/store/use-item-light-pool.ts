@@ -12,8 +12,11 @@ import { create } from 'zustand'
 export type LightSource = {
   key: string
   nodeId: AnyNodeId
+  allocationGroup?: string
   color: string
   distance: number
+  requiresOcclusion?: boolean
+  shadowCasterLayer?: number
   getWorldPosition: (out: Vector3) => boolean
   getIntensity: () => number
   isEligible: () => boolean

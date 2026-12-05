@@ -1,5 +1,18 @@
 import type { FloorplanAffordancePoint } from '@pascal-app/core'
 
+let cachedScene: SVGGElement | null = null
+
+function findScene(root: Document | ShadowRoot): SVGGElement | null {
+  const direct = root.querySelector<SVGGElement>('g[data-floorplan-scene]')
+  if (direct) return direct
+  for (const element of root.querySelectorAll('*')) {
+    if (!element.shadowRoot) continue
+    const nested = findScene(element.shadowRoot)
+    if (nested) return nested
+  }
+  return null
+}
+
 /**
  * Convert client (screen) coordinates into floor-plan plan coordinates via
  * the mounted floor-plan scene `<g>`'s screen CTM. The scene `<g>` maps plan
@@ -8,7 +21,8 @@ import type { FloorplanAffordancePoint } from '@pascal-app/core'
  * meters node placements use. Null when no floor plan is mounted.
  */
 export function clientToPlan(clientX: number, clientY: number): FloorplanAffordancePoint | null {
-  const target = document.querySelector('g[data-floorplan-scene]') as SVGGElement | null
+  const target = cachedScene?.isConnected ? cachedScene : findScene(document)
+  cachedScene = target
   const svg = target?.ownerSVGElement
   if (!(svg && target)) return null
   const ctm = target.getScreenCTM()

@@ -27,6 +27,17 @@ type Hold = { original: number; reasons: Set<HiddenReason> }
 
 type Holder = Object3D & { [HOLD]?: Hold }
 
+/** Effective source mask when a renderer draws semantic meshes instead of GPU batches. */
+export function unbatchedSceneMask(obj: Object3D): number {
+  const hold = (obj as Holder)[HOLD]
+  if (!hold) return obj.layers.mask
+  let mask = hold.original
+  if (hold.reasons.has('isolated') || hold.reasons.has('shadow-only')) mask &= ~(1 << SCENE_LAYER)
+  if (hold.reasons.has('isolated')) mask &= ~(1 << SHADOW_ONLY_LAYER)
+  else if (hold.reasons.has('shadow-only')) mask |= 1 << SHADOW_ONLY_LAYER
+  return mask
+}
+
 /** Holds `obj` off the scene layer for `reason`. Idempotent per reason. */
 export function hideFromScene(obj: Object3D, reason: HiddenReason): void {
   const holder = obj as Holder

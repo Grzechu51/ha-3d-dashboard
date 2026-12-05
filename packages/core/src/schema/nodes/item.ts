@@ -97,7 +97,7 @@ const assetSchema = z.object({
   isDraft: z.boolean().optional(),
   src: AssetUrl,
   dimensions: z.tuple([z.number(), z.number(), z.number()]).default([1, 1, 1]), // [w, h, d]
-  attachTo: z.enum(['wall', 'wall-side', 'ceiling']).optional(),
+  attachTo: z.enum(['wall', 'wall-side', 'ceiling', 'underside']).optional(),
   // Ceiling fixtures (e.g. recessed downlights) that embed *into* the ceiling
   // rather than hang below it: the item seats flush with the ceiling plane
   // (its body rising into the void above) and the ceiling is cut out around

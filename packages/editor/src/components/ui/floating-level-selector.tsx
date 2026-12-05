@@ -33,6 +33,8 @@ import {
   Copy,
   GripVertical,
   MoreVertical,
+  Layers,
+  ChevronDown,
   Plus,
   Trash2,
   X,
@@ -158,7 +160,12 @@ function LevelRow({
   const [duplicateDialogOpen, setDuplicateDialogOpen] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const updateNode = useScene((s) => s.updateNode)
-  const { isImperial, toDisplay, displayUnit, precision: displayPrecision } = useLinearDisplay('m', 2)
+  const {
+    isImperial,
+    toDisplay,
+    displayUnit,
+    precision: displayPrecision,
+  } = useLinearDisplay('m', 2)
 
   const storeyHeight = getStoredLevelHeight(level)
   // Decimal units keep the compact readout; integer millimeters must retain trailing zeroes.
@@ -646,113 +653,140 @@ export function FloatingLevelSelector({ embedded = false }: { embedded?: boolean
   const addButtonClass =
     'absolute left-1/2 z-10 flex h-4 w-4 -translate-x-1/2 items-center justify-center rounded-full border border-border/80 bg-neutral-800 text-muted-foreground/60 shadow-md transition-colors hover:bg-neutral-700 hover:text-foreground'
 
+  const levelControls = (
+    <div
+      className={cn('pointer-events-auto z-20', embedded ? 'relative' : 'absolute top-14 left-3')}
+    >
+      <div className="relative">
+        {/* Floating + at top edge */}
+        {!draggingLevelId && (
+          <button
+            className={cn(addButtonClass, 'top-0 -translate-y-1/2')}
+            // A stable hook for host-app onboarding to point at. Static, and
+            // read only from outside: nothing here depends on it.
+            data-guide-target="level-add"
+            onClick={handleAddAbove}
+            title="Add level above"
+            type="button"
+          >
+            <Plus className="h-2.5 w-2.5" />
+          </button>
+        )}
+
+        {/* Floating + at bottom edge */}
+        {!draggingLevelId && (
+          <button
+            className={cn(addButtonClass, 'bottom-0 translate-y-1/2')}
+            onClick={handleAddBelow}
+            title="Add level below"
+            type="button"
+          >
+            <Plus className="h-2.5 w-2.5" />
+          </button>
+        )}
+
+        {/* Level list */}
+        <DndContext
+          collisionDetection={closestCenter}
+          onDragCancel={handleDragCancel}
+          onDragEnd={handleDragEnd}
+          onDragStart={handleDragStart}
+          sensors={sensors}
+        >
+          <SortableContext items={sortableLevelIds} strategy={verticalListSortingStrategy}>
+            <div
+              className={cn(
+                'flex flex-col gap-0.5 p-1',
+                !embedded &&
+                  'rounded-xl border border-border bg-background/90 shadow-2xl backdrop-blur-md',
+              )}
+            >
+              {reversedLevels.map((level, i) => {
+                const isSelected = level.id === levelId
+                const sortedIndex = levels.indexOf(level)
+                const showGapBelow = i < reversedLevels.length - 1
+
+                return (
+                  <div
+                    className="relative"
+                    // A stable hook for host-app onboarding to point at, on
+                    // the ground floor only — the one level a guide can name
+                    // without knowing the building. Static, and read only
+                    // from outside: nothing here depends on it.
+                    data-guide-target={level.level === 0 ? 'level-ground' : undefined}
+                    key={level.id}
+                  >
+                    <SortableLevelRow
+                      isSelected={isSelected}
+                      level={level}
+                      unitDotColor={
+                        focusedUnitColor && focusedUnitLevelIds.includes(level.id)
+                          ? focusedUnitColor
+                          : undefined
+                      }
+                      onDuplicate={(preset) => handleDuplicateLevel(level, preset)}
+                      onPaste={() => handlePasteToLevel(level)}
+                      onRequestDelete={() => setDeletingLevel(level)}
+                      onSelect={() => {
+                        if (!isSelected) markPerfAction('level-switch', level.id)
+                        setSelection(
+                          resolvedBuildingId
+                            ? { buildingId: resolvedBuildingId, levelId: level.id }
+                            : { levelId: level.id },
+                        )
+                      }}
+                    />
+
+                    {showGapBelow && !draggingLevelId && (
+                      <button
+                        className={cn(addButtonClass, 'bottom-0 translate-y-1/2')}
+                        onClick={() => handleInsertBetween(sortedIndex - 1)}
+                        title="Insert level here"
+                        type="button"
+                      >
+                        <Plus className="h-2.5 w-2.5" />
+                      </button>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </SortableContext>
+        </DndContext>
+      </div>
+      <UnitFocusChip />
+    </div>
+  )
+
   return (
     <>
-      <div
-        className={cn(
-          'pointer-events-auto z-20',
-          embedded ? 'relative' : 'absolute top-14 left-3',
-        )}
-      >
-        <div className="relative">
-          {/* Floating + at top edge */}
-          {!draggingLevelId && (
+      {embedded ? (
+        <Popover>
+          <PopoverTrigger asChild>
             <button
-              className={cn(addButtonClass, 'top-0 -translate-y-1/2')}
-              // A stable hook for host-app onboarding to point at. Static, and
-              // read only from outside: nothing here depends on it.
-              data-guide-target="level-add"
-              onClick={handleAddAbove}
-              title="Add level above"
+              aria-label="Level controls"
+              className="flex h-10 max-w-44 shrink-0 items-center gap-2 rounded-lg px-3 text-xs hover:bg-accent"
               type="button"
             >
-              <Plus className="h-2.5 w-2.5" />
+              <Layers className="h-4 w-4 shrink-0" />
+              <span className="truncate">
+                {getLevelDisplayName(levels.find((level) => level.id === levelId) ?? levels[0]!)}
+              </span>
+              <ChevronDown className="h-3 w-3 shrink-0" />
             </button>
-          )}
-
-          {/* Floating + at bottom edge */}
-          {!draggingLevelId && (
-            <button
-              className={cn(addButtonClass, 'bottom-0 translate-y-1/2')}
-              onClick={handleAddBelow}
-              title="Add level below"
-              type="button"
-            >
-              <Plus className="h-2.5 w-2.5" />
-            </button>
-          )}
-
-          {/* Level list */}
-          <DndContext
-            collisionDetection={closestCenter}
-            onDragCancel={handleDragCancel}
-            onDragEnd={handleDragEnd}
-            onDragStart={handleDragStart}
-            sensors={sensors}
+          </PopoverTrigger>
+          <PopoverContent
+            side="top"
+            align="start"
+            className="max-h-[70vh] w-60 overflow-y-auto p-3"
+            sideOffset={10}
           >
-            <SortableContext items={sortableLevelIds} strategy={verticalListSortingStrategy}>
-              <div
-                className={cn(
-                  'flex flex-col gap-0.5 p-1',
-                  !embedded &&
-                    'rounded-xl border border-border bg-background/90 shadow-2xl backdrop-blur-md',
-                )}
-              >
-                {reversedLevels.map((level, i) => {
-                  const isSelected = level.id === levelId
-                  const sortedIndex = levels.indexOf(level)
-                  const showGapBelow = i < reversedLevels.length - 1
-
-                  return (
-                    <div
-                      className="relative"
-                      // A stable hook for host-app onboarding to point at, on
-                      // the ground floor only — the one level a guide can name
-                      // without knowing the building. Static, and read only
-                      // from outside: nothing here depends on it.
-                      data-guide-target={level.level === 0 ? 'level-ground' : undefined}
-                      key={level.id}
-                    >
-                      <SortableLevelRow
-                        isSelected={isSelected}
-                        level={level}
-                        unitDotColor={
-                          focusedUnitColor && focusedUnitLevelIds.includes(level.id)
-                            ? focusedUnitColor
-                            : undefined
-                        }
-                        onDuplicate={(preset) => handleDuplicateLevel(level, preset)}
-                        onPaste={() => handlePasteToLevel(level)}
-                        onRequestDelete={() => setDeletingLevel(level)}
-                        onSelect={() => {
-                          if (!isSelected) markPerfAction('level-switch', level.id)
-                          setSelection(
-                            resolvedBuildingId
-                              ? { buildingId: resolvedBuildingId, levelId: level.id }
-                              : { levelId: level.id },
-                          )
-                        }}
-                      />
-
-                      {showGapBelow && !draggingLevelId && (
-                        <button
-                          className={cn(addButtonClass, 'bottom-0 translate-y-1/2')}
-                          onClick={() => handleInsertBetween(sortedIndex - 1)}
-                          title="Insert level here"
-                          type="button"
-                        >
-                          <Plus className="h-2.5 w-2.5" />
-                        </button>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
-            </SortableContext>
-          </DndContext>
-        </div>
-        <UnitFocusChip />
-      </div>
+            {levelControls}
+          </PopoverContent>
+        </Popover>
+      ) : (
+        levelControls
+      )}
 
       {/* Delete confirmation dialog */}
       <Dialog onOpenChange={(open) => !open && setDeletingLevel(null)} open={!!deletingLevel}>
@@ -761,8 +795,8 @@ export function FloatingLevelSelector({ embedded = false }: { embedded?: boolean
             <DialogTitle>Delete level</DialogTitle>
             <DialogDescription>
               Are you sure you want to delete{' '}
-              <strong>{deletingLevel ? getLevelDisplayName(deletingLevel) : ''}</strong>? All
-              walls, floors, and objects on this level will be permanently removed.
+              <strong>{deletingLevel ? getLevelDisplayName(deletingLevel) : ''}</strong>? All walls,
+              floors, and objects on this level will be permanently removed.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

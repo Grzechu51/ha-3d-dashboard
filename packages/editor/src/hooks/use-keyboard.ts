@@ -24,6 +24,7 @@ import {
   rotateGroupPatches,
 } from '../components/editor/group-transform-shared'
 import { steppedRotation } from '../components/tools/item/placement-math'
+import { activateMeasurementTool, activateZoneTool } from '../lib/analysis-tool-activation'
 import { resolveDirectManipulationNode } from '../lib/direct-manipulation'
 import { toggleDoorOpenState } from '../lib/door-interaction'
 import { guideEmitter } from '../lib/guide-events'
@@ -436,17 +437,11 @@ export const useKeyboard = ({
       } else if (e.key === 'z' && !e.metaKey && !e.ctrlKey) {
         if (isVersionPreviewMode) return
         e.preventDefault()
-        useEditor.getState().setPhase('structure')
-        useEditor.getState().setStructureLayer('zones')
-        useEditor.getState().armToolMode({ mode: 'build', tool: 'zone' })
+        activateZoneTool()
       } else if (e.key === 'm' && !e.metaKey && !e.ctrlKey) {
         if (isVersionPreviewMode) return
         e.preventDefault()
-        const editor = useEditor.getState()
-        editor.setPhase('structure')
-        editor.setStructureLayer('elements')
-        editor.setToolDefaults('measurement', { kind: editor.lastMeasurementKind })
-        editor.armToolMode({ mode: 'build', tool: 'measurement' })
+        activateMeasurementTool(useEditor.getState().lastMeasurementKind)
       }
       if (e.key === 'v' && !e.metaKey && !e.ctrlKey) {
         e.preventDefault()

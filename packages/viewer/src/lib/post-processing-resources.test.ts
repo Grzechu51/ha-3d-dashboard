@@ -3,6 +3,7 @@ import { Layers, Mesh, PerspectiveCamera, Scene } from 'three'
 import { NodeFrame, PassNode, RenderPipeline } from 'three/webgpu'
 import { LayerPassIndex, LayerPassNode } from './layer-pass'
 import { OVERLAY_LAYER, ZONE_LAYER } from './layers'
+import { mergedOutline } from './merged-outline-node'
 import { PostProcessingResources } from './post-processing-resources'
 
 function fixture() {
@@ -38,6 +39,8 @@ test('runtime disposal releases targets, observers and retained roots; later tea
   const pipelineDispose = mock(pipeline.dispose.bind(pipeline))
   pipeline.dispose = pipelineDispose
   const outlineDispose = mock(() => {})
+  const effectDispose = mock(() => {})
+  f.resources.effects.push({ dispose: effectDispose })
   f.resources.outline = { dispose: outlineDispose }
   const frame = new NodeFrame()
   f.main.updateBefore = () => undefined
@@ -76,6 +79,8 @@ test('runtime disposal releases targets, observers and retained roots; later tea
   for (const dispose of f.targetDisposals) expect(dispose).toHaveBeenCalledTimes(1)
   expect(pipelineDispose).toHaveBeenCalledTimes(1)
   expect(outlineDispose).toHaveBeenCalledTimes(1)
+  expect(effectDispose).toHaveBeenCalledTimes(1)
+  expect(f.resources.effects).toEqual([])
 })
 
 test('construction failure can dispose partial resources before a pipeline exists', () => {
@@ -87,6 +92,25 @@ test('construction failure can dispose partial resources before a pipeline exist
   const roots: Mesh[] = []
   f.scene.add(new Mesh())
   expect(f.index.prepare(OVERLAY_LAYER, roots).drawable).toBe(false)
+})
+
+test('pipeline rebuild releases outline references without clearing host selection or hover', () => {
+  const selected = [new Mesh()]
+  const hovered = [new Mesh()]
+  for (let i = 0; i < 8; i++) {
+    const resources = new PostProcessingResources()
+    const outline = mergedOutline(new Scene(), new PerspectiveCamera(), {
+      primaryObjects: selected,
+      secondaryObjects: hovered,
+    })
+    const unusedTextureDispose = mock(() => {})
+    ;(outline as any)._groupA.composite.texture.addEventListener('dispose', unusedTextureDispose)
+    resources.outline = outline
+    resources.dispose()
+    expect(selected).toHaveLength(1)
+    expect(hovered).toHaveLength(1)
+    expect(unusedTextureDispose).toHaveBeenCalledTimes(1)
+  }
 })
 
 test('teardown permits a fresh index on the same scene without old cleanup affecting it', () => {

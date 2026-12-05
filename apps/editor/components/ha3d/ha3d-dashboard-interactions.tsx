@@ -6,16 +6,8 @@ import { useViewer } from '@pascal-app/viewer'
 import { Html } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import {
-  EdgesGeometry,
-  Group,
-  LineBasicMaterial,
-  LineSegments,
-  Matrix4,
-  type Mesh,
-  type Object3D,
-  Vector3,
-} from 'three'
+import type { Group } from 'three'
+import { resolveHomeAssistantCoverServiceCall } from '../../lib/ha3d/cover-state'
 import {
   getHa3dDashboardAppearanceServerSnapshot,
   getHa3dDashboardAppearanceSnapshot,
@@ -23,9 +15,12 @@ import {
 } from '../../lib/ha3d/dashboard-appearance'
 import {
   type EntityBinding,
+  homeAssistantPowerToggleService,
+  isPowerToggleDomain,
   resolveDashboardInteractionAction,
 } from '../../lib/ha3d/entity-binding'
 import { entityFriendlyName, formatHomeAssistantEntityValue } from '../../lib/ha3d/entity-display'
+
 import {
   getHa3dProjectConfigSnapshot,
   subscribeHa3dProjectConfig,
@@ -35,24 +30,19 @@ import {
   subscribeHomeAssistantRuntime,
 } from '../../lib/ha3d/runtime'
 
+import { Ha3dSilhouetteHighlights } from './ha3d-silhouette-highlights'
+
 const HOLD_THRESHOLD_MS = 520
 const CLICK_SUPPRESS_MS = 450
 const MAX_GESTURE_MOVE_PX = 8
 
 export const HA3D_INTERACTIVE_HOVER_STYLES = {
   default: {
-    visibleColor: 0x22_d3ee,
-    hiddenColor: 0x38_bdf8,
+    visibleColor: 0xff_b000,
+    hiddenColor: 0xff_b000,
     strength: 5.5,
     pulse: true,
   },
-}
-
-function sceneObjectsForNodeIds(nodeIds: readonly string[]) {
-  return nodeIds.flatMap((nodeId) => {
-    const object = sceneRegistry.nodes.get(nodeId)
-    return object ? [object] : []
-  })
 }
 
 function bindingsForNode(nodeId: string) {
@@ -78,14 +68,12 @@ async function toggleBinding(binding: EntityBinding): Promise<boolean> {
   const entity = adapter.getEntity(binding.entityId)
   if (!entity) return false
 
-  if (
-    binding.domain === 'light' ||
-    binding.domain === 'switch' ||
-    binding.domain === 'input_boolean'
-  ) {
+  if (isPowerToggleDomain(binding.domain)) {
+    const service = homeAssistantPowerToggleService(entity.state)
+    if (!service) return false
     await adapter.callService({
       domain: binding.domain,
-      service: entity.state === 'on' ? 'turn_off' : 'turn_on',
+      service,
       target: { entityId: binding.entityId },
     })
     return true
@@ -93,146 +81,16 @@ async function toggleBinding(binding: EntityBinding): Promise<boolean> {
 
   if (binding.domain === 'cover') {
     const shouldOpen = entity.state === 'closed' || entity.state === 'closing'
-    await adapter.callService({
-      domain: 'cover',
-      service: shouldOpen ? 'open_cover' : 'close_cover',
-      target: { entityId: binding.entityId },
-    })
+    const call = resolveHomeAssistantCoverServiceCall(
+      entity,
+      shouldOpen ? 'open_cover' : 'close_cover',
+    )
+    if (!call) return false
+    await adapter.callService(call)
     return true
   }
 
   return false
-}
-
-type HighlightContourEntry = Readonly<{
-  source: Mesh
-  outline: LineSegments
-  edgeGeometry: EdgesGeometry
-  inflation: Matrix4
-}>
-
-const HIGHLIGHT_INFLATION = 1.008
-const HIGHLIGHT_EDGE_THRESHOLD_DEGREES = 24
-
-function isWorldVisible(object: Object3D): boolean {
-  let current: Object3D | null = object
-  while (current) {
-    if (!current.visible) return false
-    current = current.parent
-  }
-  return true
-}
-
-function contourInflation(mesh: Mesh): Matrix4 {
-  mesh.geometry.computeBoundingBox()
-  const center = mesh.geometry.boundingBox?.getCenter(new Vector3()) ?? new Vector3()
-  return new Matrix4()
-    .makeTranslation(center.x, center.y, center.z)
-    .multiply(
-      new Matrix4().makeScale(HIGHLIGHT_INFLATION, HIGHLIGHT_INFLATION, HIGHLIGHT_INFLATION),
-    )
-    .multiply(new Matrix4().makeTranslation(-center.x, -center.y, -center.z))
-}
-
-function InteractiveEntityHighlight({ nodeId, selected }: { nodeId: string; selected: boolean }) {
-  const geometryRevision = useViewer((state) => state.geometryRevision)
-  const group = useMemo(() => {
-    const next = new Group()
-    next.name = `ha3d-highlight:${nodeId}`
-    next.renderOrder = 10_000
-    next.layers.set(EDITOR_LAYER)
-    return next
-  }, [nodeId])
-  const material = useMemo(
-    () =>
-      new LineBasicMaterial({
-        color: selected ? 0xff_ff_ff : 0x22_d3ee,
-        transparent: true,
-        opacity: 0.92,
-        depthTest: true,
-        depthWrite: false,
-        toneMapped: false,
-      }),
-    [selected],
-  )
-  const entriesRef = useRef<HighlightContourEntry[]>([])
-  const builtRootRef = useRef<Object3D | null>(null)
-  const builtRevisionRef = useRef(-1)
-
-  const clearContours = useCallback(() => {
-    for (const entry of entriesRef.current) {
-      group.remove(entry.outline)
-      entry.edgeGeometry.dispose()
-    }
-    entriesRef.current = []
-    builtRootRef.current = null
-  }, [group])
-
-  const rebuildContours = useCallback(
-    (root: Object3D) => {
-      clearContours()
-      root.updateWorldMatrix(true, true)
-
-      const entries: HighlightContourEntry[] = []
-      root.traverse((child) => {
-        const source = child as Mesh
-        if (!(source.isMesh && source.geometry?.getAttribute('position'))) return
-
-        const inflation = contourInflation(source)
-        const edgeGeometry = new EdgesGeometry(source.geometry, HIGHLIGHT_EDGE_THRESHOLD_DEGREES)
-        const outline = new LineSegments(edgeGeometry, material)
-        outline.name = `ha3d-highlight-contour:${nodeId}`
-        outline.matrixAutoUpdate = false
-        outline.matrix.copy(source.matrixWorld).multiply(inflation)
-        outline.matrixWorldNeedsUpdate = true
-        outline.renderOrder = 10_000
-        outline.frustumCulled = false
-        outline.layers.set(EDITOR_LAYER)
-        outline.raycast = () => {}
-        group.add(outline)
-        entries.push({ source, outline, edgeGeometry, inflation })
-      })
-
-      entriesRef.current = entries
-      builtRootRef.current = root
-      builtRevisionRef.current = geometryRevision
-    },
-    [clearContours, geometryRevision, group, material, nodeId],
-  )
-
-  useEffect(
-    () => () => {
-      clearContours()
-      material.dispose()
-    },
-    [clearContours, material],
-  )
-
-  useFrame(({ clock }) => {
-    const root = sceneRegistry.nodes.get(nodeId)
-    if (!root) {
-      group.visible = false
-      builtRootRef.current = null
-      return
-    }
-
-    if (builtRootRef.current !== root || builtRevisionRef.current !== geometryRevision) {
-      rebuildContours(root)
-    }
-
-    root.updateWorldMatrix(true, true)
-    for (const entry of entriesRef.current) {
-      entry.outline.visible = isWorldVisible(entry.source)
-      entry.outline.matrix.copy(entry.source.matrixWorld).multiply(entry.inflation)
-      entry.outline.matrixWorldNeedsUpdate = true
-    }
-
-    group.visible = isWorldVisible(root) && entriesRef.current.length > 0
-    material.color.setHex(selected ? 0xff_ff_ff : 0x22_d3ee)
-    material.opacity = selected ? 1 : 0.72 + ((Math.sin(clock.elapsedTime * 3.2) + 1) / 2) * 0.2
-  })
-
-  return <primitive object={group} />
 }
 
 function InteractiveEntityMarker({
@@ -383,43 +241,16 @@ export function Ha3dDashboardInteractions({
   } | null>(null)
   const recentPointerActionRef = useRef<{ nodeId: string; at: number } | null>(null)
 
-  const syncOutliner = useCallback(() => {
+  const clearOutliner = useCallback(() => {
     const outliner = useViewer.getState().outliner
-    const selectedObjects =
-      selectedNodeId && interactiveNodeIds.includes(selectedNodeId)
-        ? sceneObjectsForNodeIds([selectedNodeId])
-        : []
-    const highlightedObjects = highlightsEnabled
-      ? sceneObjectsForNodeIds(interactiveNodeIds.filter((nodeId) => nodeId !== selectedNodeId))
-      : []
-
-    const selectedChanged =
-      outliner.selectedObjects.length !== selectedObjects.length ||
-      outliner.selectedObjects.some((object, index) => object !== selectedObjects[index])
-    if (selectedChanged) {
-      outliner.selectedObjects.length = 0
-      outliner.selectedObjects.push(...selectedObjects)
-    }
-
-    const highlightedChanged =
-      outliner.hoveredObjects.length !== highlightedObjects.length ||
-      outliner.hoveredObjects.some((object, index) => object !== highlightedObjects[index])
-    if (highlightedChanged) {
-      outliner.hoveredObjects.length = 0
-      outliner.hoveredObjects.push(...highlightedObjects)
-    }
-  }, [highlightsEnabled, interactiveNodeIds, selectedNodeId])
-
-  useFrame(syncOutliner)
-
+    outliner.selectedObjects.length = 0
+    outliner.hoveredObjects.length = 0
+  }, [])
+  useFrame(clearOutliner)
   useEffect(() => {
-    syncOutliner()
-    return () => {
-      const outliner = useViewer.getState().outliner
-      outliner.selectedObjects.length = 0
-      outliner.hoveredObjects.length = 0
-    }
-  }, [syncOutliner])
+    clearOutliner()
+    return clearOutliner
+  }, [clearOutliner])
 
   const executeGesture = useCallback(
     (nodeId: string, gesture: 'tap' | 'hold') => {
@@ -518,15 +349,9 @@ export function Ha3dDashboardInteractions({
 
   return (
     <>
-      {highlightsEnabled
-        ? interactiveNodeIds.map((nodeId) => (
-            <InteractiveEntityHighlight
-              key={`${nodeId}:dashboard-highlight`}
-              nodeId={nodeId}
-              selected={nodeId === selectedNodeId}
-            />
-          ))
-        : null}
+      {highlightsEnabled ? (
+        <Ha3dSilhouetteHighlights nodeIds={interactiveNodeIds} selectedNodeId={selectedNodeId} />
+      ) : null}
       {markersEnabled
         ? markerBindings.map((binding) => (
             <InteractiveEntityMarker

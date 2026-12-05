@@ -23,6 +23,7 @@ from .const import (
     VERSION,
 )
 from .storage import HomeAssistantProjectStore
+from .v2_preview import V2PreviewView
 from .websocket import async_register_project_websocket_api
 
 _FRONTEND_DIR = Path(__file__).parent / "frontend"
@@ -40,6 +41,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     if not domain_data.get(DATA_WEBSOCKET_REGISTERED):
         async_register_project_websocket_api(hass)
+        hass.http.register_view(V2PreviewView(hass))
         domain_data[DATA_WEBSOCKET_REGISTERED] = True
 
     if not domain_data.get(_DATA_STATIC_REGISTERED):

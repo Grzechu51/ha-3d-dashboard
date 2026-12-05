@@ -1,0 +1,88 @@
+# Deliberate command/status loopback stays inside HA3D test topics; no device topics are used.
+mqtt:
+  - cover:
+      name: HA3D TEST - Oslona bez pozycji
+      unique_id: ha3d_test_cover_state_only
+      default_entity_id: cover.ha3d_test_cover_state_only
+      device_class: shade
+      command_topic: ha3d/test/capabilities/binary/state
+      state_topic: ha3d/test/capabilities/binary/state
+      payload_open: open
+      payload_close: closed
+      payload_stop: stopped
+      availability_topic: ha3d/test/capabilities/available
+      optimistic: false
+  - cover:
+      name: HA3D TEST - Zaluzja tylko tilt
+      unique_id: ha3d_test_cover_tilt_only
+      default_entity_id: cover.ha3d_test_cover_tilt_only
+      device_class: blind
+      state_topic: ha3d/test/capabilities/tilt/state
+      tilt_command_topic: ha3d/test/capabilities/tilt/angle
+      tilt_status_topic: ha3d/test/capabilities/tilt/angle
+      tilt_status_template: "{{ value if is_number(value) else '' }}"
+      availability_topic: ha3d/test/capabilities/available
+      optimistic: false
+      tilt_optimistic: false
+
+script:
+  ha3d_test_cover_capabilities_init:
+    alias: HA3D TEST - Inicjalizacja oslon bez pozycji
+    sequence:
+      - action: mqtt.publish
+        data:
+          topic: ha3d/test/capabilities/binary/state
+          payload: closed
+          retain: true
+      - action: mqtt.publish
+        data:
+          topic: ha3d/test/capabilities/tilt/state
+          payload: open
+          retain: true
+      - action: mqtt.publish
+        data:
+          topic: ha3d/test/capabilities/tilt/angle
+          payload: '100'
+          retain: true
+      - action: mqtt.publish
+        data:
+          topic: ha3d/test/capabilities/available
+          payload: online
+          retain: true
+  ha3d_test_cover_capabilities_state:
+    alias: HA3D TEST - Raport stanu oslony bez pozycji
+    fields:
+      cover:
+        name: Encja testowa
+        required: true
+        default: binary
+        selector:
+          select:
+            options: [binary, tilt]
+      state:
+        name: Raportowany stan
+        required: true
+        default: closed
+        selector:
+          select:
+            options: [open, closed, opening, closing]
+    sequence:
+      - action: mqtt.publish
+        data:
+          topic: 'ha3d/test/capabilities/{{ cover }}/state'
+          payload: '{{ state }}'
+  ha3d_test_cover_capabilities_availability:
+    alias: HA3D TEST - Dostepnosc oslon bez pozycji
+    fields:
+      available:
+        name: Dostepne
+        required: true
+        default: true
+        selector:
+          boolean:
+    sequence:
+      - action: mqtt.publish
+        data:
+          topic: ha3d/test/capabilities/available
+          payload: "{{ 'online' if available else 'offline' }}"
+          retain: true

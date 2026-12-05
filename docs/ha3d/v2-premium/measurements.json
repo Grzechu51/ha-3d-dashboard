@@ -1,0 +1,808 @@
+{
+  "date": "2026-10-16",
+  "baseline": "b4d05072 / local.18",
+  "version": "0.3.0-beta.28-local.19",
+  "status": "AWAITING REAL HA TEST",
+  "recommendedStyle": "Soft Premium (B)",
+  "conditions": {
+    "scope": "Unchanged private POC GLB, exact local.19 ZIP, HA transport fixture; no live HA or physical mobile device",
+    "browser": "Chrome headless; background throttling disabled",
+    "viewport": [
+      1280,
+      720
+    ],
+    "canvas": [
+      1280,
+      445
+    ],
+    "camera": "top orthographic",
+    "quality": "Medium",
+    "mood": "Night",
+    "lights": "ON",
+    "labels": false,
+    "deviceDpr": 1,
+    "measureMs": 5000,
+    "warmUpdateCount": 20,
+    "warmUpdateIntervalMs": 80,
+    "gpuTime": null,
+    "thermalSoak": false
+  },
+  "hardware": {
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "maxTextureSize": 16384,
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/155.0.0.0 Safari/537.36"
+  },
+  "performance": {
+    "baseline": [
+      {
+        "mode": "REAL",
+        "fps": 164.9954056969358,
+        "meanFrameMs": 6.060774818401938,
+        "p95FrameMs": 6.199999999999818,
+        "cpuSubmitMs": 1.288861985469449,
+        "drawCalls": 326,
+        "resolution": [
+          1280,
+          445
+        ],
+        "meanUpdateMs": 1.2000000001862645,
+        "p95UpdateMs": 1.6000000014901161,
+        "maxUpdateMs": 1.699999999254942,
+        "generationPreserved": true
+      },
+      {
+        "mode": "STRESS",
+        "fps": 164.99540569693582,
+        "meanFrameMs": 6.060774818401936,
+        "p95FrameMs": 6.199999999998909,
+        "cpuSubmitMs": 1.3131961258980682,
+        "drawCalls": 326,
+        "resolution": [
+          1280,
+          445
+        ],
+        "meanUpdateMs": 1.3000000004656613,
+        "p95UpdateMs": 1.6000000014901161,
+        "maxUpdateMs": 2,
+        "generationPreserved": true
+      },
+      {
+        "mode": "STRESS50",
+        "fps": 164.9954056969359,
+        "meanFrameMs": 6.060774818401933,
+        "p95FrameMs": 6.100000000002183,
+        "cpuSubmitMs": 0.960048426145611,
+        "drawCalls": 326,
+        "resolution": [
+          1280,
+          445
+        ],
+        "meanUpdateMs": 1.5000000000931322,
+        "p95UpdateMs": 2.199999999254942,
+        "maxUpdateMs": 2.5,
+        "generationPreserved": true
+      },
+      {
+        "mode": "STRESS100",
+        "fps": 164.9954056969359,
+        "meanFrameMs": 6.060774818401933,
+        "p95FrameMs": 6.100000000002183,
+        "cpuSubmitMs": 0.9048426150057924,
+        "drawCalls": 326,
+        "resolution": [
+          1280,
+          445
+        ],
+        "meanUpdateMs": 1.715000000037253,
+        "p95UpdateMs": 2.699999999254942,
+        "maxUpdateMs": 3,
+        "generationPreserved": true
+      }
+    ],
+    "A": [
+      {
+        "mode": "REAL",
+        "fps": 164.99540569693582,
+        "meanFrameMs": 6.060774818401937,
+        "p95FrameMs": 6.100000000000364,
+        "cpuSubmitMs": 1.0937046004779474,
+        "drawCalls": 327,
+        "resolution": [
+          1280,
+          445
+        ],
+        "meanUpdateMs": 1.180000000074506,
+        "p95UpdateMs": 1.5,
+        "maxUpdateMs": 1.799999998882413,
+        "generationPreserved": true
+      },
+      {
+        "mode": "STRESS",
+        "fps": 164.9954056969358,
+        "meanFrameMs": 6.060774818401938,
+        "p95FrameMs": 6.100000000000364,
+        "cpuSubmitMs": 1.1047215496119986,
+        "drawCalls": 327,
+        "resolution": [
+          1280,
+          445
+        ],
+        "meanUpdateMs": 1.3599999997764827,
+        "p95UpdateMs": 1.800000000745058,
+        "maxUpdateMs": 2.099999999627471,
+        "generationPreserved": true
+      },
+      {
+        "mode": "STRESS50",
+        "fps": 164.99210994147379,
+        "meanFrameMs": 6.060895883777238,
+        "p95FrameMs": 6.100000000002183,
+        "cpuSubmitMs": 1.044188861960667,
+        "drawCalls": 327,
+        "resolution": [
+          1280,
+          445
+        ],
+        "meanUpdateMs": 1.5600000000558794,
+        "p95UpdateMs": 2.200000001117587,
+        "maxUpdateMs": 2.699999999254942,
+        "generationPreserved": true
+      },
+      {
+        "mode": "STRESS100",
+        "fps": 164.9954056969358,
+        "meanFrameMs": 6.060774818401938,
+        "p95FrameMs": 6.19999999999709,
+        "cpuSubmitMs": 1.1382566586015046,
+        "drawCalls": 327,
+        "resolution": [
+          1280,
+          445
+        ],
+        "meanUpdateMs": 1.8849999997764826,
+        "p95UpdateMs": 2.900000000372529,
+        "maxUpdateMs": 3.299999998882413,
+        "generationPreserved": true
+      }
+    ],
+    "B": [
+      {
+        "mode": "REAL",
+        "fps": 164.9954056969358,
+        "meanFrameMs": 6.060774818401938,
+        "p95FrameMs": 6.199999999998909,
+        "cpuSubmitMs": 1.0705811137798047,
+        "drawCalls": 327,
+        "resolution": [
+          1280,
+          445
+        ],
+        "meanUpdateMs": 1.2649999998509884,
+        "p95UpdateMs": 1.5,
+        "maxUpdateMs": 1.5,
+        "generationPreserved": true
+      },
+      {
+        "mode": "STRESS",
+        "fps": 164.99540569693582,
+        "meanFrameMs": 6.060774818401936,
+        "p95FrameMs": 6.199999999998909,
+        "cpuSubmitMs": 1.1001210653495954,
+        "drawCalls": 327,
+        "resolution": [
+          1280,
+          445
+        ],
+        "meanUpdateMs": 1.2400000001303852,
+        "p95UpdateMs": 1.699999999254942,
+        "maxUpdateMs": 1.8999999985098839,
+        "generationPreserved": true
+      },
+      {
+        "mode": "STRESS50",
+        "fps": 164.99210994147379,
+        "meanFrameMs": 6.060895883777238,
+        "p95FrameMs": 6.200000000000728,
+        "cpuSubmitMs": 1.0290556900703842,
+        "drawCalls": 327,
+        "resolution": [
+          1280,
+          445
+        ],
+        "meanUpdateMs": 1.6999999998137354,
+        "p95UpdateMs": 2.800000000745058,
+        "maxUpdateMs": 3,
+        "generationPreserved": true
+      },
+      {
+        "mode": "STRESS100",
+        "fps": 164.99210994147379,
+        "meanFrameMs": 6.060895883777238,
+        "p95FrameMs": 6.100000000002183,
+        "cpuSubmitMs": 0.9395883777505801,
+        "drawCalls": 327,
+        "resolution": [
+          1280,
+          445
+        ],
+        "meanUpdateMs": 1.7399999998509883,
+        "p95UpdateMs": 2.5,
+        "maxUpdateMs": 2.5,
+        "generationPreserved": true
+      }
+    ],
+    "memoryEngineMiB": {
+      "baseline": 10.673181533813477,
+      "B": 15.018884658813477
+    },
+    "memoryLimit": "Does not include all renderbuffers, peak RAM, browser memory or total VRAM"
+  },
+  "functional": {
+    "A": {
+      "sources": 100,
+      "minimumChangedPixels": 692,
+      "outsideRoomPixels": 0,
+      "boundaryPixels": 0
+    },
+    "B": {
+      "sources": 100,
+      "minimumChangedPixels": 711,
+      "outsideRoomPixels": 0,
+      "boundaryPixels": 0
+    },
+    "cameraReturnChangedPixels": 0,
+    "reverseActivationChangedPixels": 0,
+    "contextRecoveryChangedPixels": 0,
+    "contextRestores": 1,
+    "sourceMoves": 0,
+    "layoutMoves": 0,
+    "singleClamp": {
+      "index": 5,
+      "active": 1
+    },
+    "unrelatedStateApplications": 0,
+    "cacheChecks": [
+      {
+        "test": "ON",
+        "generation": 7,
+        "lastDrawCalls": 326
+      },
+      {
+        "test": "OFF",
+        "generation": 7,
+        "lastDrawCalls": 326
+      },
+      {
+        "test": "RGB",
+        "generation": 7,
+        "lastDrawCalls": 326
+      },
+      {
+        "test": "RGBW",
+        "generation": 7,
+        "lastDrawCalls": 326
+      },
+      {
+        "test": "warm",
+        "generation": 7,
+        "lastDrawCalls": 326
+      },
+      {
+        "test": "cool",
+        "generation": 7,
+        "lastDrawCalls": 326
+      },
+      {
+        "test": "dim",
+        "generation": 7,
+        "lastDrawCalls": 326
+      }
+    ],
+    "colors": [
+      {
+        "test": "ON",
+        "red": 27236644,
+        "green": 33509027,
+        "blue": 31955652
+      },
+      {
+        "test": "OFF",
+        "red": 26663629,
+        "green": 32934906,
+        "blue": 31350423
+      },
+      {
+        "test": "RGB",
+        "red": 26944013,
+        "green": 33380737,
+        "blue": 31955662
+      },
+      {
+        "test": "RGBW",
+        "red": 27128362,
+        "green": 33440937,
+        "blue": 31983157
+      },
+      {
+        "test": "warm",
+        "red": 27236652,
+        "green": 33470608,
+        "blue": 31838245
+      },
+      {
+        "test": "cool",
+        "red": 27236653,
+        "green": 33509023,
+        "blue": 31955539
+      },
+      {
+        "test": "dim",
+        "red": 26867492,
+        "green": 33138740,
+        "blue": 31564966
+      }
+    ],
+    "errors": []
+  },
+  "qualityChecks": [
+    {
+      "quality": "Low",
+      "mode": "REAL",
+      "fps": 164.9987015840675,
+      "drawCalls": 327,
+      "vertices": 6435,
+      "unsupportedSources": 0
+    },
+    {
+      "quality": "Low",
+      "mode": "STRESS",
+      "fps": 164.9921099414739,
+      "drawCalls": 327,
+      "vertices": 6435,
+      "unsupportedSources": 0
+    },
+    {
+      "quality": "Low",
+      "mode": "STRESS50",
+      "fps": 164.9921099414739,
+      "drawCalls": 327,
+      "vertices": 6435,
+      "unsupportedSources": 0
+    },
+    {
+      "quality": "Low",
+      "mode": "STRESS100",
+      "fps": 164.9954056969359,
+      "drawCalls": 327,
+      "vertices": 6435,
+      "unsupportedSources": 0
+    },
+    {
+      "quality": "Medium",
+      "mode": "REAL",
+      "fps": 164.99210994147364,
+      "drawCalls": 327,
+      "vertices": 17115,
+      "unsupportedSources": 0
+    },
+    {
+      "quality": "Medium",
+      "mode": "STRESS",
+      "fps": 164.9921099414739,
+      "drawCalls": 327,
+      "vertices": 17115,
+      "unsupportedSources": 0
+    },
+    {
+      "quality": "Medium",
+      "mode": "STRESS50",
+      "fps": 164.99210994147364,
+      "drawCalls": 327,
+      "vertices": 17115,
+      "unsupportedSources": 0
+    },
+    {
+      "quality": "Medium",
+      "mode": "STRESS100",
+      "fps": 164.9954056969359,
+      "drawCalls": 327,
+      "vertices": 17115,
+      "unsupportedSources": 0
+    },
+    {
+      "quality": "High",
+      "mode": "REAL",
+      "fps": 164.99540569693542,
+      "drawCalls": 327,
+      "vertices": 40851,
+      "unsupportedSources": 0
+    },
+    {
+      "quality": "High",
+      "mode": "STRESS",
+      "fps": 164.99540569693542,
+      "drawCalls": 327,
+      "vertices": 40851,
+      "unsupportedSources": 0
+    },
+    {
+      "quality": "High",
+      "mode": "STRESS50",
+      "fps": 164.9954056969359,
+      "drawCalls": 327,
+      "vertices": 40851,
+      "unsupportedSources": 0
+    },
+    {
+      "quality": "High",
+      "mode": "STRESS100",
+      "fps": 164.99210994147364,
+      "drawCalls": 327,
+      "vertices": 40851,
+      "unsupportedSources": 0
+    },
+    {
+      "quality": "Ultra",
+      "mode": "REAL",
+      "fps": 164.99210994147364,
+      "drawCalls": 327,
+      "vertices": 66195,
+      "unsupportedSources": 0
+    },
+    {
+      "quality": "Ultra",
+      "mode": "STRESS",
+      "fps": 164.99540569693542,
+      "drawCalls": 327,
+      "vertices": 66195,
+      "unsupportedSources": 0
+    },
+    {
+      "quality": "Ultra",
+      "mode": "STRESS50",
+      "fps": 164.99540569693542,
+      "drawCalls": 327,
+      "vertices": 66195,
+      "unsupportedSources": 0
+    },
+    {
+      "quality": "Ultra",
+      "mode": "STRESS100",
+      "fps": 164.9954056969359,
+      "drawCalls": 327,
+      "vertices": 66195,
+      "unsupportedSources": 0
+    }
+  ],
+  "preparations": [
+    {
+      "quality": "Low",
+      "mode": "REAL",
+      "qualityPrepareMs": 101.09999999962747,
+      "modePrepareMs": 0.599999999627471,
+      "cumulativePrepareMs": 101.69999999925494
+    },
+    {
+      "quality": "Low",
+      "mode": "STRESS",
+      "qualityPrepareMs": 101.09999999962747,
+      "modePrepareMs": 36,
+      "cumulativePrepareMs": 137.69999999925494
+    },
+    {
+      "quality": "Low",
+      "mode": "STRESS50",
+      "qualityPrepareMs": 101.09999999962747,
+      "modePrepareMs": 98.79999999888241,
+      "cumulativePrepareMs": 236.49999999813735
+    },
+    {
+      "quality": "Low",
+      "mode": "STRESS100",
+      "qualityPrepareMs": 101.09999999962747,
+      "modePrepareMs": 154,
+      "cumulativePrepareMs": 390.49999999813735
+    },
+    {
+      "quality": "Medium",
+      "mode": "REAL",
+      "qualityPrepareMs": 234.30000000074506,
+      "modePrepareMs": 1,
+      "cumulativePrepareMs": 235.30000000074506
+    },
+    {
+      "quality": "Medium",
+      "mode": "STRESS",
+      "qualityPrepareMs": 234.30000000074506,
+      "modePrepareMs": 92.89999999850988,
+      "cumulativePrepareMs": 328.19999999925494
+    },
+    {
+      "quality": "Medium",
+      "mode": "STRESS50",
+      "qualityPrepareMs": 234.30000000074506,
+      "modePrepareMs": 255.2999999988824,
+      "cumulativePrepareMs": 583.4999999981374
+    },
+    {
+      "quality": "Medium",
+      "mode": "STRESS100",
+      "qualityPrepareMs": 234.30000000074506,
+      "modePrepareMs": 370.69999999925494,
+      "cumulativePrepareMs": 954.1999999973923
+    },
+    {
+      "quality": "High",
+      "mode": "REAL",
+      "qualityPrepareMs": 453.59999999962747,
+      "modePrepareMs": 2.200000001117587,
+      "cumulativePrepareMs": 455.80000000074506
+    },
+    {
+      "quality": "High",
+      "mode": "STRESS",
+      "qualityPrepareMs": 453.59999999962747,
+      "modePrepareMs": 231.40000000037253,
+      "cumulativePrepareMs": 687.2000000011176
+    },
+    {
+      "quality": "High",
+      "mode": "STRESS50",
+      "qualityPrepareMs": 453.59999999962747,
+      "modePrepareMs": 628.7999999988824,
+      "cumulativePrepareMs": 1316
+    },
+    {
+      "quality": "High",
+      "mode": "STRESS100",
+      "qualityPrepareMs": 453.59999999962747,
+      "modePrepareMs": 919.1999999992549,
+      "cumulativePrepareMs": 2235.199999999255
+    },
+    {
+      "quality": "Ultra",
+      "mode": "REAL",
+      "qualityPrepareMs": 805.2999999988824,
+      "modePrepareMs": 4,
+      "cumulativePrepareMs": 809.2999999988824
+    },
+    {
+      "quality": "Ultra",
+      "mode": "STRESS",
+      "qualityPrepareMs": 805.2999999988824,
+      "modePrepareMs": 398.2000000011176,
+      "cumulativePrepareMs": 1207.5
+    },
+    {
+      "quality": "Ultra",
+      "mode": "STRESS50",
+      "qualityPrepareMs": 805.2999999988824,
+      "modePrepareMs": 1026,
+      "cumulativePrepareMs": 2233.5
+    },
+    {
+      "quality": "Ultra",
+      "mode": "STRESS100",
+      "qualityPrepareMs": 805.2999999988824,
+      "modePrepareMs": 1485.800000000745,
+      "cumulativePrepareMs": 3719.300000000745
+    }
+  ],
+  "burstUpdates": [
+    {
+      "quality": "Low",
+      "mode": "REAL",
+      "meanMs": 0.42999999998137356,
+      "p95Ms": 0.5,
+      "maxMs": 0.6000000014901161,
+      "generation": 3
+    },
+    {
+      "quality": "Low",
+      "mode": "STRESS",
+      "meanMs": 0.5099999999627471,
+      "p95Ms": 0.6999999992549419,
+      "maxMs": 0.8000000007450581,
+      "generation": 3
+    },
+    {
+      "quality": "Low",
+      "mode": "STRESS50",
+      "meanMs": 0.95,
+      "p95Ms": 2,
+      "maxMs": 2.300000000745058,
+      "generation": 3
+    },
+    {
+      "quality": "Low",
+      "mode": "STRESS100",
+      "meanMs": 0.7449999999254941,
+      "p95Ms": 1.199999999254942,
+      "maxMs": 1.300000000745058,
+      "generation": 3
+    },
+    {
+      "quality": "Medium",
+      "mode": "REAL",
+      "meanMs": 1.0350000000558794,
+      "p95Ms": 1.599999999627471,
+      "maxMs": 1.6000000014901161,
+      "generation": 4
+    },
+    {
+      "quality": "Medium",
+      "mode": "STRESS",
+      "meanMs": 0.9549999999813735,
+      "p95Ms": 1.200000001117587,
+      "maxMs": 1.3999999985098839,
+      "generation": 4
+    },
+    {
+      "quality": "Medium",
+      "mode": "STRESS50",
+      "meanMs": 1.3850000000558793,
+      "p95Ms": 2.400000000372529,
+      "maxMs": 2.700000001117587,
+      "generation": 4
+    },
+    {
+      "quality": "Medium",
+      "mode": "STRESS100",
+      "meanMs": 1.6350000000558793,
+      "p95Ms": 2.599999999627471,
+      "maxMs": 3.199999999254942,
+      "generation": 4
+    },
+    {
+      "quality": "High",
+      "mode": "REAL",
+      "meanMs": 1.9,
+      "p95Ms": 2.400000000372529,
+      "maxMs": 2.5,
+      "generation": 5
+    },
+    {
+      "quality": "High",
+      "mode": "STRESS",
+      "meanMs": 2.1200000000186265,
+      "p95Ms": 2.800000000745058,
+      "maxMs": 2.800000000745058,
+      "generation": 5
+    },
+    {
+      "quality": "High",
+      "mode": "STRESS50",
+      "meanMs": 2.775,
+      "p95Ms": 4.099999999627471,
+      "maxMs": 4.099999999627471,
+      "generation": 5
+    },
+    {
+      "quality": "High",
+      "mode": "STRESS100",
+      "meanMs": 3.775,
+      "p95Ms": 6.300000000745058,
+      "maxMs": 6.400000000372529,
+      "generation": 5
+    },
+    {
+      "quality": "Ultra",
+      "mode": "REAL",
+      "meanMs": 3.205000000074506,
+      "p95Ms": 4,
+      "maxMs": 4.299999998882413,
+      "generation": 6
+    },
+    {
+      "quality": "Ultra",
+      "mode": "STRESS",
+      "meanMs": 3.675,
+      "p95Ms": 4.800000000745058,
+      "maxMs": 5.300000000745058,
+      "generation": 6
+    },
+    {
+      "quality": "Ultra",
+      "mode": "STRESS50",
+      "meanMs": 4.464999999944121,
+      "p95Ms": 6.599999999627471,
+      "maxMs": 6.600000001490116,
+      "generation": 6
+    },
+    {
+      "quality": "Ultra",
+      "mode": "STRESS100",
+      "meanMs": 5.764999999944121,
+      "p95Ms": 9.199999999254942,
+      "maxMs": 9.199999999254942,
+      "generation": 6
+    }
+  ],
+  "interaction": {
+    "styles": [
+      "Architectural",
+      "Soft"
+    ],
+    "presentation": {
+      "stylesDiffer": 748413,
+      "softReturn": 0,
+      "effectContribution": 56495,
+      "generationPreserved": true,
+      "positionsPreserved": true
+    },
+    "camera": {
+      "orbit": true,
+      "zoom": true,
+      "pan": true,
+      "labelsReturn": true,
+      "visibleLabelsTop": 6,
+      "visibleLabelsIso": 3
+    },
+    "haStates": [
+      6,
+      0,
+      6
+    ],
+    "projection": "perspective",
+    "sizes": [
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "canvas": {
+          "x": 0,
+          "y": 298,
+          "width": 390,
+          "height": 493
+        }
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "canvas": {
+          "x": 0,
+          "y": 157,
+          "width": 844,
+          "height": 180
+        }
+      }
+    ],
+    "disposed": true,
+    "reopenedCanvases": 1,
+    "requests": [
+      "ha_3d_dashboard/project/list",
+      "ha_3d_dashboard/project/get",
+      "ha_3d_dashboard/project/get",
+      "ha_3d_dashboard/project/list",
+      "ha_3d_dashboard/project/get",
+      "ha_3d_dashboard/project/get"
+    ],
+    "errors": []
+  },
+  "package": {
+    "version": "0.3.0-beta.28-local.19",
+    "buildId": "6aa224ce105c48bfd69543c0b09f84626c7020018d3e78301195da4674a2dd11",
+    "sha256": "88192c0a9f4ff4134d80432a326c04ba865a803d881454da58c90e287bd27a76",
+    "bytes": 23288883,
+    "entries": 398,
+    "oldZipsPreserved": 18,
+    "v1": "unchanged except identity",
+    "css": "byte-identical",
+    "privateData": "absent",
+    "crc": "PASS",
+    "identity": "PASS",
+    "licensing": "preserved"
+  },
+  "checks": {
+    "bunPass": 52,
+    "assertions": 762,
+    "typecheck": "Targeted runtime/UI PASS, viewer contract imported directly; full viewer barrel has existing TS2322 at item-light-system.tsx:62",
+    "biome": "6 files PASS",
+    "build": "PASS with existing Bun directory / JSX warnings",
+    "sourceWhitespace": "PASS",
+    "CI": "NOT RUN"
+  }
+}

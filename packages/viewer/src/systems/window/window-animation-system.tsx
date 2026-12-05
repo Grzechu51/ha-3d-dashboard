@@ -37,6 +37,7 @@ export function poseWindowMovingParts(
   node: WindowNode,
   mesh: Object3D | undefined,
   value: number,
+  casementMode: 'turn' | 'tilt' = 'turn',
 ): boolean {
   if (node.windowType === 'sliding') {
     const activePanel = mesh?.getObjectByName(SLIDING_WINDOW_ACTIVE_PANEL_NAME)
@@ -99,7 +100,12 @@ export function poseWindowMovingParts(
     if (!sash) return false
 
     const hingeSign = (node.hingesSide ?? 'left') === 'left' ? -1 : 1
-    sash.rotation.y = hingeSign * value * (Math.PI / 2)
+    const halfHeight = (node.height - 2 * node.frameThickness) / 2
+    const tilt = casementMode === 'tilt' ? -value * (Math.PI / 3) : 0
+    // Compensate the side-hinge origin so tilt rotates around the bottom edge.
+    sash.position.y = halfHeight * (Math.cos(tilt) - 1)
+    sash.position.z = node.frameDepth * 0.06 + halfHeight * Math.sin(tilt)
+    sash.rotation.set(tilt, casementMode === 'tilt' ? 0 : hingeSign * value * (Math.PI / 2), 0)
     return true
   }
 

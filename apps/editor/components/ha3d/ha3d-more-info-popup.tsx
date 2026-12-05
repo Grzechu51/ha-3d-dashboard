@@ -1,9 +1,19 @@
 'use client'
 
-import { X } from 'lucide-react'
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { resolveHomeAssistantCoverOpenFraction } from '../../lib/ha3d/cover-state'
-import type { EntityBinding } from '../../lib/ha3d/entity-binding'
+import { ChevronLeft, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { resolveHomeAssistantClimateState } from '../../lib/ha3d/climate-state'
+import {
+  coverSupportsService,
+  type HomeAssistantCoverService,
+  resolveHomeAssistantCoverServiceCall,
+  resolveHomeAssistantCoverState,
+} from '../../lib/ha3d/cover-state'
+import {
+  type EntityBinding,
+  homeAssistantPowerToggleService,
+  isPowerToggleDomain,
+} from '../../lib/ha3d/entity-binding'
 import {
   entityFriendlyName,
   formatHomeAssistantEntityDetail,
@@ -11,15 +21,41 @@ import {
   numericEntityAttribute,
   stringListEntityAttribute,
 } from '../../lib/ha3d/entity-display'
+import type {
+  HomeAssistantEntityState,
+  HomeAssistantServiceCall,
+} from '../../lib/ha3d/home-assistant-adapter'
 import { resolveHomeAssistantLightVisualState } from '../../lib/ha3d/light-state'
+import { Ha3dFanSpeed } from './ha3d-fan-speed'
 import {
-  getHa3dProjectConfigSnapshot,
-  subscribeHa3dProjectConfig,
-} from '../../lib/ha3d/project-config'
-import {
-  getHomeAssistantRuntimeSnapshot,
-  subscribeHomeAssistantRuntime,
-} from '../../lib/ha3d/runtime'
+  HA3D_NAV_ACTIVE,
+  HA3D_NAV_BUTTON,
+  HA3D_PRIMARY_BUTTON,
+  HA3D_VIEW_SELECT,
+} from './ha3d-view-menu'
+
+const coverAxes = [
+  {
+    key: 'position',
+    label: 'Position',
+    setter: 'set_cover_position',
+    actions: [
+      ['close_cover', 'Close'],
+      ['stop_cover', 'Stop'],
+      ['open_cover', 'Open'],
+    ],
+  },
+  {
+    key: 'tilt',
+    label: 'Tilt',
+    setter: 'set_cover_tilt_position',
+    actions: [
+      ['close_cover_tilt', 'Close tilt'],
+      ['stop_cover_tilt', 'Stop tilt'],
+      ['open_cover_tilt', 'Open tilt'],
+    ],
+  },
+] as const
 
 function lightColorModes(
   entity: { attributes: Readonly<Record<string, unknown>> } | undefined,
@@ -67,84 +103,72 @@ function hexToRgb(value: string): [number, number, number] | null {
   return [(packed >> 16) & 0xff, (packed >> 8) & 0xff, packed & 0xff]
 }
 
-function bindingPriority(binding: EntityBinding): number {
-  if (binding.domain === 'light') return 0
-  if (binding.domain === 'switch' || binding.domain === 'input_boolean') return 1
-  if (binding.domain === 'cover') return 2
-  if (binding.domain === 'climate') return 3
-  return 4
-}
-
 export function Ha3dMoreInfoPopup({
-  nodeId,
+  binding,
+  entity,
+  getCurrentEntity,
+  sendServiceCall,
   onClose,
+  onShowMoreInfo,
+  onBack,
 }: {
-  nodeId: string | null
+  binding: EntityBinding
+  entity: HomeAssistantEntityState | undefined
+  getCurrentEntity: () => HomeAssistantEntityState | undefined
+  sendServiceCall: (call: HomeAssistantServiceCall) => Promise<unknown>
   onClose: () => void
+  onShowMoreInfo?: () => void
+  onBack?: () => void
 }) {
-  const runtime = useSyncExternalStore(
-    subscribeHomeAssistantRuntime,
-    getHomeAssistantRuntimeSnapshot,
-    getHomeAssistantRuntimeSnapshot,
-  )
-  const project = useSyncExternalStore(
-    subscribeHa3dProjectConfig,
-    getHa3dProjectConfigSnapshot,
-    getHa3dProjectConfigSnapshot,
-  )
+  const panelRef = useRef<HTMLElement>(null)
   const [error, setError] = useState<string | null>(null)
   const [textDraft, setTextDraft] = useState('')
 
-  const binding = useMemo(() => {
-    if (!nodeId) return null
-    return (
-      project.bindings
-        .filter((candidate) => candidate.enabled && candidate.nodeId === nodeId)
-        .sort((left, right) => bindingPriority(left) - bindingPriority(right))[0] ?? null
-    )
-  }, [nodeId, project.bindings])
-
-  const entity = binding ? runtime.adapter?.getEntity(binding.entityId) : undefined
-
   useEffect(() => {
-    if (!nodeId) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [nodeId, onClose])
+    panelRef.current?.focus()
+  }, [])
 
   useEffect(() => {
     setError(null)
     setTextDraft(entity?.state ?? '')
   }, [entity?.state])
 
-  if (!(nodeId && binding)) return null
-
-  const callService = async (
-    domain: string,
-    service: string,
-    data?: Readonly<Record<string, unknown>>,
-  ) => {
-    const adapter = runtime.adapter
-    if (!adapter) return
+  const run = async (call: HomeAssistantServiceCall) => {
     setError(null)
     try {
-      await adapter.callService({
-        domain,
-        service,
-        data,
-        target: { entityId: binding.entityId },
-      })
+      await sendServiceCall(call)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Home Assistant service call failed')
     }
   }
 
+  const callService = (
+    domain: string,
+    service: string,
+    data?: Readonly<Record<string, unknown>>,
+  ) => {
+    const current = getCurrentEntity()
+    if (
+      !binding.enabled ||
+      !current ||
+      current.state === 'unavailable' ||
+      current.state === 'unknown'
+    )
+      return
+    if (domain === 'climate' && !resolveHomeAssistantClimateState(current).available) return
+    return run({ domain, service, data, target: { entityId: binding.entityId } })
+  }
+
+  const callCoverService = (service: HomeAssistantCoverService, position?: number) => {
+    const call = resolveHomeAssistantCoverServiceCall(getCurrentEntity(), service, position)
+    if (binding.enabled && call) void run(call)
+  }
+
   const detail = entity ? formatHomeAssistantEntityDetail(entity) : null
   const value = entity ? formatHomeAssistantEntityValue(entity) : 'Unavailable'
-  const isOn = entity?.state === 'on'
+  const powerService = homeAssistantPowerToggleService(entity?.state)
+  const editable =
+    binding.enabled && !!entity && entity.state !== 'unavailable' && entity.state !== 'unknown'
   const brightness = numericEntityAttribute(entity, 'brightness')
   const brightnessPct =
     entity && binding.domain === 'light' && lightSupportsBrightness(entity)
@@ -158,7 +182,7 @@ export function Ha3dMoreInfoPopup({
       : null
   const colorTemperature =
     entity && binding.domain === 'light' ? lightColorTemperature(entity) : null
-  const coverPosition = entity ? Math.round(resolveHomeAssistantCoverOpenFraction(entity) * 100) : 0
+  const cover = resolveHomeAssistantCoverState(entity)
   const climateTarget = numericEntityAttribute(entity, 'temperature')
   const climateModes = stringListEntityAttribute(entity, 'hvac_modes')
   const numberValue = Number.parseFloat(entity?.state ?? '')
@@ -168,173 +192,200 @@ export function Ha3dMoreInfoPopup({
   const selectOptions = stringListEntityAttribute(entity, 'options')
 
   return (
-    <div
-      className="pointer-events-auto fixed inset-0 z-[120] flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose()
+    <section
+      aria-label="Device controls"
+      className="flex min-h-0 w-full flex-col focus:outline-none"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && !event.defaultPrevented) onClose()
       }}
-      role="presentation"
+      ref={panelRef}
+      tabIndex={-1}
     >
-      <section
-        aria-label="Home Assistant more info"
-        aria-modal="true"
-        className="max-h-[min(78vh,760px)] w-full max-w-[430px] overflow-hidden rounded-[28px] border border-white/10 bg-[#1d1f20]/96 text-white shadow-2xl backdrop-blur-2xl"
-        role="dialog"
-      >
-        <header className="flex items-start gap-3 border-white/10 border-b px-5 py-4">
-          <div className="min-w-0 flex-1">
-            <div className="truncate font-semibold text-[17px]">
-              {entity ? entityFriendlyName(entity) : binding.entityId}
-            </div>
-            <div className="mt-1 truncate text-white/45 text-xs">{binding.entityId}</div>
-          </div>
+      <header className="flex shrink-0 items-center gap-3 border-[var(--ha3d-dashboard-border)] border-b px-4 py-2">
+        {onBack ? (
           <button
-            aria-label="Close more info"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/7 text-white/75 hover:bg-white/12 hover:text-white"
-            onClick={onClose}
+            aria-label="Back to devices"
+            className={HA3D_NAV_BUTTON}
+            onClick={onBack}
             type="button"
           >
-            <X className="h-4 w-4" />
+            <ChevronLeft aria-hidden className="size-4" />
           </button>
-        </header>
+        ) : null}
+        <div className="min-w-0 flex-1">
+          <h2 className="break-words font-semibold text-base">
+            {entity ? entityFriendlyName(entity) : 'Unavailable device'}
+          </h2>
+        </div>
+        <button
+          aria-label="Close more info"
+          className={`${HA3D_NAV_BUTTON} min-w-9 px-1`}
+          onClick={onClose}
+          type="button"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </header>
 
-        <div className="max-h-[calc(min(78vh,760px)-74px)] overflow-y-auto px-5 py-5">
-          <div className="text-center">
-            <div className="font-semibold text-4xl tracking-tight">{value}</div>
-            {detail ? <div className="mt-1 text-white/45 text-xs">{detail}</div> : null}
+      <div className="min-h-0 overflow-y-auto px-4 py-4">
+        <div>
+          <div className="break-words font-semibold text-xl first-letter:uppercase" role="status">
+            {value}
           </div>
-
-          {error ? (
-            <div className="mt-4 rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-red-200 text-xs">
-              {error}
-            </div>
+          {detail ? (
+            <div className="mt-1 text-[var(--ha3d-dashboard-muted)] text-xs">{detail}</div>
           ) : null}
+        </div>
 
-          {entity &&
-          (binding.domain === 'light' ||
-            binding.domain === 'switch' ||
-            binding.domain === 'input_boolean') ? (
-            <button
-              className={
-                isOn
-                  ? 'mt-5 w-full rounded-2xl bg-amber-300 px-4 py-3 font-semibold text-black text-sm'
-                  : 'mt-5 w-full rounded-2xl bg-white/8 px-4 py-3 font-semibold text-sm text-white hover:bg-white/12'
-              }
-              onClick={() => void callService(binding.domain, isOn ? 'turn_off' : 'turn_on')}
-              type="button"
-            >
-              {isOn ? 'Turn off' : 'Turn on'}
-            </button>
-          ) : null}
+        {error ? (
+          <div className="mt-4 rounded-md bg-[var(--ha3d-dashboard-error-soft)] px-3 py-2 text-[var(--ha3d-dashboard-error)] text-sm">
+            {error}
+          </div>
+        ) : null}
 
-          {entity && binding.domain === 'light' ? (
-            <div className="mt-5 space-y-5">
-              {brightnessPct !== null ? (
-                <label className="block">
-                  <div className="mb-2 flex items-center justify-between text-xs">
-                    <span className="text-white/55">Brightness</span>
-                    <span>{brightnessPct}%</span>
-                  </div>
-                  <input
-                    className="block w-full"
-                    max="100"
-                    min="1"
-                    onChange={(event) =>
-                      void callService('light', 'turn_on', {
-                        brightness_pct: Number(event.target.value),
-                      })
-                    }
-                    type="range"
-                    value={Math.max(1, brightnessPct)}
-                  />
-                </label>
-              ) : null}
+        {binding.enabled && powerService && isPowerToggleDomain(binding.domain) ? (
+          <button
+            className={`${HA3D_NAV_BUTTON} ${powerService === 'turn_on' ? HA3D_PRIMARY_BUTTON : HA3D_NAV_ACTIVE} mt-4 w-full`}
+            onClick={() => {
+              const service = homeAssistantPowerToggleService(getCurrentEntity()?.state)
+              if (service) void callService(binding.domain, service)
+            }}
+            type="button"
+          >
+            {powerService === 'turn_off' ? 'Turn off' : 'Turn on'}
+          </button>
+        ) : null}
 
-              {lightColor ? (
-                <label className="flex items-center justify-between rounded-2xl bg-white/6 px-4 py-3">
-                  <span className="text-white/65 text-sm">Color</span>
-                  <input
-                    aria-label="Light color"
-                    className="h-9 w-16 cursor-pointer rounded-lg border border-white/10 bg-transparent"
-                    onChange={(event) => {
-                      const rgb = hexToRgb(event.target.value)
-                      if (rgb) void callService('light', 'turn_on', { rgb_color: rgb })
-                    }}
-                    type="color"
-                    value={lightColor}
-                  />
-                </label>
-              ) : null}
+        {binding.domain === 'fan' && binding.enabled ? (
+          <Ha3dFanSpeed
+            entity={entity}
+            getCurrentEntity={getCurrentEntity}
+            sendServiceCall={sendServiceCall}
+          />
+        ) : null}
 
-              {colorTemperature ? (
-                <label className="block">
-                  <div className="mb-2 flex items-center justify-between text-xs">
-                    <span className="text-white/55">Color temperature</span>
-                    <span>{Math.round(colorTemperature.value)} K</span>
-                  </div>
-                  <input
-                    className="block w-full"
-                    max={colorTemperature.max}
-                    min={colorTemperature.min}
-                    onChange={(event) =>
-                      void callService('light', 'turn_on', {
-                        color_temp_kelvin: Number(event.target.value),
-                      })
-                    }
-                    step="50"
-                    type="range"
-                    value={colorTemperature.value}
-                  />
-                </label>
-              ) : null}
-            </div>
-          ) : null}
-
-          {entity && binding.domain === 'cover' ? (
-            <div className="mt-5 space-y-4">
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  className="rounded-2xl bg-white/8 px-4 py-3 text-sm hover:bg-white/12"
-                  onClick={() => void callService('cover', 'close_cover')}
-                  type="button"
-                >
-                  Close
-                </button>
-                <button
-                  className="rounded-2xl bg-white/8 px-4 py-3 text-sm hover:bg-white/12"
-                  onClick={() => void callService('cover', 'open_cover')}
-                  type="button"
-                >
-                  Open
-                </button>
-              </div>
+        {editable && binding.domain === 'light' ? (
+          <div className="mt-5 space-y-5">
+            {brightnessPct !== null ? (
               <label className="block">
                 <div className="mb-2 flex items-center justify-between text-xs">
-                  <span className="text-white/55">Position</span>
-                  <span>{coverPosition}%</span>
+                  <span className="text-[var(--ha3d-dashboard-muted)]">Brightness</span>
+                  <span>{brightnessPct}%</span>
                 </div>
                 <input
-                  className="block w-full"
+                  className="block w-full accent-[var(--ha3d-dashboard-primary)]"
                   max="100"
-                  min="0"
+                  min="1"
                   onChange={(event) =>
-                    void callService('cover', 'set_cover_position', {
-                      position: Number(event.target.value),
+                    void callService('light', 'turn_on', {
+                      brightness_pct: Number(event.target.value),
                     })
                   }
                   type="range"
-                  value={coverPosition}
+                  value={Math.max(1, brightnessPct)}
                 />
               </label>
-            </div>
-          ) : null}
+            ) : null}
 
-          {entity && binding.domain === 'climate' ? (
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              <label className="rounded-2xl bg-white/6 p-3 text-xs text-white/55">
+            {lightColor ? (
+              <label className="flex items-center justify-between border-[var(--ha3d-dashboard-border)] border-y py-2">
+                <span className="text-[var(--ha3d-dashboard-muted)] text-sm">Color</span>
+                <input
+                  aria-label="Light color"
+                  className="h-9 w-16 cursor-pointer rounded-md border border-[var(--ha3d-dashboard-border)] bg-transparent"
+                  onChange={(event) => {
+                    const rgb = hexToRgb(event.target.value)
+                    if (rgb) void callService('light', 'turn_on', { rgb_color: rgb })
+                  }}
+                  type="color"
+                  value={lightColor}
+                />
+              </label>
+            ) : null}
+
+            {colorTemperature ? (
+              <label className="block">
+                <div className="mb-2 flex items-center justify-between text-xs">
+                  <span className="text-[var(--ha3d-dashboard-muted)]">Color temperature</span>
+                  <span>{Math.round(colorTemperature.value)} K</span>
+                </div>
+                <input
+                  className="block w-full accent-[var(--ha3d-dashboard-primary)]"
+                  max={colorTemperature.max}
+                  min={colorTemperature.min}
+                  onChange={(event) =>
+                    void callService('light', 'turn_on', {
+                      color_temp_kelvin: Number(event.target.value),
+                    })
+                  }
+                  step="50"
+                  type="range"
+                  value={colorTemperature.value}
+                />
+              </label>
+            ) : null}
+          </div>
+        ) : null}
+
+        {binding.enabled &&
+          binding.domain === 'cover' &&
+          coverAxes.map(({ key, label, setter, actions }) => {
+            const availableActions = actions.filter(([service]) =>
+              coverSupportsService(cover, service),
+            )
+            const fraction = cover[key]
+            const position =
+              fraction !== null && coverSupportsService(cover, setter)
+                ? Math.round(fraction * 100)
+                : null
+            if (availableActions.length === 0 && position === null) return null
+            return (
+              <div className="mt-5 space-y-4" key={key}>
+                {availableActions.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {availableActions.map(([service, name]) => (
+                      <button
+                        className={`${HA3D_NAV_BUTTON} ${HA3D_NAV_ACTIVE} flex-1`}
+                        key={service}
+                        onClick={() => callCoverService(service)}
+                        type="button"
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+                {position !== null ? (
+                  <label className="block">
+                    <div className="mb-2 flex items-center justify-between text-xs">
+                      <span className="text-[var(--ha3d-dashboard-muted)]">{label}</span>
+                      <span>{position}%</span>
+                    </div>
+                    <input
+                      className="block w-full accent-[var(--ha3d-dashboard-primary)]"
+                      max="100"
+                      min="0"
+                      onChange={(event) => callCoverService(setter, event.target.valueAsNumber)}
+                      type="range"
+                      value={position}
+                    />
+                  </label>
+                ) : null}
+              </div>
+            )
+          })}
+
+        {editable &&
+        entity &&
+        binding.domain === 'climate' &&
+        resolveHomeAssistantClimateState(entity).available &&
+        (climateTarget !== null || climateModes.length > 0) ? (
+          <div className="mt-5 grid grid-cols-2 gap-3">
+            {climateTarget !== null ? (
+              <label className="min-w-0 text-sm">
                 Target temperature
                 <input
-                  className="mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-white outline-none"
+                  className={`${HA3D_VIEW_SELECT} mt-1.5 w-full`}
                   onChange={(event) => {
                     if (!event.target.value.trim()) return
                     const temperature = Number(event.target.value)
@@ -344,109 +395,115 @@ export function Ha3dMoreInfoPopup({
                   }}
                   step="0.5"
                   type="number"
-                  value={climateTarget ?? ''}
+                  value={climateTarget}
                 />
               </label>
-              <label className="rounded-2xl bg-white/6 p-3 text-xs text-white/55">
-                HVAC mode
+            ) : null}
+            {climateModes.length > 0 ? (
+              <label className="min-w-0 text-sm">
+                Mode
                 <select
-                  className="mt-2 w-full rounded-xl border border-white/10 bg-[#252728] px-3 py-2 text-white outline-none"
+                  className={`${HA3D_VIEW_SELECT} mt-1.5 w-full`}
                   onChange={(event) =>
-                    void callService('climate', 'set_hvac_mode', { hvac_mode: event.target.value })
+                    void callService('climate', 'set_hvac_mode', {
+                      hvac_mode: event.target.value,
+                    })
                   }
                   value={entity.state}
                 >
-                  {climateModes.length > 0 ? (
-                    climateModes.map((mode) => (
-                      <option key={mode} value={mode}>
-                        {mode}
-                      </option>
-                    ))
-                  ) : (
-                    <option value={entity.state}>{entity.state}</option>
-                  )}
+                  {climateModes.map((mode) => (
+                    <option key={mode} value={mode}>
+                      {mode}
+                    </option>
+                  ))}
                 </select>
               </label>
-            </div>
-          ) : null}
-
-          {entity &&
-          (binding.domain === 'input_number' || binding.domain === 'number') &&
-          Number.isFinite(numberValue) ? (
-            <label className="mt-5 block">
-              <div className="mb-2 flex items-center justify-between text-xs">
-                <span className="text-white/55">Value</span>
-                <span>{entity.state}</span>
-              </div>
-              <input
-                className="block w-full"
-                max={numberMax}
-                min={numberMin}
-                onChange={(event) =>
-                  void callService(binding.domain, 'set_value', {
-                    value: Number(event.target.value),
-                  })
-                }
-                step={numberStep}
-                type="range"
-                value={numberValue}
-              />
-            </label>
-          ) : null}
-
-          {entity && (binding.domain === 'input_select' || binding.domain === 'select') ? (
-            <label className="mt-5 block rounded-2xl bg-white/6 p-3 text-xs text-white/55">
-              Option
-              <select
-                className="mt-2 w-full rounded-xl border border-white/10 bg-[#252728] px-3 py-2 text-white outline-none"
-                onChange={(event) =>
-                  void callService(binding.domain, 'select_option', { option: event.target.value })
-                }
-                value={entity.state}
-              >
-                {selectOptions.length > 0 ? (
-                  selectOptions.map((option) => (
-                    <option key={option} value={option}>
-                      {option}
-                    </option>
-                  ))
-                ) : (
-                  <option value={entity.state}>{entity.state}</option>
-                )}
-              </select>
-            </label>
-          ) : null}
-
-          {entity && (binding.domain === 'input_text' || binding.domain === 'text') ? (
-            <form
-              className="mt-5 flex gap-2"
-              onSubmit={(event) => {
-                event.preventDefault()
-                void callService(binding.domain, 'set_value', { value: textDraft })
-              }}
-            >
-              <input
-                className="min-w-0 flex-1 rounded-2xl border border-white/10 bg-white/6 px-4 py-3 text-sm text-white outline-none focus:border-cyan-300/50"
-                onChange={(event) => setTextDraft(event.target.value)}
-                value={textDraft}
-              />
-              <button
-                className="rounded-2xl bg-white/10 px-4 py-3 font-medium text-sm hover:bg-white/15"
-                type="submit"
-              >
-                Set
-              </button>
-            </form>
-          ) : null}
-
-          <div className="mt-5 rounded-2xl bg-white/5 px-4 py-3">
-            <div className="text-white/40 text-[10px] uppercase tracking-wider">Entity</div>
-            <div className="mt-1 break-all text-white/70 text-xs">{binding.entityId}</div>
-            <div className="mt-2 text-white/40 text-[10px] uppercase tracking-wider">Domain</div>
-            <div className="mt-1 text-white/70 text-xs">{binding.domain}</div>
+            ) : null}
           </div>
-        </div>
-      </section>
-    </div>
+        ) : null}
+
+        {editable &&
+        entity &&
+        (binding.domain === 'input_number' || binding.domain === 'number') &&
+        Number.isFinite(numberValue) ? (
+          <label className="mt-5 block">
+            <div className="mb-2 flex items-center justify-between text-xs">
+              <span className="text-[var(--ha3d-dashboard-muted)]">Value</span>
+              <span>{entity.state}</span>
+            </div>
+            <input
+              className="block w-full accent-[var(--ha3d-dashboard-primary)]"
+              max={numberMax}
+              min={numberMin}
+              onChange={(event) =>
+                void callService(binding.domain, 'set_value', {
+                  value: Number(event.target.value),
+                })
+              }
+              step={numberStep}
+              type="range"
+              value={numberValue}
+            />
+          </label>
+        ) : null}
+
+        {editable &&
+        entity &&
+        (binding.domain === 'input_select' || binding.domain === 'select') ? (
+          <label className="mt-4 block text-sm">
+            Option
+            <select
+              className={`${HA3D_VIEW_SELECT} mt-1.5 w-full`}
+              onChange={(event) =>
+                void callService(binding.domain, 'select_option', { option: event.target.value })
+              }
+              value={entity.state}
+            >
+              {selectOptions.length > 0 ? (
+                selectOptions.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))
+              ) : (
+                <option value={entity.state}>{entity.state}</option>
+              )}
+            </select>
+          </label>
+        ) : null}
+
+        {editable && (binding.domain === 'input_text' || binding.domain === 'text') ? (
+          <form
+            className="mt-5 flex gap-2"
+            onSubmit={(event) => {
+              event.preventDefault()
+              void callService(binding.domain, 'set_value', { value: textDraft })
+            }}
+          >
+            <input
+              className={`${HA3D_VIEW_SELECT} flex-1`}
+              onChange={(event) => setTextDraft(event.target.value)}
+              value={textDraft}
+            />
+            <button className={`${HA3D_NAV_BUTTON} ${HA3D_NAV_ACTIVE}`} type="submit">
+              Set
+            </button>
+          </form>
+        ) : null}
+
+        {onShowMoreInfo ? (
+          <button
+            className={`${HA3D_NAV_BUTTON} mt-4 border border-[var(--ha3d-dashboard-border)]`}
+            onClick={() => {
+              onClose()
+              onShowMoreInfo()
+            }}
+            type="button"
+          >
+            Open in Home Assistant
+          </button>
+        ) : null}
+      </div>
+    </section>
   )
 }

@@ -10,6 +10,7 @@ import { shouldShowEditingControls } from './../../../lib/interaction/overlay-po
 import { cn } from './../../../lib/utils'
 import useEditor from './../../../store/use-editor'
 import { CameraActions } from './camera-actions'
+import { AnalysisToolHint } from './analysis-tool-hint'
 import { ControlModes } from './control-modes'
 import { SecondaryToggles } from './view-toggles'
 
@@ -52,13 +53,12 @@ export function ActionMenu({
   const transition = reducedMotion
     ? { duration: 0 }
     : { type: 'spring' as const, bounce: 0.2, duration: 0.4 }
-  const positionClass =
-    embedded && !isMobile
-      ? 'relative z-50'
-      : cn(
-          'left-1/2 z-50 -translate-x-1/2',
-          isMobile ? 'absolute origin-bottom scale-90' : 'fixed bottom-6',
-        )
+  const positionClass = embedded
+    ? 'relative z-50 min-w-0 max-w-full'
+    : cn(
+        'left-1/2 z-50 -translate-x-1/2',
+        isMobile ? 'absolute origin-bottom scale-90' : 'fixed bottom-6',
+      )
 
   return (
     <TooltipProvider>
@@ -71,10 +71,11 @@ export function ActionMenu({
           className,
         )}
         layout
-        style={isMobile ? { bottom: MOBILE_BOTTOM_OFFSET } : undefined}
+        style={isMobile && !embedded ? { bottom: MOBILE_BOTTOM_OFFSET } : undefined}
         transition={transition}
       >
-        {isMobile ? (
+        {!embedded ? <AnalysisToolHint /> : null}
+        {isMobile && !embedded ? (
           <div className="flex flex-col items-stretch gap-0.5 px-2 py-1.5">
             {/* Row 1: control modes only */}
             <div className="flex items-center justify-center gap-1">
@@ -86,12 +87,16 @@ export function ActionMenu({
             </div>
           </div>
         ) : (
-          <div className="flex items-center justify-center gap-1 px-2 py-1.5">
+          <div className="flex flex-wrap items-center justify-center gap-1 p-1">
             <ControlModes />
-            <div className="mx-1 h-5 w-px bg-border" />
+            <div className="mx-1 h-6 w-px shrink-0 bg-border" />
             <SecondaryToggles />
-            <div className="mx-1 h-5 w-px bg-border" />
-            <CameraActions />
+            {!isMobile ? (
+              <>
+                <div className="mx-1 h-6 w-px shrink-0 bg-border" />
+                <CameraActions />
+              </>
+            ) : null}
           </div>
         )}
       </motion.div>

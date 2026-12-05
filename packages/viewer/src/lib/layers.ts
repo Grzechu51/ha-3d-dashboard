@@ -48,6 +48,9 @@ export const SHADOW_ONLY_LAYER = 4
  */
 export const BATCHED_LAYER = 5
 
+/** Structural occluders for local lights whose emitters sit inside opaque fixtures. */
+export const LOCAL_LIGHT_OCCLUDER_LAYER = 6
+
 /**
  * Aims a raycaster at every real scene surface, whether a wall still draws
  * itself or a level batch draws it for us.

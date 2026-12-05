@@ -57,6 +57,11 @@ type UseFloorplanBackgroundPlacementArgs = {
     nativeEvent: ReactMouseEvent<SVGSVGElement>,
   ) => boolean
   handleCeilingPlacementPoint: (point: WallPlanPoint) => void
+  handleWallItemPlacementClick: (
+    point: WallPlanPoint,
+    event: ReactMouseEvent<SVGSVGElement>,
+  ) => void
+  isWallItemBuildActive: boolean
   handleSlabPlacementPoint: (point: WallPlanPoint) => void
   handleWallPlacementPoint: (point: WallPlanPoint) => void
   handleZonePlacementPoint: (point: WallPlanPoint) => void
@@ -116,6 +121,8 @@ export function useFloorplanBackgroundPlacement({
   getSnappedFloorplanPoint,
   handleCeilingItemPlacementClick,
   handleCeilingPlacementPoint,
+  handleWallItemPlacementClick,
+  isWallItemBuildActive,
   handleSlabPlacementPoint,
   handleWallPlacementPoint,
   handleZonePlacementPoint,
@@ -168,6 +175,11 @@ export function useFloorplanBackgroundPlacement({
       event: ReactMouseEvent<SVGSVGElement>,
       draftStart: WallPlanPoint | null,
     ) => {
+      if (isWallItemBuildActive) {
+        handleWallItemPlacementClick(planPoint, event)
+        return true
+      }
+
       if (isOpeningPlacementActive) {
         const closest = findClosestWallPoint(planPoint, walls, {
           canUseWall: (wall) => !isCurvedWall(wall),
@@ -425,6 +437,8 @@ export function useFloorplanBackgroundPlacement({
       getSnappedFloorplanPoint,
       handleCeilingItemPlacementClick,
       handleCeilingPlacementPoint,
+      handleWallItemPlacementClick,
+      isWallItemBuildActive,
       handleSlabPlacementPoint,
       handleZonePlacementPoint,
       isCeilingBuildActive,

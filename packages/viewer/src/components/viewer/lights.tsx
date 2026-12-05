@@ -1,6 +1,6 @@
 import { sceneRegistry } from '@pascal-app/core'
 import { useFrame } from '@react-three/fiber'
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import type {
   AmbientLight,
   DirectionalLight,
@@ -8,10 +8,12 @@ import type {
   OrthographicCamera,
 } from 'three/webgpu'
 import * as THREE from 'three/webgpu'
-import { SHADOW_ONLY_LAYER } from '../../lib/layers'
+import { SCENE_LAYER, SHADOW_ONLY_LAYER } from '../../lib/layers'
 import { getSceneTheme } from '../../lib/scene-themes'
 import useViewer from '../../store/use-viewer'
+import { useGraphicsQuality } from './graphics-quality-context'
 import { useSceneAtmosphere } from './scene-atmosphere'
+import { useSceneKeyLight } from './scene-key-light'
 
 // Diagnostic toggle: `?disable=shadows` skips the shadow-map render pass
 // (which doubles draw calls for every shadow-casting mesh) so you can
@@ -76,13 +78,19 @@ const SHADOW_BACKOFF = 10
 const SHADOW_FALLBACK_RADIUS = 30
 
 export function Lights() {
+  const quality = useGraphicsQuality()
   const sceneTheme = useViewer((state) => state.sceneTheme)
   const theme = getSceneTheme(sceneTheme)
   const shadows = useViewer((state) => state.shadows)
   const atmosphere = useSceneAtmosphere()
+  const keyLight = useSceneKeyLight()
   const lightSlots = useMemo(
-    () => Array.from({ length: atmosphere ? 2 : theme.lights.length }, (_, index) => index),
-    [atmosphere, theme.lights.length],
+    () =>
+      Array.from(
+        { length: keyLight ? (keyLight.fill ? 2 : 1) : atmosphere ? 2 : theme.lights.length },
+        (_, index) => index,
+      ),
+    [keyLight, atmosphere, theme.lights.length],
   )
 
   const lightRefs = useRef<Array<DirectionalLight | null>>([])
@@ -114,6 +122,17 @@ export function Lights() {
     [],
   )
 
+  useEffect(() => {
+    const size = quality?.sunShadowSize ?? 1024
+    for (const light of lightRefs.current) {
+      const map = light?.shadow.map
+      if (!map || (map.width === size && map.height === size)) continue
+      // Resize outside ShadowNode's render, before it encodes a frame using the texture.
+      map.setSize(size, size)
+      light!.shadow.needsUpdate = true
+    }
+  }, [quality?.sunShadowSize])
+
   useFrame((state, delta) => {
     // Clamp delta to avoid huge jumps on tab switch.
     const dt = Math.min(delta, 0.1) * 4
@@ -121,7 +140,7 @@ export function Lights() {
     // Atmosphere directions are stable mutable vectors. Keep both light
     // resources mounted and move them imperatively so time/angle changes never
     // rebuild materials or shadow resources.
-    if (atmosphere) {
+    if (atmosphere && !keyLight) {
       for (let index = 0; index < 2; index++) {
         const light = lightRefs.current[index]
         if (!light) continue
@@ -162,46 +181,57 @@ export function Lights() {
         }
       }
 
-      const light = lightRefs.current[0]
-      const themeKey = theme.lights[0]
-      const castsShadow = atmosphere ? true : Boolean(themeKey?.castShadow)
-      if (light && castsShadow) {
-        const focus = shadowFocus.current
-        const size = shadowRadius.current * SHADOW_MARGIN_SCALE + SHADOW_MARGIN
-        const distance = size + SHADOW_BACKOFF
-        const near = SHADOW_BACKOFF
-        const far = distance + size
-        if (atmosphere) {
-          shadowDir.current.copy(atmosphere.sunDirection)
-        } else if (themeKey) {
-          shadowDir.current.set(...themeKey.position)
-        } else {
-          shadowDir.current.set(0, 1, 0)
-        }
-        if (shadowDir.current.lengthSq() === 0) shadowDir.current.set(0, 1, 0)
-        shadowDir.current.normalize().multiplyScalar(distance)
-        light.position.copy(focus).add(shadowDir.current)
-        light.target.position.copy(focus)
-        light.target.updateMatrixWorld()
+      for (const index of lightSlots) {
+        const light = lightRefs.current[index]
+        const themeKey = theme.lights[0]
+        const castsShadow = keyLight
+          ? true
+          : index === 0 && (atmosphere ? true : Boolean(themeKey?.castShadow))
+        if (light && castsShadow) {
+          const focus = shadowFocus.current
+          const size = shadowRadius.current * SHADOW_MARGIN_SCALE + SHADOW_MARGIN
+          const distance = size + SHADOW_BACKOFF
+          const near = SHADOW_BACKOFF
+          const far = distance + size
+          if (keyLight) {
+            shadowDir.current.set(
+              ...(index === 1 && keyLight.fill ? keyLight.fill.direction : keyLight.direction),
+            )
+          } else if (atmosphere) {
+            shadowDir.current.copy(atmosphere.sunDirection)
+          } else if (themeKey) {
+            shadowDir.current.set(...themeKey.position)
+          } else {
+            shadowDir.current.set(0, 1, 0)
+          }
+          if (shadowDir.current.lengthSq() === 0) shadowDir.current.set(0, 1, 0)
+          shadowDir.current.normalize().multiplyScalar(distance)
+          light.position.copy(focus).add(shadowDir.current)
+          light.target.position.copy(focus)
+          light.target.updateMatrixWorld()
 
-        const cam = light.shadow?.camera as THREE.OrthographicCamera | undefined
-        if (cam) {
-          cam.layers.enable(SHADOW_ONLY_LAYER)
-          cam.left = -size
-          cam.right = size
-          cam.top = size
-          cam.bottom = -size
-          cam.near = near
-          cam.far = far
-          cam.updateProjectionMatrix()
-          if (SHADOW_CAMERA_DEBUG) {
-            let helper = shadowHelpers.current[0]
-            if (!helper) {
-              helper = new THREE.CameraHelper(cam)
-              shadowHelpers.current[0] = helper
-              state.scene.add(helper)
+          const cam = light.shadow?.camera as THREE.OrthographicCamera | undefined
+          if (cam) {
+            cam.layers.set(SCENE_LAYER)
+            cam.layers.enable(SHADOW_ONLY_LAYER)
+            if (keyLight?.shadowCasterLayer !== undefined)
+              cam.layers.enable(keyLight.shadowCasterLayer)
+            cam.left = -size
+            cam.right = size
+            cam.top = size
+            cam.bottom = -size
+            cam.near = near
+            cam.far = far
+            cam.updateProjectionMatrix()
+            if (SHADOW_CAMERA_DEBUG) {
+              let helper = shadowHelpers.current[index]
+              if (!helper) {
+                helper = new THREE.CameraHelper(cam)
+                shadowHelpers.current[index] = helper
+                state.scene.add(helper)
+              }
+              helper.update()
             }
-            helper.update()
           }
         }
       }
@@ -211,18 +241,26 @@ export function Lights() {
       const light = lightRefs.current[index]
       if (!light) continue
       const config = theme.lights[index]
-      const intensity = atmosphere
-        ? index === 0
-          ? atmosphere.sunIntensity
-          : atmosphere.moonIntensity
-        : (config?.intensity ?? 0)
-      const color = atmosphere
-        ? index === 0
-          ? atmosphere.sunColor
-          : atmosphere.moonColor
-        : config?.color
+      const intensity = keyLight
+        ? index === 1
+          ? (keyLight.fill?.intensity ?? 0)
+          : keyLight.intensity
+        : atmosphere
+          ? index === 0
+            ? atmosphere.sunIntensity
+            : atmosphere.moonIntensity
+          : (config?.intensity ?? 0)
+      const color = keyLight
+        ? index === 1
+          ? keyLight.fill?.color
+          : keyLight.color
+        : atmosphere
+          ? index === 0
+            ? atmosphere.sunColor
+            : atmosphere.moonColor
+          : config?.color
 
-      if (atmosphere || !initialized.current) {
+      if (keyLight || atmosphere || !initialized.current) {
         light.intensity = intensity
         if (color) light.color.set(color)
       } else {
@@ -236,20 +274,22 @@ export function Lights() {
         light.color.lerp(target, dt)
       }
 
-      if (index === 0 && light.shadow?.intensity !== undefined) {
-        const shadowIntensity = intensity <= 1 ? intensity : MAX_SHADOW_INTENSITY
+      if ((index === 0 || keyLight) && light.shadow?.intensity !== undefined) {
+        const shadowIntensity = keyLight ? 1 : intensity <= 1 ? intensity : MAX_SHADOW_INTENSITY
         light.shadow.intensity =
-          atmosphere || !initialized.current
+          keyLight || atmosphere || !initialized.current
             ? shadowIntensity
             : THREE.MathUtils.lerp(light.shadow.intensity, shadowIntensity, dt)
       }
     }
 
-    const hemiIntensity = atmosphere ? atmosphere.hemisphereIntensity : theme.hemi?.intensity
+    const hemiIntensity =
+      keyLight?.hemisphereIntensity ??
+      (atmosphere ? atmosphere.hemisphereIntensity : theme.hemi?.intensity)
     const hemiSky = atmosphere ? atmosphere.skyColor : theme.hemi?.sky
     const hemiGround = atmosphere ? atmosphere.groundColor : theme.hemi?.ground
     if (hemiRef.current && hemiIntensity !== undefined && hemiSky && hemiGround) {
-      if (atmosphere || !initialized.current) {
+      if (keyLight || atmosphere || !initialized.current) {
         hemiRef.current.intensity = hemiIntensity
         hemiRef.current.color.set(hemiSky)
         hemiRef.current.groundColor.set(hemiGround)
@@ -267,9 +307,11 @@ export function Lights() {
     }
 
     if (ambientRef.current) {
-      const ambientIntensity = atmosphere ? atmosphere.ambientIntensity : theme.ambient.intensity
+      const ambientIntensity =
+        keyLight?.ambientIntensity ??
+        (atmosphere ? atmosphere.ambientIntensity : theme.ambient.intensity)
       const ambientColor = atmosphere ? '#ffffff' : theme.ambient.color
-      if (atmosphere || !initialized.current) {
+      if (keyLight || atmosphere || !initialized.current) {
         ambientRef.current.intensity = ambientIntensity
         ambientRef.current.color.set(ambientColor)
       } else {
@@ -287,7 +329,7 @@ export function Lights() {
   }, -1)
 
   const keyCastsShadow =
-    !SHADOWS_DISABLED && (atmosphere ? true : Boolean(theme.lights[0]?.castShadow))
+    !SHADOWS_DISABLED && (keyLight || atmosphere ? true : Boolean(theme.lights[0]?.castShadow))
 
   return (
     <>
@@ -301,7 +343,7 @@ export function Lights() {
               : null
         return (
           <directionalLight
-            castShadow={index === 0 && keyCastsShadow}
+            castShadow={(index === 0 || Boolean(keyLight?.fill)) && keyCastsShadow}
             key={index}
             position={
               direction
@@ -311,12 +353,12 @@ export function Lights() {
             ref={(light) => {
               lightRefs.current[index] = light
             }}
-            shadow-bias={SHADOW_DEPTH_BIAS}
-            shadow-mapSize={[1024, 1024]}
-            shadow-normalBias={SHADOW_NORMAL_BIAS}
-            shadow-radius={2}
+            shadow-bias={keyLight ? -0.0001 : SHADOW_DEPTH_BIAS}
+            shadow-mapSize={[quality?.sunShadowSize ?? 1024, quality?.sunShadowSize ?? 1024]}
+            shadow-normalBias={keyLight ? 0.015 : SHADOW_NORMAL_BIAS}
+            shadow-radius={quality?.shadowRadius ?? 2}
           >
-            {index === 0 && keyCastsShadow ? (
+            {(index === 0 || Boolean(keyLight?.fill)) && keyCastsShadow ? (
               <orthographicCamera
                 attach="shadow-camera"
                 bottom={-shadowCameraSize}

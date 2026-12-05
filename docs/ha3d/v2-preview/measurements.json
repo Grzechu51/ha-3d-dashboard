@@ -1,0 +1,675 @@
+{
+  "scope": "Windows Chromium 155 in-app browser, RTX 3070 Ti / ANGLE D3D11; production V2 module; unchanged private POC GLB; mocked HA transport, not live HA or iOS",
+  "artifact": {
+    "bytes": 21509468,
+    "objects": 81,
+    "meshInstances": 312,
+    "materials": 54,
+    "images": 21,
+    "physicalEmitters": 6,
+    "testEmitters": 10,
+    "compilerWarnings": 3
+  },
+  "profiles": [
+    {
+      "frames": 825,
+      "fps": 164.79565338979663,
+      "meanFrameMs": 6.068121212121213,
+      "p95FrameMs": 6.100000000005821,
+      "cpuSubmitMs": 0.8598787878905282,
+      "drawCalls": 319,
+      "renderedTriangles": 104517,
+      "quality": "Low",
+      "backend": "WebGL2",
+      "engine": "PlayCanvas 2.23.2",
+      "resolution": [
+        960,
+        334
+      ],
+      "shadows": {
+        "atlas": 1536,
+        "localFacePixels": 128,
+        "pcf": 1
+      },
+      "memory": {
+        "bytes": 159350042,
+        "provenance": "engine allocation estimate; not device VRAM"
+      },
+      "loadMs": 428.30000000074506,
+      "durationMs": 5000,
+      "measuredAt": "2026-10-11T21:02:56.234Z",
+      "gpuMs": null,
+      "gpuProvenance": "not measured",
+      "hardware": {
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "maxTextureSize": 16384,
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+      },
+      "lights": {
+        "mode": "REAL",
+        "test": "ON",
+        "active": 6,
+        "real": 6,
+        "testSources": 10,
+        "allCastShadows": true,
+        "cached": true
+      },
+      "context": "ready",
+      "contextRestores": 0
+    },
+    {
+      "frames": 826,
+      "fps": 164.9921099414739,
+      "meanFrameMs": 6.060895883777234,
+      "p95FrameMs": 6.19999999999709,
+      "cpuSubmitMs": 0.9526634382864249,
+      "drawCalls": 319,
+      "renderedTriangles": 104517,
+      "quality": "Low",
+      "backend": "WebGL2",
+      "engine": "PlayCanvas 2.23.2",
+      "resolution": [
+        960,
+        334
+      ],
+      "shadows": {
+        "atlas": 1536,
+        "localFacePixels": 128,
+        "pcf": 1
+      },
+      "memory": {
+        "bytes": 159350042,
+        "provenance": "engine allocation estimate; not device VRAM"
+      },
+      "loadMs": 428.30000000074506,
+      "durationMs": 5000,
+      "measuredAt": "2026-10-11T21:03:01.992Z",
+      "gpuMs": null,
+      "gpuProvenance": "not measured",
+      "hardware": {
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "maxTextureSize": 16384,
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+      },
+      "lights": {
+        "mode": "STRESS",
+        "test": "ON",
+        "active": 16,
+        "real": 6,
+        "testSources": 10,
+        "allCastShadows": true,
+        "cached": true
+      },
+      "context": "ready",
+      "contextRestores": 0
+    },
+    {
+      "frames": 825,
+      "fps": 164.79236162435348,
+      "meanFrameMs": 6.068242424242419,
+      "p95FrameMs": 6.100000000005821,
+      "cpuSubmitMs": 0.9158787879392957,
+      "drawCalls": 319,
+      "renderedTriangles": 104517,
+      "quality": "Medium",
+      "backend": "WebGL2",
+      "engine": "PlayCanvas 2.23.2",
+      "resolution": [
+        1280,
+        445
+      ],
+      "shadows": {
+        "atlas": 3072,
+        "localFacePixels": 256,
+        "pcf": 3
+      },
+      "memory": {
+        "bytes": 188988014,
+        "provenance": "engine allocation estimate; not device VRAM"
+      },
+      "loadMs": 428.30000000074506,
+      "durationMs": 5000,
+      "measuredAt": "2026-10-11T21:03:07.757Z",
+      "gpuMs": null,
+      "gpuProvenance": "not measured",
+      "hardware": {
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "maxTextureSize": 16384,
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+      },
+      "lights": {
+        "mode": "REAL",
+        "test": "ON",
+        "active": 6,
+        "real": 6,
+        "testSources": 10,
+        "allCastShadows": true,
+        "cached": true
+      },
+      "context": "ready",
+      "contextRestores": 0
+    },
+    {
+      "frames": 826,
+      "fps": 164.99540569693565,
+      "meanFrameMs": 6.060774818401942,
+      "p95FrameMs": 6.100000000005821,
+      "cpuSubmitMs": 1.1347457627037463,
+      "drawCalls": 319,
+      "renderedTriangles": 104517,
+      "quality": "Medium",
+      "backend": "WebGL2",
+      "engine": "PlayCanvas 2.23.2",
+      "resolution": [
+        1280,
+        445
+      ],
+      "shadows": {
+        "atlas": 3072,
+        "localFacePixels": 256,
+        "pcf": 3
+      },
+      "memory": {
+        "bytes": 188988014,
+        "provenance": "engine allocation estimate; not device VRAM"
+      },
+      "loadMs": 428.30000000074506,
+      "durationMs": 5000,
+      "measuredAt": "2026-10-11T21:03:13.514Z",
+      "gpuMs": null,
+      "gpuProvenance": "not measured",
+      "hardware": {
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "maxTextureSize": 16384,
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+      },
+      "lights": {
+        "mode": "STRESS",
+        "test": "ON",
+        "active": 16,
+        "real": 6,
+        "testSources": 10,
+        "allCastShadows": true,
+        "cached": true
+      },
+      "context": "ready",
+      "contextRestores": 0
+    },
+    {
+      "frames": 825,
+      "fps": 164.79236162435348,
+      "meanFrameMs": 6.068242424242419,
+      "p95FrameMs": 6.100000000005821,
+      "cpuSubmitMs": 0.9386666666106744,
+      "drawCalls": 319,
+      "renderedTriangles": 104517,
+      "quality": "High",
+      "backend": "WebGL2",
+      "engine": "PlayCanvas 2.23.2",
+      "resolution": [
+        1280,
+        445
+      ],
+      "shadows": {
+        "atlas": 4608,
+        "localFacePixels": 384,
+        "pcf": 3
+      },
+      "memory": {
+        "bytes": 236173934,
+        "provenance": "engine allocation estimate; not device VRAM"
+      },
+      "loadMs": 428.30000000074506,
+      "durationMs": 5000,
+      "measuredAt": "2026-10-11T21:03:19.272Z",
+      "gpuMs": null,
+      "gpuProvenance": "not measured",
+      "hardware": {
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "maxTextureSize": 16384,
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+      },
+      "lights": {
+        "mode": "REAL",
+        "test": "ON",
+        "active": 6,
+        "real": 6,
+        "testSources": 10,
+        "allCastShadows": true,
+        "cached": true
+      },
+      "context": "ready",
+      "contextRestores": 0
+    },
+    {
+      "frames": 826,
+      "fps": 164.99540569693565,
+      "meanFrameMs": 6.060774818401942,
+      "p95FrameMs": 6.100000000005821,
+      "cpuSubmitMs": 0.9296610169608787,
+      "drawCalls": 319,
+      "renderedTriangles": 104517,
+      "quality": "High",
+      "backend": "WebGL2",
+      "engine": "PlayCanvas 2.23.2",
+      "resolution": [
+        1280,
+        445
+      ],
+      "shadows": {
+        "atlas": 4608,
+        "localFacePixels": 384,
+        "pcf": 3
+      },
+      "memory": {
+        "bytes": 236173934,
+        "provenance": "engine allocation estimate; not device VRAM"
+      },
+      "loadMs": 428.30000000074506,
+      "durationMs": 5000,
+      "measuredAt": "2026-10-11T21:03:25.029Z",
+      "gpuMs": null,
+      "gpuProvenance": "not measured",
+      "hardware": {
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "maxTextureSize": 16384,
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+      },
+      "lights": {
+        "mode": "STRESS",
+        "test": "ON",
+        "active": 16,
+        "real": 6,
+        "testSources": 10,
+        "allCastShadows": true,
+        "cached": true
+      },
+      "context": "ready",
+      "contextRestores": 0
+    },
+    {
+      "frames": 826,
+      "fps": 164.9921099414739,
+      "meanFrameMs": 6.060895883777234,
+      "p95FrameMs": 6.100000000005821,
+      "cpuSubmitMs": 1.0392251816278293,
+      "drawCalls": 319,
+      "renderedTriangles": 104517,
+      "quality": "Ultra",
+      "backend": "WebGL2",
+      "engine": "PlayCanvas 2.23.2",
+      "resolution": [
+        1280,
+        445
+      ],
+      "shadows": {
+        "atlas": 6144,
+        "localFacePixels": 512,
+        "pcf": 5
+      },
+      "memory": {
+        "bytes": 302234222,
+        "provenance": "engine allocation estimate; not device VRAM"
+      },
+      "loadMs": 428.30000000074506,
+      "durationMs": 5000,
+      "measuredAt": "2026-10-11T21:03:30.788Z",
+      "gpuMs": null,
+      "gpuProvenance": "not measured",
+      "hardware": {
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "maxTextureSize": 16384,
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+      },
+      "lights": {
+        "mode": "REAL",
+        "test": "ON",
+        "active": 6,
+        "real": 6,
+        "testSources": 10,
+        "allCastShadows": true,
+        "cached": true
+      },
+      "context": "ready",
+      "contextRestores": 0
+    },
+    {
+      "frames": 826,
+      "fps": 164.99210994147364,
+      "meanFrameMs": 6.060895883777243,
+      "p95FrameMs": 6.100000000005821,
+      "cpuSubmitMs": 0.9868038741118539,
+      "drawCalls": 319,
+      "renderedTriangles": 104517,
+      "quality": "Ultra",
+      "backend": "WebGL2",
+      "engine": "PlayCanvas 2.23.2",
+      "resolution": [
+        1280,
+        445
+      ],
+      "shadows": {
+        "atlas": 6144,
+        "localFacePixels": 512,
+        "pcf": 5
+      },
+      "memory": {
+        "bytes": 302234222,
+        "provenance": "engine allocation estimate; not device VRAM"
+      },
+      "loadMs": 428.30000000074506,
+      "durationMs": 5000,
+      "measuredAt": "2026-10-11T21:03:36.545Z",
+      "gpuMs": null,
+      "gpuProvenance": "not measured",
+      "hardware": {
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "maxTextureSize": 16384,
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+      },
+      "lights": {
+        "mode": "STRESS",
+        "test": "ON",
+        "active": 16,
+        "real": 6,
+        "testSources": 10,
+        "allCastShadows": true,
+        "cached": true
+      },
+      "context": "ready",
+      "contextRestores": 0
+    }
+  ],
+  "soakStress": {
+    "frames": 49498,
+    "fps": 164.98744878099976,
+    "meanFrameMs": 6.06106711382255,
+    "p95FrameMs": 6.100000000034925,
+    "cpuSubmitMs": 0.8742979514289191,
+    "drawCalls": 319,
+    "renderedTriangles": 104517,
+    "quality": "Medium",
+    "backend": "WebGL2",
+    "engine": "PlayCanvas 2.23.2",
+    "resolution": [
+      1280,
+      445
+    ],
+    "shadows": {
+      "atlas": 3072,
+      "localFacePixels": 256,
+      "pcf": 3
+    },
+    "memory": {
+      "bytes": 188988014,
+      "provenance": "engine allocation estimate; not device VRAM"
+    },
+    "loadMs": 566.1999999992549,
+    "durationMs": 300000,
+    "measuredAt": "2026-10-11T20:59:57.031Z",
+    "gpuMs": null,
+    "gpuProvenance": "not measured",
+    "lights": {
+      "mode": "STRESS",
+      "test": "ON",
+      "active": 16,
+      "real": 6,
+      "testSources": 10,
+      "allCastShadows": true,
+      "cached": true
+    },
+    "context": "ready",
+    "contextRestores": 1
+  },
+  "functional": [
+    {
+      "index": 0,
+      "testOnly": false,
+      "changedPixels": 4701,
+      "meanAbsoluteRgb": 1.4996699438202248
+    },
+    {
+      "index": 1,
+      "testOnly": false,
+      "changedPixels": 23387,
+      "meanAbsoluteRgb": 8.070970856741573
+    },
+    {
+      "index": 2,
+      "testOnly": false,
+      "changedPixels": 11749,
+      "meanAbsoluteRgb": 4.487205056179775
+    },
+    {
+      "index": 3,
+      "testOnly": false,
+      "changedPixels": 14642,
+      "meanAbsoluteRgb": 5.409040847378277
+    },
+    {
+      "index": 4,
+      "testOnly": false,
+      "changedPixels": 2105,
+      "meanAbsoluteRgb": 0.9409948501872659
+    },
+    {
+      "index": 5,
+      "testOnly": false,
+      "changedPixels": 16333,
+      "meanAbsoluteRgb": 5.627690777153558
+    },
+    {
+      "index": 6,
+      "testOnly": true,
+      "changedPixels": 28074,
+      "meanAbsoluteRgb": 10.454201193820225
+    },
+    {
+      "index": 7,
+      "testOnly": true,
+      "changedPixels": 18514,
+      "meanAbsoluteRgb": 6.534782888576779
+    },
+    {
+      "index": 8,
+      "testOnly": true,
+      "changedPixels": 7282,
+      "meanAbsoluteRgb": 2.7045125234082397
+    },
+    {
+      "index": 9,
+      "testOnly": true,
+      "changedPixels": 1579,
+      "meanAbsoluteRgb": 0.7029833801498128
+    },
+    {
+      "index": 10,
+      "testOnly": true,
+      "changedPixels": 4898,
+      "meanAbsoluteRgb": 1.6365139279026217
+    },
+    {
+      "index": 11,
+      "testOnly": true,
+      "changedPixels": 43816,
+      "meanAbsoluteRgb": 13.362699555243445
+    },
+    {
+      "index": 12,
+      "testOnly": true,
+      "changedPixels": 28323,
+      "meanAbsoluteRgb": 10.453829588014981
+    },
+    {
+      "index": 13,
+      "testOnly": true,
+      "changedPixels": 18257,
+      "meanAbsoluteRgb": 6.443346207865169
+    },
+    {
+      "index": 14,
+      "testOnly": true,
+      "changedPixels": 7277,
+      "meanAbsoluteRgb": 2.698652270599251
+    },
+    {
+      "index": 15,
+      "testOnly": true,
+      "changedPixels": 1753,
+      "meanAbsoluteRgb": 0.7800760767790262
+    }
+  ],
+  "colors": [
+    {
+      "test": "ON",
+      "red": 15436170,
+      "green": 17082317,
+      "blue": 19625358
+    },
+    {
+      "test": "OFF",
+      "red": 5931633,
+      "green": 7414387,
+      "blue": 10379926
+    },
+    {
+      "test": "RGB",
+      "red": 9459137,
+      "green": 14378338,
+      "blue": 19625358
+    },
+    {
+      "test": "RGBW",
+      "red": 13287534,
+      "green": 15198652,
+      "blue": 19703801
+    },
+    {
+      "test": "warm",
+      "red": 15436170,
+      "green": 16145608,
+      "blue": 17013499
+    },
+    {
+      "test": "cool",
+      "red": 15436170,
+      "green": 17073860,
+      "blue": 19580880
+    },
+    {
+      "test": "dim",
+      "red": 14257999,
+      "green": 15667029,
+      "blue": 18132402
+    }
+  ],
+  "cacheChecks": [
+    {
+      "test": "ON",
+      "lastDrawCalls": 319
+    },
+    {
+      "test": "OFF",
+      "lastDrawCalls": 319
+    },
+    {
+      "test": "RGB",
+      "lastDrawCalls": 319
+    },
+    {
+      "test": "RGBW",
+      "lastDrawCalls": 319
+    },
+    {
+      "test": "warm",
+      "lastDrawCalls": 319
+    },
+    {
+      "test": "cool",
+      "lastDrawCalls": 319
+    },
+    {
+      "test": "dim",
+      "lastDrawCalls": 319
+    }
+  ],
+  "reverseActivation": {
+    "changedPixels": 0,
+    "meanAbsoluteRgb": 0
+  },
+  "cameraReturn": {
+    "changedPixels": 0,
+    "meanAbsoluteRgb": 0
+  },
+  "contextRecovery": {
+    "context": "ready",
+    "restores": 1,
+    "changedPixels": 0
+  },
+  "errors": [],
+  "deviceStatuses": {
+    "windowsChromiumFixture": "FIXED",
+    "windowsChromeLiveHA": "AWAITING REAL DEVICE TEST",
+    "iPad": "AWAITING REAL DEVICE TEST",
+    "iPhone": "AWAITING REAL DEVICE TEST"
+  },
+  "soakReal": {
+    "frames": 49479,
+    "fps": 164.9272512125112,
+    "meanFrameMs": 6.063279371045147,
+    "p95FrameMs": 6.100000000034925,
+    "cpuSubmitMs": 0.8543523515033165,
+    "drawCalls": 319,
+    "renderedTriangles": 104517,
+    "quality": "Medium",
+    "backend": "WebGL2",
+    "engine": "PlayCanvas 2.23.2",
+    "resolution": [
+      1280,
+      445
+    ],
+    "shadows": {
+      "atlas": 3072,
+      "localFacePixels": 256,
+      "pcf": 3
+    },
+    "memory": {
+      "bytes": 188988014,
+      "provenance": "engine allocation estimate; not device VRAM"
+    },
+    "loadMs": 656.5,
+    "durationMs": 300000,
+    "measuredAt": "2026-10-14T18:46:13.870Z",
+    "gpuMs": null,
+    "gpuProvenance": "not measured",
+    "hardware": {
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "maxTextureSize": 16384,
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+    },
+    "lights": {
+      "mode": "REAL",
+      "test": "ON",
+      "active": 6,
+      "real": 6,
+      "testSources": 10,
+      "allCastShadows": true,
+      "cached": true
+    },
+    "context": "ready",
+    "contextRestores": 0,
+    "authenticatedLoadToFirstSubmitMs": 989.6999999992549,
+    "buildVersion": "0.3.0-beta.28-local.15"
+  },
+  "browserChecks": {
+    "nativePreviewAndProjects": "PASS with read-only HA transport fixture",
+    "defaultV1": "PASS existing four-node replay",
+    "returnToV1AfterInvalidArtifact": "PASS existing four-node replay, packaged textures; local harness static routes fixed",
+    "haStateFeed": "PASS 6 to 0 to 6, runtime load unchanged",
+    "mouseOrbitAndWheel": "PASS",
+    "projectionsAndPresets": "PASS",
+    "resizePortraitLandscape": "PASS Chromium 390x844 and 844x390; not iOS gestures",
+    "panAndTouch": "AWAITING REAL DEVICE TEST",
+    "backgroundReturn": "AWAITING REAL DEVICE TEST"
+  }
+}

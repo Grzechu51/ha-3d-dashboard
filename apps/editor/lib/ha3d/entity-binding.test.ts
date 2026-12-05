@@ -52,11 +52,14 @@ describe('Home Assistant entity bindings', () => {
     const light = createEntityBinding({ nodeId: 'lamp', entityId: 'light.salon' })
     const sensor = createEntityBinding({ nodeId: 'temp', entityId: 'sensor.temperature' })
     const helper = createEntityBinding({ nodeId: 'mode', entityId: 'input_boolean.night_mode' })
+    const fan = createEntityBinding({ nodeId: 'floor_fan', entityId: 'fan.terrace' })
 
     expect(resolveDashboardInteractionAction(light, 'tap')).toBe('toggle')
     expect(resolveDashboardInteractionAction(light, 'hold')).toBe('more-info')
     expect(resolveDashboardInteractionAction(sensor, 'tap')).toBe('more-info')
     expect(resolveDashboardInteractionAction(helper, 'tap')).toBe('toggle')
+    expect(resolveDashboardInteractionAction(fan, 'tap')).toBe('toggle')
+    expect(resolveDashboardInteractionAction(fan, 'hold')).toBe('more-info')
     expect(resolveDashboardInteractionAction({ ...light, tapAction: 'more-info' }, 'tap')).toBe(
       'more-info',
     )
@@ -97,6 +100,7 @@ describe('Home Assistant entity bindings', () => {
       'sensor',
       'binary_sensor',
       'climate',
+      'fan',
       'input_boolean',
       'input_number',
       'input_select',
@@ -105,6 +109,8 @@ describe('Home Assistant entity bindings', () => {
       'number',
       'select',
       'text',
+      'button',
+      'input_button',
     ])
   })
 })

@@ -22,6 +22,7 @@ import {
 import * as THREE from 'three/webgpu'
 import { hasDrawableGeometry } from '../../lib/drawable-geometry'
 import { PERF_OVERLAY_ENABLED } from '../../lib/gpu-perf'
+import { GRAPHICS_PROFILES, type GraphicsQuality } from '../../lib/graphics-quality'
 import { applyIsolation, clearIsolation } from '../../lib/isolation'
 import { ensureKtx2Support } from '../../lib/ktx2-loader'
 import type { ColorPreset, RenderShading } from '../../lib/materials'
@@ -38,6 +39,7 @@ import { ImmersiveXRPresentationProvider } from '../../xr/presentation-context'
 import { SceneRenderer } from '../renderers/scene-renderer'
 import { BATCH_SPIKE_ENABLED, BatchedMeshSpike } from './batched-mesh-spike'
 import FrameLimiter from './frame-limiter'
+import { GraphicsQualityContext } from './graphics-quality-context'
 import { Lights } from './lights'
 import { PerfMonitor } from './perf-monitor'
 import { PerfPanel } from './perf-panel'
@@ -401,7 +403,19 @@ export interface ViewerImmersiveSession {
   onError?: (cause: unknown) => void
 }
 
+export interface ViewerRenderBackend {
+  id: string
+  create(canvas: HTMLCanvasElement): Promise<{
+    render(scene: THREE.Scene, camera: THREE.Camera): void
+    setSize(width: number, height: number, updateStyle?: boolean): void
+    setPixelRatio(value: number): void
+    dispose(): void
+  }>
+}
+
 interface ViewerProps {
+  renderBackend?: ViewerRenderBackend
+  graphicsQuality?: GraphicsQuality
   children?: React.ReactNode
   hoverStyles?: HoverStyles
   selectionManager?: 'default' | 'custom'
@@ -486,6 +500,7 @@ export type ViewerHandle = {
 const Viewer = forwardRef<ViewerHandle, ViewerProps>(function Viewer(
   {
     children,
+    graphicsQuality,
     hoverStyles = DEFAULT_HOVER_STYLES,
     selectionManager = 'default',
     perf = false,
@@ -502,6 +517,7 @@ const Viewer = forwardRef<ViewerHandle, ViewerProps>(function Viewer(
     disablePostFx = false,
     renderPaused = false,
     immersive,
+    renderBackend,
   },
   ref,
 ) {
@@ -570,6 +586,7 @@ const Viewer = forwardRef<ViewerHandle, ViewerProps>(function Viewer(
   }, [transparent])
 
   const defaultShading = defaultRender?.shading
+  const hasGraphicsQuality = graphicsQuality !== undefined
   const defaultTextures = defaultRender?.textures
   const defaultColorPreset = defaultRender?.colorPreset
   const hasDefaultRender = defaultRender != null
@@ -577,12 +594,17 @@ const Viewer = forwardRef<ViewerHandle, ViewerProps>(function Viewer(
     const ctx = renderContext
     useViewer.getState().setRenderContext(ctx)
     const { shading, shadingByContext, setShading } = useViewer.getState()
-    setShading(shadingByContext[ctx] ?? defaultShading ?? shading)
+    setShading(
+      hasGraphicsQuality ? 'rendered' : (shadingByContext[ctx] ?? defaultShading ?? shading),
+    )
 
     if (!hasDefaultRender || typeof window === 'undefined') return
 
     let persistedState: Record<string, unknown> = {}
-    const rawPreferences = window.localStorage.getItem('viewer-preferences')
+    let rawPreferences: string | null = null
+    try {
+      rawPreferences = window.localStorage.getItem('viewer-preferences')
+    } catch {}
     if (rawPreferences) {
       try {
         const parsed = JSON.parse(rawPreferences)
@@ -603,7 +625,14 @@ const Viewer = forwardRef<ViewerHandle, ViewerProps>(function Viewer(
     if (defaultColorPreset && !('colorPreset' in persistedState)) {
       useViewer.getState().setColorPreset(defaultColorPreset)
     }
-  }, [defaultColorPreset, defaultShading, defaultTextures, hasDefaultRender, renderContext])
+  }, [
+    defaultColorPreset,
+    defaultShading,
+    defaultTextures,
+    hasDefaultRender,
+    hasGraphicsQuality,
+    renderContext,
+  ])
 
   // Coarse-pointer devices (phones/tablets) get a tighter DPR ceiling to keep
   // fragment-shader cost down — saves another ~30% over 1.5x on high-DPI mobile.
@@ -637,17 +666,25 @@ const Viewer = forwardRef<ViewerHandle, ViewerProps>(function Viewer(
       {(perf || PERF_OVERLAY_ENABLED) && <PerfPanel />}
       <Canvas
         ref={subscribeWallBuildInteractions}
-        key={immersiveActive ? 'webgl-xr' : 'webgpu'}
+        key={renderBackend?.id ?? (immersiveActive ? 'webgl-xr' : 'webgpu')}
         camera={{ position: [50, 50, 50], fov: 50 }}
         className={`transition-colors duration-700 ${
           transparentBackground ? 'bg-transparent' : isDark ? 'bg-[#1f2433]' : 'bg-[#fafafa]'
         }`}
-        dpr={[1, maxDpr]}
+        dpr={graphicsQuality ? [...GRAPHICS_PROFILES[graphicsQuality].dpr] : [1, maxDpr]}
         events={pointerEvents}
         frameloop="never"
         gl={
           ((props: { canvas?: HTMLCanvasElement; powerPreference?: RendererPowerPreference }) => {
             const canvas = props.canvas
+            if (renderBackend && canvas) {
+              return renderBackend.create(canvas).catch((error) => {
+                console.error(`[viewer] ${renderBackend.id} initialization failed`, error)
+                onRenderError?.(error)
+                setRendererInitFailed(true)
+                return new Promise<never>(() => undefined)
+              })
+            }
             const cached = canvas ? WEBGPU_RENDERER_CACHE.get(canvas) : undefined
             if (cached) return cached
             const promise = (async () => {
@@ -702,48 +739,54 @@ const Viewer = forwardRef<ViewerHandle, ViewerProps>(function Viewer(
           enabled: shadowsEnabled,
         }}
       >
-        <ImmersiveXRPresentationProvider enabled={immersiveActive}>
-          {ImmersiveSession ? (
-            <ImmersiveSession>
-              <ViewerScene
-                disablePostFx
-                hoverStyles={hoverStyles}
-                immersiveXR
-                renderErrorHandlers={[immersive.onError, onRenderError]}
-                onSceneReadyChange={onSceneReadyChange}
-                perf={perf}
-                sceneReadyKey={sceneReadyKey}
-                sceneReadyMaxWaitMs={sceneReadyMaxWaitMs}
-                selectionManager={selectionManager}
-                useBvh={useBvh}
-                SceneWrapper={immersive.Scene}
-              >
-                {children}
-              </ViewerScene>
-            </ImmersiveSession>
-          ) : (
-            <>
-              <FrameLimiter
-                fps={maxFps}
-                onFrameError={composeRenderErrorHandlers(onRenderError)}
-                paused={renderPaused}
-              />
-              <ViewerScene
-                disablePostFx={disablePostFx}
-                hoverStyles={hoverStyles}
-                renderErrorHandlers={[onRenderError]}
-                onSceneReadyChange={onSceneReadyChange}
-                perf={perf}
-                sceneReadyKey={sceneReadyKey}
-                sceneReadyMaxWaitMs={sceneReadyMaxWaitMs}
-                selectionManager={selectionManager}
-                useBvh={useBvh}
-              >
-                {children}
-              </ViewerScene>
-            </>
-          )}
-        </ImmersiveXRPresentationProvider>
+        <GraphicsQualityContext.Provider
+          value={graphicsQuality ? GRAPHICS_PROFILES[graphicsQuality] : null}
+        >
+          <ImmersiveXRPresentationProvider enabled={immersiveActive}>
+            {ImmersiveSession ? (
+              <ImmersiveSession>
+                <ViewerScene
+                  disablePostFx
+                  customBackend={Boolean(renderBackend)}
+                  hoverStyles={hoverStyles}
+                  immersiveXR
+                  renderErrorHandlers={[immersive.onError, onRenderError]}
+                  onSceneReadyChange={onSceneReadyChange}
+                  perf={perf}
+                  sceneReadyKey={sceneReadyKey}
+                  sceneReadyMaxWaitMs={sceneReadyMaxWaitMs}
+                  selectionManager={selectionManager}
+                  useBvh={useBvh}
+                  SceneWrapper={immersive.Scene}
+                >
+                  {children}
+                </ViewerScene>
+              </ImmersiveSession>
+            ) : (
+              <>
+                <FrameLimiter
+                  fps={maxFps}
+                  onFrameError={composeRenderErrorHandlers(onRenderError)}
+                  paused={renderPaused}
+                />
+                <ViewerScene
+                  disablePostFx={disablePostFx}
+                  customBackend={Boolean(renderBackend)}
+                  hoverStyles={hoverStyles}
+                  renderErrorHandlers={[onRenderError]}
+                  onSceneReadyChange={onSceneReadyChange}
+                  perf={perf}
+                  sceneReadyKey={sceneReadyKey}
+                  sceneReadyMaxWaitMs={sceneReadyMaxWaitMs}
+                  selectionManager={selectionManager}
+                  useBvh={useBvh}
+                >
+                  {children}
+                </ViewerScene>
+              </>
+            )}
+          </ImmersiveXRPresentationProvider>
+        </GraphicsQualityContext.Provider>
       </Canvas>
     </>
   )
@@ -762,6 +805,7 @@ function ViewerScene({
   selectionManager,
   useBvh,
   SceneWrapper,
+  customBackend,
 }: {
   children?: React.ReactNode
   disablePostFx: boolean
@@ -775,6 +819,7 @@ function ViewerScene({
   selectionManager: 'default' | 'custom'
   useBvh: boolean
   SceneWrapper?: ViewerImmersiveSession['Scene']
+  customBackend: boolean
 }) {
   const renderedScene = useBvh ? (
     <SceneBvh>
@@ -801,7 +846,7 @@ function ViewerScene({
       <ViewerCamera immersiveXR={immersiveXR} />
       {immersiveXR && <ImmersiveXRBackground />}
       <PointerRaycastLayers />
-      <GPUDeviceWatcher intentionalWebGL={immersiveXR} />
+      {!customBackend && <GPUDeviceWatcher intentionalWebGL={immersiveXR} />}
       <ToneMappingExposure />
       <SceneReadyTracker
         onSceneReadyChange={onSceneReadyChange}
@@ -811,13 +856,22 @@ function ViewerScene({
       <SceneErrorBoundary handlers={renderErrorHandlers}>
         <Lights />
         {SceneWrapper ? <SceneWrapper>{spatialScene}</SceneWrapper> : spatialScene}
-        {!immersiveXR && <PostProcessing disablePostFx={disablePostFx} hoverStyles={hoverStyles} />}
+        {customBackend ? (
+          <BackendFrame />
+        ) : (
+          !immersiveXR && <PostProcessing disablePostFx={disablePostFx} hoverStyles={hoverStyles} />
+        )}
         {selectionManager === 'default' && <SelectionManager />}
         {(perf || PERF_OVERLAY_ENABLED) && <PerfMonitor />}
         {(perf || PERF_OVERLAY_ENABLED) && <PerfActionSettleSystem />}
       </SceneErrorBoundary>
     </>
   )
+}
+
+function BackendFrame() {
+  useFrame(({ gl, scene, camera }) => gl.render(scene, camera), 9)
+  return null
 }
 
 export default Viewer

@@ -2,6 +2,7 @@
 
 import type { AssetInput } from '@pascal-app/core'
 import { triggerSFX, useDraftNode, useEditor, usePlacementCoordinator } from '@pascal-app/editor'
+import UndersideTool from './underside-tool'
 
 /**
  * Registry-driven item placement tool. Mounted by `ToolManager` when
@@ -45,6 +46,7 @@ function ItemPlacementContent({ selectedItem }: { selectedItem: AssetInput }) {
 function ItemTool() {
   const selectedItem = useEditor((state) => state.selectedItem)
   if (!selectedItem) return null
+  if (selectedItem.attachTo === 'underside') return <UndersideTool asset={selectedItem} />
   return <ItemPlacementContent selectedItem={selectedItem} />
 }
 

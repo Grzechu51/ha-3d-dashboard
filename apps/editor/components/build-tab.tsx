@@ -222,7 +222,7 @@ const DOOR_PLACEMENT_PRESETS = [
  * with the kind's own `def.defaults()`. The "Painting" type swaps in the
  * material-paint panel.
  */
-export function BuildTab() {
+export function BuildTab({ labeled = false }: { labeled?: boolean } = {}) {
   const [mepOpen, setMepOpen] = useState(false)
   const activeTool = useEditor((s) => s.tool)
   const mode = useEditor((s) => s.mode)
@@ -304,21 +304,23 @@ export function BuildTab() {
   // is the source of truth, including entry from another panel.
   const didInitRef = useRef(false)
   useEffect(() => {
-    if (didInitRef.current) return
+    if (labeled || didInitRef.current) return
     didInitRef.current = true
     const ed = useEditor.getState()
     if (ed.mode === 'material-paint' || ed.mode === 'terrain-sculpt') return
     if (ed.mode === 'build' && ed.tool) return
     const firstType = buildTypes.find((t) => t.kind)
     if (firstType) handleTypeClick(firstType)
-  }, [buildTypes, handleTypeClick])
+  }, [buildTypes, handleTypeClick, labeled])
 
   return (
-    <div className="flex h-full flex-col gap-3 p-3">
+    <div className={cn('flex h-full flex-col gap-3 p-3', labeled && 'overflow-y-auto')}>
       <TooltipProvider delayDuration={0} disableHoverableContent>
         <div
-          className="grid gap-1.5"
-          style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(56px, 1fr))' }}
+          className={cn('grid gap-1.5', labeled && 'shrink-0 grid-cols-2')}
+          style={
+            labeled ? undefined : { gridTemplateColumns: 'repeat(auto-fill, minmax(56px, 1fr))' }
+          }
         >
           {buildTypes.map((type) => {
             const active = isTypeActive(type)
@@ -326,11 +328,17 @@ export function BuildTab() {
               <Tooltip key={type.id}>
                 <TooltipTrigger asChild>
                   <button
+                    aria-pressed={active}
                     className={cn(
-                      'group relative flex aspect-square items-center justify-center rounded-xl p-1 transition-all duration-200',
+                      'group relative flex items-center transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+                      labeled
+                        ? 'min-h-11 gap-2 rounded-md px-2 text-left font-medium text-xs'
+                        : 'aspect-square justify-center rounded-xl p-1',
                       active
                         ? 'bg-primary/10 ring-1 ring-primary/50'
-                        : 'bg-muted/40 opacity-70 grayscale hover:bg-muted hover:opacity-100 hover:grayscale-0',
+                        : labeled
+                          ? 'hover:bg-sidebar-accent'
+                          : 'bg-muted/40 opacity-70 grayscale hover:bg-muted hover:opacity-100 hover:grayscale-0',
                     )}
                     onClick={() => {
                       triggerSFX('sfx:menu-click')
@@ -340,16 +348,23 @@ export function BuildTab() {
                     type="button"
                   >
                     <Image
-                      alt={type.label}
-                      className="size-full object-contain transition-transform duration-200 group-hover:scale-110"
+                      alt={labeled ? '' : type.label}
+                      className={
+                        labeled
+                          ? 'size-6 shrink-0 object-contain'
+                          : 'size-full object-contain transition-transform duration-200 group-hover:scale-110'
+                      }
                       height={48}
                       src={type.iconSrc}
                       width={48}
                     />
+                    {labeled ? (
+                      <span>{type.id === 'mep' ? 'Pipes & ducts' : type.label}</span>
+                    ) : null}
                   </button>
                 </TooltipTrigger>
                 <TooltipContent className="pointer-events-none" side="top">
-                  {type.label}
+                  {labeled && type.id === 'mep' ? 'Pipes & ducts' : type.label}
                 </TooltipContent>
               </Tooltip>
             )
@@ -357,387 +372,394 @@ export function BuildTab() {
         </div>
       </TooltipProvider>
 
-      {mode === 'material-paint' ? (
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <MaterialPaintPanel />
-        </div>
-      ) : mode === 'terrain-sculpt' ? (
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <TerrainSculptPanel />
-        </div>
-      ) : mode === 'build' && activeTool === 'window' ? (
-        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
-          <div className="px-0.5 pt-1 font-medium text-muted-foreground text-xs">Window type</div>
-          <div className="grid grid-cols-2 gap-1.5">
-            {WINDOW_PLACEMENT_PRESETS.map((preset) => {
-              const selected = (windowDefaults?.windowType ?? 'fixed') === preset.value
-              return (
-                <button
-                  aria-pressed={selected}
-                  className={cn(
-                    'rounded-lg px-2.5 py-2 text-left font-medium text-xs transition-colors',
-                    selected
-                      ? 'bg-primary/10 text-primary ring-1 ring-primary/50'
-                      : 'bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground',
-                  )}
-                  key={preset.value}
-                  onClick={() => {
-                    triggerSFX('sfx:menu-click')
-                    const current = useEditor.getState().toolDefaults.window ?? {}
-                    useEditor.getState().setToolDefaults('window', {
-                      ...current,
-                      windowType: preset.value,
-                      operationState: 0,
-                      ...(preset.value === 'awning' ? { awningDirection: 'up' } : {}),
-                      ...(preset.value === 'casement'
-                        ? { casementStyle: 'single', hingesSide: 'left' }
-                        : {}),
-                    })
-                  }}
-                  type="button"
-                >
-                  <span className="flex items-center gap-2">
-                    <WindowPresetIcon type={preset.value} />
-                    <span>{preset.label}</span>
-                  </span>
-                </button>
-              )
-            })}
+      <div className={cn('flex min-h-0 flex-1 flex-col', labeled && 'flex-[1_0_auto]')}>
+        {mode === 'material-paint' ? (
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <MaterialPaintPanel />
           </div>
-          <p className="px-0.5 text-[11px] text-muted-foreground leading-relaxed">
-            Choose the construction first, then click a wall to place it. Detailed dimensions, shape
-            and operation remain editable after placement.
-          </p>
-        </div>
-      ) : mode === 'build' && activeTool === 'door' ? (
-        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
-          <div className="px-0.5 pt-1 font-medium text-muted-foreground text-xs">Door type</div>
-          <div className="grid grid-cols-2 gap-1.5">
-            {DOOR_PLACEMENT_PRESETS.map((preset) => {
-              const selected = (doorDefaults?.doorType ?? 'hinged') === preset.value
-              return (
-                <button
-                  aria-pressed={selected}
-                  className={cn(
-                    'rounded-lg px-2.5 py-2 text-left font-medium text-xs transition-colors',
-                    selected
-                      ? 'bg-primary/10 text-primary ring-1 ring-primary/50'
-                      : 'bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground',
-                  )}
-                  key={preset.value}
-                  onClick={() => {
-                    triggerSFX('sfx:menu-click')
-                    const current = useEditor.getState().toolDefaults.door ?? {}
-                    const garage = preset.value.startsWith('garage-')
-                    useEditor.getState().setToolDefaults('door', {
-                      ...current,
-                      doorType: preset.value,
-                      doorCategory: garage ? 'garage' : 'interior',
-                      width: preset.width,
-                      height: preset.height,
-                      leafCount: preset.leafCount,
-                      operationState: 0,
-                    })
-                  }}
-                  type="button"
-                >
-                  <span className="flex items-center gap-2">
-                    <DoorPresetIcon type={preset.value} />
-                    <span>{preset.label}</span>
-                  </span>
-                </button>
-              )
-            })}
+        ) : mode === 'terrain-sculpt' ? (
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <TerrainSculptPanel />
           </div>
-          <p className="px-0.5 text-[11px] text-muted-foreground leading-relaxed">
-            Choose a door construction, then place it on a wall. Detailed hardware and opening
-            behaviour remain editable after placement.
-          </p>
-        </div>
-      ) : mode === 'build' && activeTool === 'stair' ? (
-        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
-          <div className="px-0.5 pt-1 font-medium text-muted-foreground text-xs">Stair type</div>
-          <div className="grid grid-cols-3 gap-1.5">
-            {STAIR_PLACEMENT_PRESETS.map((preset) => {
-              const selected = (stairDefaults?.stairType ?? 'straight') === preset.value
-              return (
-                <button
-                  aria-pressed={selected}
-                  className={cn(
-                    'rounded-lg px-2 py-2 font-medium text-xs transition-colors',
-                    selected
-                      ? 'bg-primary/10 text-primary ring-1 ring-primary/50'
-                      : 'bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground',
-                  )}
-                  key={preset.value}
-                  onClick={() => {
-                    triggerSFX('sfx:menu-click')
-                    const current = useEditor.getState().toolDefaults.stair ?? {}
-                    useEditor.getState().setToolDefaults('stair', {
-                      ...current,
-                      stairType: preset.value,
-                      ...(preset.value === 'spiral'
-                        ? { sweepAngle: Math.PI * 2, innerRadius: 0.15 }
-                        : preset.value === 'curved'
-                          ? { sweepAngle: Math.PI / 2, innerRadius: 0.9 }
-                          : {}),
-                    })
-                  }}
-                  type="button"
-                >
-                  <span className="flex flex-col items-center gap-1">
-                    <StairPresetIcon type={preset.value} />
-                    <span>{preset.label}</span>
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-          <p className="px-0.5 text-[11px] text-muted-foreground leading-relaxed">
-            Choose the stair geometry before placement. Detailed rise, destination, railing and
-            dimensions remain editable after placement.
-          </p>
-        </div>
-      ) : mode === 'build' && (activeTool === 'roof' || isRoofFeatureActive) ? (
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
-          <div className="flex flex-col gap-2">
-            <div className="px-0.5 pt-1 font-medium text-muted-foreground text-xs">Roof type</div>
+        ) : mode === 'build' && activeTool === 'window' ? (
+          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
+            <div className="px-0.5 pt-1 font-medium text-muted-foreground text-xs">Window type</div>
             <div className="grid grid-cols-2 gap-1.5">
-              {ROOF_TYPE_OPTIONS.map((roofType) => {
-                const active = activeTool === 'roof' && activeRoofType === roofType.value
+              {WINDOW_PLACEMENT_PRESETS.map((preset) => {
+                const selected = (windowDefaults?.windowType ?? 'fixed') === preset.value
                 return (
                   <button
-                    aria-pressed={active}
+                    aria-pressed={selected}
                     className={cn(
                       'rounded-lg px-2.5 py-2 text-left font-medium text-xs transition-colors',
-                      active
+                      selected
                         ? 'bg-primary/10 text-primary ring-1 ring-primary/50'
                         : 'bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground',
                     )}
-                    key={roofType.value}
+                    key={preset.value}
                     onClick={() => {
                       triggerSFX('sfx:menu-click')
-                      activateRoofType(roofType.value)
+                      const current = useEditor.getState().toolDefaults.window ?? {}
+                      useEditor.getState().setToolDefaults('window', {
+                        ...current,
+                        windowType: preset.value,
+                        operationState: 0,
+                        ...(preset.value === 'awning' ? { awningDirection: 'up' } : {}),
+                        ...(preset.value === 'casement'
+                          ? { casementStyle: 'single', hingesSide: 'left' }
+                          : {}),
+                      })
                     }}
-                    onMouseEnter={() => triggerSFX('sfx:menu-hover')}
                     type="button"
                   >
-                    {roofType.label}
+                    <span className="flex items-center gap-2">
+                      <WindowPresetIcon type={preset.value} />
+                      <span>{preset.label}</span>
+                    </span>
                   </button>
                 )
               })}
             </div>
-          </div>
-
-          <ToolOptionsPanel
-            className="border-border/50 border-t pt-3"
-            kind="roof"
-            onSelect={() => {
-              const editor = useEditor.getState()
-              if (!(editor.mode === 'build' && editor.tool === 'roof')) activateBuildTool('roof')
-            }}
-          />
-          {activeRoofType === 'conical' && (
-            <p className="border-border/50 border-t px-0.5 pt-3 text-[11px] text-muted-foreground leading-relaxed">
-              Select a curved wall to match its radius and arc.
+            <p className="px-0.5 text-[11px] text-muted-foreground leading-relaxed">
+              Choose the construction first, then click a wall to place it. Detailed dimensions,
+              shape and operation remain editable after placement.
             </p>
-          )}
-
-          {roofFeatures.length > 0 ? (
-            <div className="flex flex-col gap-2 border-border/50 border-t pt-3">
-              <div className="px-0.5 font-medium text-muted-foreground text-xs">
-                Features & extensions
-              </div>
-              <TooltipProvider delayDuration={0} disableHoverableContent>
-                <div
-                  className="grid gap-1.5"
-                  style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(56px, 1fr))' }}
-                >
-                  {roofFeatures.map((feature) => {
-                    const active = mode === 'build' && feature.id === activeRoofFeatureId
-                    return (
-                      <Tooltip key={feature.id}>
-                        <TooltipTrigger asChild>
-                          <button
-                            aria-pressed={active}
-                            className={cn(
-                              'group relative flex aspect-square items-center justify-center rounded-xl p-1 transition-all duration-200',
-                              active
-                                ? 'bg-primary/10 ring-1 ring-primary/50'
-                                : 'bg-muted/40 opacity-70 grayscale hover:bg-muted hover:opacity-100 hover:grayscale-0',
-                            )}
-                            onClick={() => {
-                              triggerSFX('sfx:menu-click')
-                              activateRoofFeatureTool(feature)
-                            }}
-                            onMouseEnter={() => triggerSFX('sfx:menu-hover')}
-                            type="button"
-                          >
-                            <Image
-                              alt={feature.label}
-                              className="size-full object-contain transition-transform duration-200 group-hover:scale-110"
-                              height={48}
-                              src={feature.iconSrc}
-                              width={48}
-                            />
-                          </button>
-                        </TooltipTrigger>
-                        <TooltipContent className="pointer-events-none" side="top">
-                          {feature.label}
-                        </TooltipContent>
-                      </Tooltip>
-                    )
-                  })}
-                </div>
-              </TooltipProvider>
-            </div>
-          ) : null}
-        </div>
-      ) : isKitchenActive ? (
-        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
-          <div className="px-0.5 pt-1 font-medium text-muted-foreground text-xs">Kitchen</div>
-          <TooltipProvider delayDuration={0} disableHoverableContent>
-            <div
-              className="grid gap-1.5 px-0.5"
-              style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(56px, 1fr))' }}
-            >
-              <Tooltip>
-                <TooltipTrigger asChild>
+          </div>
+        ) : mode === 'build' && activeTool === 'door' ? (
+          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
+            <div className="px-0.5 pt-1 font-medium text-muted-foreground text-xs">Door type</div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {DOOR_PLACEMENT_PRESETS.map((preset) => {
+                const selected = (doorDefaults?.doorType ?? 'hinged') === preset.value
+                return (
                   <button
-                    className="group relative flex aspect-square items-center justify-center rounded-xl bg-primary/10 p-1 ring-1 ring-primary/50 transition-all duration-200"
+                    aria-pressed={selected}
+                    className={cn(
+                      'rounded-lg px-2.5 py-2 text-left font-medium text-xs transition-colors',
+                      selected
+                        ? 'bg-primary/10 text-primary ring-1 ring-primary/50'
+                        : 'bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground',
+                    )}
+                    key={preset.value}
                     onClick={() => {
                       triggerSFX('sfx:menu-click')
-                      activateModularCabinetTool()
+                      const current = useEditor.getState().toolDefaults.door ?? {}
+                      const garage = preset.value.startsWith('garage-')
+                      useEditor.getState().setToolDefaults('door', {
+                        ...current,
+                        doorType: preset.value,
+                        doorCategory: garage ? 'garage' : 'interior',
+                        width: preset.width,
+                        height: preset.height,
+                        leafCount: preset.leafCount,
+                        operationState: 0,
+                      })
                     }}
-                    onMouseEnter={() => triggerSFX('sfx:menu-hover')}
                     type="button"
                   >
-                    <Image
-                      alt="Modular Cabinet"
-                      className="size-full object-contain transition-transform duration-200 group-hover:scale-110"
-                      height={48}
-                      src={MODULAR_CABINET_ICON}
-                      width={48}
-                    />
+                    <span className="flex items-center gap-2">
+                      <DoorPresetIcon type={preset.value} />
+                      <span>{preset.label}</span>
+                    </span>
                   </button>
-                </TooltipTrigger>
-                <TooltipContent className="pointer-events-none" side="top">
-                  Modular Cabinet
-                </TooltipContent>
-              </Tooltip>
-            </div>
-          </TooltipProvider>
-        </div>
-      ) : isMepActive ? (
-        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
-          <div className="px-0.5 pt-1 font-medium text-muted-foreground text-xs">MEP</div>
-          <TooltipProvider delayDuration={0} disableHoverableContent>
-            <div
-              className="grid gap-1.5 px-0.5"
-              style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(56px, 1fr))' }}
-            >
-              {MEP_ITEMS.map((item) => {
-                const active = isMepItemActive(item)
-                return (
-                  <Tooltip key={item.id}>
-                    <TooltipTrigger asChild>
-                      <button
-                        aria-pressed={active}
-                        className={cn(
-                          'group relative flex aspect-square items-center justify-center rounded-xl transition-all duration-200',
-                          active
-                            ? 'bg-primary/10 ring-1 ring-primary/50'
-                            : 'bg-muted/40 opacity-70 grayscale hover:bg-muted hover:opacity-100 hover:grayscale-0',
-                        )}
-                        onClick={() => {
-                          triggerSFX('sfx:menu-click')
-                          activateBuildTool(item.kind)
-                        }}
-                        onMouseEnter={() => triggerSFX('sfx:menu-hover')}
-                        type="button"
-                      >
-                        <Image
-                          alt={item.label}
-                          className="size-full object-contain transition-transform duration-200 group-hover:scale-110"
-                          height={48}
-                          src={item.iconSrc}
-                          width={48}
-                        />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent className="pointer-events-none" side="top">
-                      {item.label}
-                    </TooltipContent>
-                  </Tooltip>
                 )
               })}
             </div>
-          </TooltipProvider>
-
-          {(['duct-fitting', 'pipe-fitting'] as const)
-            .filter((kind) => (kind === 'duct-fitting' ? ductContext : pipeContext))
-            .map((kind) => (
-              <ToolOptionsPanel
-                active={activeTool === kind}
-                key={kind}
-                getChoiceThumbnail={(option, value) => {
-                  if (option.id !== 'fittingType') return undefined
-                  if (kind === 'duct-fitting' && value === 'elbow')
-                    return '/icons/duct-fitting.webp'
-                  return `/icons/fittings/${kind === 'duct-fitting' ? 'duct' : 'pipe'}-${value}.webp`
-                }}
-                kind={kind}
-                onSelect={(option, value) => {
-                  if (activeTool !== kind) {
-                    const defaults = useEditor.getState().toolDefaults[kind]
-                    activateBuildTool(kind)
-                    if (defaults) useEditor.getState().setToolDefaults(kind, defaults)
-                  }
-                  option.set(value)
-                }}
-              />
-            ))}
-
-          {liquidLineContext ? (
-            <div className="flex flex-col gap-1.5">
-              <span className="text-muted-foreground text-xs">Liquid Line</span>
-              <button
-                className={cn(
-                  'flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-all duration-200',
-                  follow ? 'bg-primary/10 ring-1 ring-primary/50' : 'bg-muted/40 hover:bg-muted',
-                )}
-                onClick={() => {
-                  triggerSFX('sfx:menu-click')
-                  toggleFollow()
-                }}
-                onMouseEnter={() => triggerSFX('sfx:menu-hover')}
-                type="button"
-              >
-                <span>Follow lineset</span>
-                <span className="text-muted-foreground text-xs">{follow ? 'On' : 'Off'}</span>
-              </button>
-              <span className="px-1 text-[11px] text-muted-foreground">
-                {follow
-                  ? 'Click a lineset to lay the line beside it.'
-                  : 'Trace a line alongside an existing lineset (F).'}
-              </span>
+            <p className="px-0.5 text-[11px] text-muted-foreground leading-relaxed">
+              Choose a door construction, then place it on a wall. Detailed hardware and opening
+              behaviour remain editable after placement.
+            </p>
+          </div>
+        ) : mode === 'build' && activeTool === 'stair' ? (
+          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
+            <div className="px-0.5 pt-1 font-medium text-muted-foreground text-xs">Stair type</div>
+            <div className="grid grid-cols-3 gap-1.5">
+              {STAIR_PLACEMENT_PRESETS.map((preset) => {
+                const selected = (stairDefaults?.stairType ?? 'straight') === preset.value
+                return (
+                  <button
+                    aria-pressed={selected}
+                    className={cn(
+                      'rounded-lg px-2 py-2 font-medium text-xs transition-colors',
+                      selected
+                        ? 'bg-primary/10 text-primary ring-1 ring-primary/50'
+                        : 'bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground',
+                    )}
+                    key={preset.value}
+                    onClick={() => {
+                      triggerSFX('sfx:menu-click')
+                      const current = useEditor.getState().toolDefaults.stair ?? {}
+                      useEditor.getState().setToolDefaults('stair', {
+                        ...current,
+                        stairType: preset.value,
+                        ...(preset.value === 'spiral'
+                          ? { sweepAngle: Math.PI * 2, innerRadius: 0.15 }
+                          : preset.value === 'curved'
+                            ? { sweepAngle: Math.PI / 2, innerRadius: 0.9 }
+                            : {}),
+                      })
+                    }}
+                    type="button"
+                  >
+                    <span className="flex flex-col items-center gap-1">
+                      <StairPresetIcon type={preset.value} />
+                      <span>{preset.label}</span>
+                    </span>
+                  </button>
+                )
+              })}
             </div>
-          ) : null}
-        </div>
-      ) : mode === 'build' && activeTool ? (
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <ToolOptionsPanel
-            kind={activeTool}
-            onSelect={() => {
-              if (
-                !(useEditor.getState().mode === 'build' && useEditor.getState().tool === activeTool)
-              ) {
-                activateBuildTool(activeTool)
-              }
-            }}
-          />
-        </div>
-      ) : null}
+            <p className="px-0.5 text-[11px] text-muted-foreground leading-relaxed">
+              Choose the stair geometry before placement. Detailed rise, destination, railing and
+              dimensions remain editable after placement.
+            </p>
+          </div>
+        ) : mode === 'build' && (activeTool === 'roof' || isRoofFeatureActive) ? (
+          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
+            <div className="flex flex-col gap-2">
+              <div className="px-0.5 pt-1 font-medium text-muted-foreground text-xs">Roof type</div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {ROOF_TYPE_OPTIONS.map((roofType) => {
+                  const active = activeTool === 'roof' && activeRoofType === roofType.value
+                  return (
+                    <button
+                      aria-pressed={active}
+                      className={cn(
+                        'rounded-lg px-2.5 py-2 text-left font-medium text-xs transition-colors',
+                        active
+                          ? 'bg-primary/10 text-primary ring-1 ring-primary/50'
+                          : 'bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground',
+                      )}
+                      key={roofType.value}
+                      onClick={() => {
+                        triggerSFX('sfx:menu-click')
+                        activateRoofType(roofType.value)
+                      }}
+                      onMouseEnter={() => triggerSFX('sfx:menu-hover')}
+                      type="button"
+                    >
+                      {roofType.label}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            <ToolOptionsPanel
+              className="border-border/50 border-t pt-3"
+              kind="roof"
+              onSelect={() => {
+                const editor = useEditor.getState()
+                if (!(editor.mode === 'build' && editor.tool === 'roof')) activateBuildTool('roof')
+              }}
+            />
+            {activeRoofType === 'conical' && (
+              <p className="border-border/50 border-t px-0.5 pt-3 text-[11px] text-muted-foreground leading-relaxed">
+                Select a curved wall to match its radius and arc.
+              </p>
+            )}
+
+            {roofFeatures.length > 0 ? (
+              <div className="flex flex-col gap-2 border-border/50 border-t pt-3">
+                <div className="px-0.5 font-medium text-muted-foreground text-xs">
+                  Features & extensions
+                </div>
+                <TooltipProvider delayDuration={0} disableHoverableContent>
+                  <div
+                    className="grid gap-1.5"
+                    style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(56px, 1fr))' }}
+                  >
+                    {roofFeatures.map((feature) => {
+                      const active = mode === 'build' && feature.id === activeRoofFeatureId
+                      return (
+                        <Tooltip key={feature.id}>
+                          <TooltipTrigger asChild>
+                            <button
+                              aria-pressed={active}
+                              className={cn(
+                                'group relative flex aspect-square items-center justify-center rounded-xl p-1 transition-all duration-200',
+                                active
+                                  ? 'bg-primary/10 ring-1 ring-primary/50'
+                                  : 'bg-muted/40 opacity-70 grayscale hover:bg-muted hover:opacity-100 hover:grayscale-0',
+                              )}
+                              onClick={() => {
+                                triggerSFX('sfx:menu-click')
+                                activateRoofFeatureTool(feature)
+                              }}
+                              onMouseEnter={() => triggerSFX('sfx:menu-hover')}
+                              type="button"
+                            >
+                              <Image
+                                alt={feature.label}
+                                className="size-full object-contain transition-transform duration-200 group-hover:scale-110"
+                                height={48}
+                                src={feature.iconSrc}
+                                width={48}
+                              />
+                            </button>
+                          </TooltipTrigger>
+                          <TooltipContent className="pointer-events-none" side="top">
+                            {feature.label}
+                          </TooltipContent>
+                        </Tooltip>
+                      )
+                    })}
+                  </div>
+                </TooltipProvider>
+              </div>
+            ) : null}
+          </div>
+        ) : isKitchenActive ? (
+          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
+            <div className="px-0.5 pt-1 font-medium text-muted-foreground text-xs">Kitchen</div>
+            <TooltipProvider delayDuration={0} disableHoverableContent>
+              <div
+                className="grid gap-1.5 px-0.5"
+                style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(56px, 1fr))' }}
+              >
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      className="group relative flex aspect-square items-center justify-center rounded-xl bg-primary/10 p-1 ring-1 ring-primary/50 transition-all duration-200"
+                      onClick={() => {
+                        triggerSFX('sfx:menu-click')
+                        activateModularCabinetTool()
+                      }}
+                      onMouseEnter={() => triggerSFX('sfx:menu-hover')}
+                      type="button"
+                    >
+                      <Image
+                        alt="Modular Cabinet"
+                        className="size-full object-contain transition-transform duration-200 group-hover:scale-110"
+                        height={48}
+                        src={MODULAR_CABINET_ICON}
+                        width={48}
+                      />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent className="pointer-events-none" side="top">
+                    Modular Cabinet
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+            </TooltipProvider>
+          </div>
+        ) : isMepActive ? (
+          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
+            <div className="px-0.5 pt-1 font-medium text-muted-foreground text-xs">
+              {labeled ? 'Pipes & ducts' : 'MEP'}
+            </div>
+            <TooltipProvider delayDuration={0} disableHoverableContent>
+              <div
+                className="grid gap-1.5 px-0.5"
+                style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(56px, 1fr))' }}
+              >
+                {MEP_ITEMS.map((item) => {
+                  const active = isMepItemActive(item)
+                  return (
+                    <Tooltip key={item.id}>
+                      <TooltipTrigger asChild>
+                        <button
+                          aria-pressed={active}
+                          className={cn(
+                            'group relative flex aspect-square items-center justify-center rounded-xl transition-all duration-200',
+                            active
+                              ? 'bg-primary/10 ring-1 ring-primary/50'
+                              : 'bg-muted/40 opacity-70 grayscale hover:bg-muted hover:opacity-100 hover:grayscale-0',
+                          )}
+                          onClick={() => {
+                            triggerSFX('sfx:menu-click')
+                            activateBuildTool(item.kind)
+                          }}
+                          onMouseEnter={() => triggerSFX('sfx:menu-hover')}
+                          type="button"
+                        >
+                          <Image
+                            alt={item.label}
+                            className="size-full object-contain transition-transform duration-200 group-hover:scale-110"
+                            height={48}
+                            src={item.iconSrc}
+                            width={48}
+                          />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent className="pointer-events-none" side="top">
+                        {item.label}
+                      </TooltipContent>
+                    </Tooltip>
+                  )
+                })}
+              </div>
+            </TooltipProvider>
+
+            {(['duct-fitting', 'pipe-fitting'] as const)
+              .filter((kind) => (kind === 'duct-fitting' ? ductContext : pipeContext))
+              .map((kind) => (
+                <ToolOptionsPanel
+                  active={activeTool === kind}
+                  key={kind}
+                  getChoiceThumbnail={(option, value) => {
+                    if (option.id !== 'fittingType') return undefined
+                    if (kind === 'duct-fitting' && value === 'elbow')
+                      return '/icons/duct-fitting.webp'
+                    return `/icons/fittings/${kind === 'duct-fitting' ? 'duct' : 'pipe'}-${value}.webp`
+                  }}
+                  kind={kind}
+                  onSelect={(option, value) => {
+                    if (activeTool !== kind) {
+                      const defaults = useEditor.getState().toolDefaults[kind]
+                      activateBuildTool(kind)
+                      if (defaults) useEditor.getState().setToolDefaults(kind, defaults)
+                    }
+                    option.set(value)
+                  }}
+                />
+              ))}
+
+            {liquidLineContext ? (
+              <div className="flex flex-col gap-1.5">
+                <span className="text-muted-foreground text-xs">Liquid Line</span>
+                <button
+                  className={cn(
+                    'flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-all duration-200',
+                    follow ? 'bg-primary/10 ring-1 ring-primary/50' : 'bg-muted/40 hover:bg-muted',
+                  )}
+                  onClick={() => {
+                    triggerSFX('sfx:menu-click')
+                    toggleFollow()
+                  }}
+                  onMouseEnter={() => triggerSFX('sfx:menu-hover')}
+                  type="button"
+                >
+                  <span>Follow lineset</span>
+                  <span className="text-muted-foreground text-xs">{follow ? 'On' : 'Off'}</span>
+                </button>
+                <span className="px-1 text-[11px] text-muted-foreground">
+                  {follow
+                    ? 'Click a lineset to lay the line beside it.'
+                    : 'Trace a line alongside an existing lineset (F).'}
+                </span>
+              </div>
+            ) : null}
+          </div>
+        ) : mode === 'build' && activeTool ? (
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <ToolOptionsPanel
+              kind={activeTool}
+              onSelect={() => {
+                if (
+                  !(
+                    useEditor.getState().mode === 'build' &&
+                    useEditor.getState().tool === activeTool
+                  )
+                ) {
+                  activateBuildTool(activeTool)
+                }
+              }}
+            />
+          </div>
+        ) : null}
+      </div>
     </div>
   )
 }

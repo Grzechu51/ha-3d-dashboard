@@ -1,0 +1,13 @@
+{
+  "name": "ha3d-v2-renderer-poc",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "playcanvas": "2.23.2",
+    "three": "0.186.1",
+    "watlas": "1.0.1"
+  }
+}

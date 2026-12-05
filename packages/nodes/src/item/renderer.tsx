@@ -3,11 +3,9 @@
 import {
   type AnimationEffect,
   type AnyNodeId,
-  deriveSlotId,
   getScaledDimensions,
   type Interactive,
   type ItemNode,
-  isSlotMaterialName,
   itemClipRegistry,
   LIBRARY_MATERIAL_REF_PREFIX,
   type LightEffect,
@@ -29,6 +27,7 @@ import {
   glassMaterial,
   NodeRenderer,
   type RenderShading,
+  resolveAssetUrl,
   resolveCdnUrl,
   resolveMaterialRef,
   stampPascalTextureRef,
@@ -58,6 +57,7 @@ import { positionLocal, smoothstep, time } from 'three/tsl'
 import { BlockFaceHostFrame } from '../shared/block-face-host'
 import { canRegisterItemLight } from '../shared/item-light-placement'
 import { RoofFaceHostFrame } from '../shared/roof-face-host'
+import { itemHasAuthoredSlots, itemMaterialSlot } from './material-slot'
 import { cancelItemModelLoad, getUnavailableItemAsset, ItemGLTFLoader } from './model-loader'
 
 type MutableMaterial = Material & {
@@ -91,9 +91,6 @@ type ItemMeshUserData = Mesh['userData'] & {
 
 type SceneMaterials = ReturnType<typeof useScene.getState>['materials']
 
-const getAuthoredSlotId = (material: Material): string | null =>
-  isSlotMaterialName(material.name) ? deriveSlotId(material.name) : null
-
 function curatedRefFromMaterial(material: Material): string | undefined {
   const raw = (material.userData as { pascal_material?: unknown }).pascal_material
   if (typeof raw !== 'string' || raw.length === 0) return undefined
@@ -103,7 +100,7 @@ function curatedRefFromMaterial(material: Material): string | undefined {
   return toLibraryMaterialRef(raw)
 }
 
-const captureItemMeshMaterials = (mesh: Mesh): CapturedItemMaterialData => {
+const captureItemMeshMaterials = (mesh: Mesh, body: boolean): CapturedItemMaterialData => {
   const userData = mesh.userData as ItemMeshUserData
   const captured = userData.pascalItemMaterialCapture
   if (captured?.captured) {
@@ -113,7 +110,7 @@ const captureItemMeshMaterials = (mesh: Mesh): CapturedItemMaterialData => {
 
   if (Array.isArray(mesh.material)) {
     const authoredMaterials = mesh.material.slice()
-    const slotIds = authoredMaterials.map(getAuthoredSlotId)
+    const slotIds = authoredMaterials.map((material) => itemMaterialSlot(material, body))
     const curatedRefs = authoredMaterials.map(curatedRefFromMaterial)
     const next: CapturedItemMaterialData = {
       captured: true,
@@ -126,7 +123,7 @@ const captureItemMeshMaterials = (mesh: Mesh): CapturedItemMaterialData => {
     return next
   }
 
-  const slotId = getAuthoredSlotId(mesh.material)
+  const slotId = itemMaterialSlot(mesh.material, body)
   const curatedRef = curatedRefFromMaterial(mesh.material)
   const next: CapturedItemMaterialData = {
     captured: true,
@@ -320,6 +317,24 @@ const useItemGltf = (url: string): LoadedItemGltf => {
   }, [gltf, url])
 }
 
+function useItemModelUrl(src: string): string | null | undefined {
+  const stored = src.startsWith('asset://')
+  const [resolved, setResolved] = useState<{ src: string; url: string | null }>()
+
+  useEffect(() => {
+    if (!stored) return
+    let active = true
+    void resolveAssetUrl(src).then((url) => {
+      if (active) setResolved({ src, url })
+    })
+    return () => {
+      active = false
+    }
+  }, [src, stored])
+
+  return stored ? (resolved?.src === src ? resolved.url : undefined) : resolveCdnUrl(src)
+}
+
 type DeferredUnavailableCleanup = {
   consumers: number
   timer: ReturnType<typeof setTimeout> | null
@@ -373,7 +388,7 @@ const UnavailableItemModel = ({
     retainUnavailableConsumer(unavailableFailureConsumers, node.id)
     if (url) retainUnavailableConsumer(unavailableAssetConsumers, url)
     markSettled()
-    useViewer.getState().reportItemLoadFailure(node.id, url)
+    useViewer.getState().reportItemLoadFailure(node.id, url || node.asset.src)
     return () => {
       releaseUnavailableConsumer(unavailableFailureConsumers, node.id, () =>
         useViewer.getState().clearItemLoadFailure(node.id),
@@ -385,7 +400,7 @@ const UnavailableItemModel = ({
         })
       }
     }
-  }, [markSettled, node.id, url])
+  }, [markSettled, node.asset.src, node.id, url])
 
   return <BrokenItemFallback node={node} />
 }
@@ -403,7 +418,7 @@ const ModelWithRetry = ({
   setSettled: (value: boolean) => void
 }) => {
   const [renderFailed, setRenderFailed] = useState(false)
-  const url = resolveCdnUrl(node.asset.src) || ''
+  const url = useItemModelUrl(node.asset.src)
   const markSettled = useCallback(() => setSettled(true), [setSettled])
 
   // Clear before child passive completion effects; a parent passive clear would run after them.
@@ -414,11 +429,12 @@ const ModelWithRetry = ({
   useEffect(() => {
     if (!renderFailed) return
     markSettled()
-    useViewer.getState().reportItemLoadFailure(node.id, url)
+    useViewer.getState().reportItemLoadFailure(node.id, url ?? node.asset.src)
     return () => useViewer.getState().clearItemLoadFailure(node.id)
-  }, [markSettled, node.id, renderFailed, url])
+  }, [markSettled, node.asset.src, node.id, renderFailed, url])
 
-  if (!url) return <UnavailableItemModel markSettled={markSettled} node={node} url={url} />
+  if (url === undefined) return <PreviewModel node={node} />
+  if (!url) return <UnavailableItemModel markSettled={markSettled} node={node} url="" />
 
   return (
     <ErrorBoundary
@@ -427,7 +443,7 @@ const ModelWithRetry = ({
       scope="item-model"
     >
       <Suspense fallback={<PreviewModel node={node} />}>
-        <ModelRenderer markSettled={markSettled} node={node} />
+        <ModelRenderer markSettled={markSettled} node={node} url={url} />
       </Suspense>
     </ErrorBoundary>
   )
@@ -531,8 +547,8 @@ const PreviewModel = ({ node }: { node: ItemNode }) => {
   )
 }
 
-const LoadedItemPreview = ({ node }: { node: ItemNode }) => {
-  const gltf = useItemGltf(resolveCdnUrl(node.asset.src) || '')
+const LoadedItemPreview = ({ node, url }: { node: ItemNode; url: string }) => {
+  const gltf = useItemGltf(url)
   if (getUnavailableItemAsset(gltf)) return <PreviewModel node={node} />
   return (
     <group rotation={node.rotation} scale={node.scale}>
@@ -548,12 +564,12 @@ const LoadedItemPreview = ({ node }: { node: ItemNode }) => {
 }
 
 export const ItemPreview = ({ node }: { node: ItemNode }) => {
-  const url = resolveCdnUrl(node.asset.src) || ''
+  const url = useItemModelUrl(node.asset.src)
   if (!url) return <PreviewModel node={node} />
   return (
     <Suspense fallback={<PreviewModel node={node} />}>
       <ErrorBoundary fallback={<PreviewModel node={node} />} scope="item-preview-model">
-        <LoadedItemPreview node={node} />
+        <LoadedItemPreview node={node} url={url} />
       </ErrorBoundary>
     </Suspense>
   )
@@ -579,8 +595,16 @@ const ClearPreviewModel = ({ node }: { node: ItemNode }) => {
   )
 }
 
-const ModelRenderer = ({ node, markSettled }: { node: ItemNode; markSettled: () => void }) => {
-  const gltf = useItemGltf(resolveCdnUrl(node.asset.src) || '')
+const ModelRenderer = ({
+  node,
+  markSettled,
+  url,
+}: {
+  node: ItemNode
+  markSettled: () => void
+  url: string
+}) => {
+  const gltf = useItemGltf(url)
   const unavailable = getUnavailableItemAsset(gltf)
   if (unavailable) {
     return <UnavailableItemModel markSettled={markSettled} node={node} url={unavailable.url} />
@@ -598,6 +622,7 @@ const LoadedModelRenderer = ({
   markSettled: () => void
 }) => {
   const ref = useRef<Group>(null!)
+  const body = useMemo(() => !itemHasAuthoredSlots(scene), [scene])
 
   // Mounting past the suspense gate means the GLB resolved — the item's build
   // work is done (`ItemSystem` may clear its dirty mark, scene-ready may fire).
@@ -648,7 +673,7 @@ const LoadedModelRenderer = ({
         child.visible = false
       }
 
-      const captured = captureItemMeshMaterials(mesh)
+      const captured = captureItemMeshMaterials(mesh, body)
       if (mesh.name !== 'cutout') meshEntries.push({ mesh, captured })
     })
 
@@ -689,7 +714,7 @@ const LoadedModelRenderer = ({
       mesh.castShadow = !hasGlass
       mesh.receiveShadow = !hasGlass
     }
-  }, [shading, textures, colorPreset, node.slots, sceneMaterials])
+  }, [shading, textures, colorPreset, node.slots, sceneMaterials, body])
 
   const interactive = interactiveRef.current
   const animEffect =

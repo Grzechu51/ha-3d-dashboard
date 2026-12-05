@@ -101,6 +101,116 @@ function sequentialServer(
 }
 
 describe('Home Assistant project session', () => {
+  test('a failed teardown flush still waits for accepted writes before disposing', async () => {
+    const configuration = new TestConfiguration()
+    const blocked = Promise.withResolvers<void>()
+    const started = Promise.withResolvers<void>()
+    const server = sequentialServer({
+      onSave: async (_message, number) => {
+        if (number === 1) {
+          started.resolve()
+          await blocked.promise
+        }
+      },
+    })
+    const session = createHomeAssistantProjectSession(server.host, 'main_house', { configuration })
+    await session.load()
+    const first = session.saveScene(EMPTY_SCENE)
+    await started.promise
+    const queued = session.saveScene(EMPTY_SCENE)
+    const disposal = session.dispose({
+      flushScene: async () => {
+        throw new Error('blocked scene flush')
+      },
+    })
+    await Bun.sleep(0)
+    expect(session.getSnapshot().status).not.toBe('disposed')
+    blocked.resolve()
+    await Promise.all([first, queued])
+    await expect(disposal).rejects.toThrow('blocked scene flush')
+    expect(session.getSnapshot()).toMatchObject({ status: 'disposed', revision: 3 })
+  })
+
+  test('dispose drains configuration before its debounce and freezes the departing config', async () => {
+    const configuration = new TestConfiguration()
+    const server = sequentialServer()
+    const session = createHomeAssistantProjectSession(server.host, 'main_house', { configuration })
+    await session.load()
+    configuration.set({ version: 1, bindings: [{ nodeId: 'lamp', entityId: 'light.departing' }] })
+    const disposal = session.dispose()
+    configuration.reset()
+    await disposal
+    const saves = server.messages.filter(
+      (message) => message.type === 'ha_3d_dashboard/project/save',
+    )
+    expect(saves).toHaveLength(1)
+    expect(saves[0]?.ha_config).toMatchObject({ bindings: [{ entityId: 'light.departing' }] })
+    expect(session.getSnapshot()).toMatchObject({ status: 'disposed', revision: 2 })
+  })
+
+  test('dispose drains accepted queued scenes and the final configuration on fresh revisions', async () => {
+    const configuration = new TestConfiguration()
+    const blocked = Promise.withResolvers<void>()
+    const started = Promise.withResolvers<void>()
+    const server = sequentialServer({
+      onSave: async (_message, number) => {
+        if (number === 1) {
+          started.resolve()
+          await blocked.promise
+        }
+      },
+    })
+    const session = createHomeAssistantProjectSession(server.host, 'main_house', { configuration })
+    await session.load()
+    const first = session.saveScene(EMPTY_SCENE)
+    await started.promise
+    const latest: SceneGraph = {
+      nodes: { site: { id: 'site', type: 'site' } },
+      rootNodeIds: ['site'],
+    }
+    const queued = session.saveScene(latest)
+    configuration.set({ version: 1, bindings: [{ nodeId: 'lamp', entityId: 'light.latest' }] })
+    const disposal = session.dispose()
+    expect(session.dispose()).toBe(disposal)
+    configuration.reset()
+    blocked.resolve()
+    await Promise.all([first, queued, disposal])
+    const saves = server.messages.filter(
+      (message) => message.type === 'ha_3d_dashboard/project/save',
+    )
+    expect(saves.map((message) => message.expected_revision)).toEqual([1, 2])
+    expect(saves.at(-1)).toMatchObject({
+      scene: latest,
+      ha_config: { bindings: [{ entityId: 'light.latest' }] },
+    })
+    expect(session.getSnapshot()).toMatchObject({ status: 'disposed', revision: 3 })
+    expect(() => session.saveScene(EMPTY_SCENE)).toThrow('disposed')
+  })
+
+  test('dispose reports transport failures and conflicts without retrying a newer server', async () => {
+    for (const code of ['version_conflict', 'connection_lost']) {
+      const configuration = new TestConfiguration()
+      let saves = 0
+      const host: HomeAssistantProjectApiHost = {
+        callWS: async <T>(message: Readonly<Record<string, unknown>>) => {
+          if (message.type === 'ha_3d_dashboard/project/get') return wireProject() as T
+          saves += 1
+          throw { code, message: 'save rejected' }
+        },
+      }
+      const session = createHomeAssistantProjectSession(host, 'main_house', { configuration })
+      await session.load()
+      configuration.set({ version: 1, bindings: [{ nodeId: 'lamp', entityId: 'light.latest' }] })
+      await expect(session.dispose()).rejects.toMatchObject({ code })
+      expect(saves).toBe(1)
+      expect(session.getSnapshot()).toMatchObject({
+        status: 'disposed',
+        revision: 1,
+        errorCode: code,
+      })
+    }
+  })
+
   test('load restores HA configuration without writing it back', async () => {
     const configuration = new TestConfiguration()
     const server = sequentialServer({

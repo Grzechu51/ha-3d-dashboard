@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+from copy import deepcopy
 from pathlib import Path
 import sys
 import unittest
@@ -23,6 +24,22 @@ ProjectVersionConflictError = _MODEL.ProjectVersionConflictError
 
 
 class ProjectCollectionTests(unittest.TestCase):
+    def test_switch_channels_round_trip_and_validate(self) -> None:
+        bindings = [
+            {"nodeId": "item_double", "entityId": f"switch.{channel}", "channel": channel}
+            for channel in ("left", "right")
+        ]
+        collection = ProjectCollection()
+        collection.create(project_id="double", name="Double switch", ha_config={"version": 1, "bindings": bindings})
+        restored, ignored = ProjectCollection.from_storage(collection.export())
+        self.assertEqual(ignored, ())
+        self.assertEqual(restored.get("double")["ha_config"]["bindings"], bindings)
+        for patch in ({"channel": "center"}, {"entityId": "cover.invalid"}, {"channel": None}):
+            with self.subTest(patch=patch), self.assertRaisesRegex(InvalidProjectError, "channel"):
+                ProjectCollection().create(project_id="double", name="Double switch", ha_config={
+                    "version": 1, "bindings": [{**bindings[0], **patch}],
+                })
+
     def test_create_list_and_get_are_defensive(self) -> None:
         collection = ProjectCollection(clock=lambda: "2026-09-29T10:00:00+00:00")
         created = collection.create(
@@ -197,6 +214,9 @@ class ProjectCollectionTests(unittest.TestCase):
                     {"nodeId": "mode", "entityId": "input_boolean.night_mode"},
                     {"nodeId": "target", "entityId": "input_number.target_temperature"},
                     {"nodeId": "scene", "entityId": "input_select.scene"},
+                    {"nodeId": "knx", "entityId": "button.knx_scene"},
+                    {"nodeId": "helper", "entityId": "input_button.press_test"},
+                    {"nodeId": "floor_fan", "entityId": "fan.terrace"},
                 ],
             },
         )
@@ -207,6 +227,9 @@ class ProjectCollectionTests(unittest.TestCase):
                 "input_boolean.night_mode",
                 "input_number.target_temperature",
                 "input_select.scene",
+                "button.knx_scene",
+                "input_button.press_test",
+                "fan.terrace",
             ],
         )
 
@@ -432,7 +455,7 @@ class ProjectCollectionTests(unittest.TestCase):
                 },
             )
 
-    def test_storage_reload_keeps_good_projects_and_drops_bad_entries(self) -> None:
+    def test_storage_reload_keeps_good_projects_and_preserves_bad_entries(self) -> None:
         collection = ProjectCollection(clock=lambda: "2026-09-29T10:00:00+00:00")
         collection.create(project_id="main", name="Main")
         payload = collection.export()
@@ -445,6 +468,56 @@ class ProjectCollectionTests(unittest.TestCase):
 
         self.assertEqual(restored.get("main")["name"], "Main")
         self.assertEqual(ignored, ("broken",))
+        self.assertEqual(restored.export(), payload)
+
+    def test_unknown_records_survive_all_healthy_mutations(self) -> None:
+        for schema in ("project", "ha_config"):
+            for operation in ("rename", "save", "create", "delete"):
+                with self.subTest(schema=schema, operation=operation):
+                    original = ProjectCollection()
+                    original.create(project_id="healthy", name="Healthy")
+                    original.create(project_id="future", name="Future")
+                    payload = original.export()
+                    future = payload["projects"]["future"]
+                    if schema == "project":
+                        future["schema_version"] = 2
+                    else:
+                        future["ha_config"]["version"] = 2
+                    future["recovery"] = {"opaque": [1, {"value": "keep me"}]}
+                    payload["future_root_field"] = {"unknown": True}
+                    expected = deepcopy(future)
+                    restored, ignored = ProjectCollection.from_storage(payload)
+                    self.assertEqual(ignored, ("future",))
+                    payload["projects"]["future"]["recovery"] = None
+                    if operation == "rename":
+                        restored.save("healthy", expected_revision=1, name="Renamed")
+                    elif operation == "save":
+                        restored.save("healthy", expected_revision=1,
+                                      scene={"nodes": {}, "rootNodeIds": []})
+                    elif operation == "create":
+                        restored.create(project_id="new", name="New")
+                    else:
+                        restored.delete("healthy", expected_revision=1)
+                    exported = restored.export()
+                    self.assertEqual(exported["projects"]["future"], expected)
+                    self.assertEqual(exported["future_root_field"], {"unknown": True})
+                    with self.assertRaises(ProjectAlreadyExistsError):
+                        restored.create(project_id="future", name="Replacement")
+
+    def test_unknown_root_is_preserved_and_blocks_mutations(self) -> None:
+        for raw in ({"schema_version": 2, "projects": {"future": {"opaque": 1}}},
+                    {"schema_version": 1, "projects": []}, ["opaque"], {}):
+            with self.subTest(raw=raw):
+                restored, ignored = ProjectCollection.from_storage(raw)
+                self.assertEqual(ignored, ("<root>",))
+                for mutate in (
+                    lambda: restored.create(project_id="new", name="New"),
+                    lambda: restored.save("future", expected_revision=1, name="Renamed"),
+                    lambda: restored.delete("future", expected_revision=1),
+                ):
+                    with self.assertRaises(InvalidProjectError):
+                        mutate()
+                self.assertEqual(restored.export(), raw)
 
 
 if __name__ == "__main__":

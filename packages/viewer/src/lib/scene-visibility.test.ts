@@ -9,7 +9,12 @@ import {
   SHADOW_ONLY_LAYER,
   setSurfaceRaycastLayers,
 } from './layers'
-import { hideFromScene, showInScene, temporarilyShowShadowOnly } from './scene-visibility'
+import {
+  hideFromScene,
+  showInScene,
+  temporarilyShowShadowOnly,
+  unbatchedSceneMask,
+} from './scene-visibility'
 
 function sceneObject(): THREE.Object3D {
   const obj = new THREE.Object3D()
@@ -18,6 +23,19 @@ function sceneObject(): THREE.Object3D {
 }
 
 describe('scene visibility', () => {
+  test('semantic rendering bypasses batching while retaining isolation and solo without changing source masks', () => {
+    const obj = sceneObject()
+    hideFromScene(obj, 'wall-batched')
+    const batched = obj.layers.mask
+    expect(unbatchedSceneMask(obj)).toBe(1 << SCENE_LAYER)
+    expect(obj.layers.mask).toBe(batched)
+    hideFromScene(obj, 'isolated')
+    expect(unbatchedSceneMask(obj) & (1 << SCENE_LAYER)).toBe(0)
+    expect(unbatchedSceneMask(obj) & (1 << SHADOW_ONLY_LAYER)).toBe(0)
+    showInScene(obj, 'isolated')
+    hideFromScene(obj, 'shadow-only')
+    expect(unbatchedSceneMask(obj)).toBe(1 << SHADOW_ONLY_LAYER)
+  })
   test('shot capture restores solo geometry without admitting overlays, isolation, or batched sources', () => {
     const root = new THREE.Group()
     const geometry = sceneObject()

@@ -19,6 +19,32 @@ afterEach(() => {
 })
 
 describe('HA 3D project configuration', () => {
+  test('persists a changed contact pose and rejects unknown modes or non-contact domains', () => {
+    const binding = createEntityBinding({
+      nodeId: 'window_test',
+      entityId: 'binary_sensor.window',
+      windowOpenMode: 'turn',
+      windowOpenAngle: 20,
+    })
+    upsertEntityBinding(binding)
+    upsertEntityBinding({ ...binding, windowOpenMode: 'tilt' })
+    const saved = ha3dProjectConfiguration.getSnapshot()
+    resetHa3dProjectConfig()
+    ha3dProjectConfiguration.restore(saved)
+    expect(getHa3dProjectConfigSnapshot().bindings[0]).toMatchObject({
+      windowOpenMode: 'tilt',
+      windowOpenAngle: 20,
+    })
+    for (const windowOpenMode of ['auto', '', 1, null]) {
+      expect(() =>
+        ha3dProjectConfiguration.restore({
+          version: 1,
+          bindings: [{ ...binding, windowOpenMode }],
+        }),
+      ).toThrow('windowOpenMode')
+    }
+    expect(() => createEntityBinding({ ...binding, entityId: 'cover.window' })).toThrow()
+  })
   test('keeps at most one binding per node and domain', () => {
     upsertEntityBinding(createEntityBinding({ nodeId: 'item_lamp', entityId: 'light.first' }))
     upsertEntityBinding(createEntityBinding({ nodeId: 'item_lamp', entityId: 'light.second' }))
@@ -44,6 +70,29 @@ describe('HA 3D project configuration', () => {
         holdAction: 'default',
       },
     ])
+  })
+
+  test('round-trips two switch bindings and replaces or removes one rocker at a time', () => {
+    const nodeId = 'item_double'
+    const left = createEntityBinding({ nodeId, entityId: 'switch.left', channel: 'left' })
+    const right = createEntityBinding({ nodeId, entityId: 'switch.right', channel: 'right' })
+    upsertEntityBinding(left)
+    upsertEntityBinding(right)
+    const saved = ha3dProjectConfiguration.getSnapshot()
+    resetHa3dProjectConfig()
+    ha3dProjectConfiguration.restore(saved)
+    expect(getHa3dProjectConfigSnapshot().bindings).toEqual([left, right])
+    const replacement = createEntityBinding({ nodeId, entityId: 'light.other', channel: 'left' })
+    upsertEntityBinding(replacement)
+    expect(getHa3dProjectConfigSnapshot().bindings).toEqual([replacement, right])
+    removeEntityBinding(nodeId, 'switch', 'right')
+    expect(getHa3dProjectConfigSnapshot().bindings).toEqual([replacement])
+    expect(() =>
+      createEntityBinding({ nodeId, entityId: 'cover.invalid', channel: 'left' }),
+    ).toThrow('channel')
+    expect(() =>
+      ha3dProjectConfiguration.restore({ version: 1, bindings: [{ ...left, channel: 'center' }] }),
+    ).toThrow('channel')
   })
 
   test('round-trips through the Pascal presentation configuration seam', () => {
@@ -121,6 +170,28 @@ describe('HA 3D project configuration', () => {
       tapAction: 'default',
       holdAction: 'default',
     })
+  })
+
+  test('round-trips a changed window angle including zero and rejects malformed settings', () => {
+    const binding = createEntityBinding({
+      nodeId: 'window_casement',
+      entityId: 'binary_sensor.window',
+      windowOpenAngle: 30,
+    })
+    upsertEntityBinding(binding)
+    upsertEntityBinding({ ...binding, windowOpenAngle: 0 })
+    const persisted = ha3dProjectConfiguration.getSnapshot()
+    resetHa3dProjectConfig()
+    ha3dProjectConfiguration.restore(persisted)
+    expect(getHa3dProjectConfigSnapshot().bindings[0]?.windowOpenAngle).toBe(0)
+    for (const angle of [-1, 91, 30.5, '30']) {
+      expect(() =>
+        ha3dProjectConfiguration.restore({
+          version: 1,
+          bindings: [{ ...binding, windowOpenAngle: angle }],
+        }),
+      ).toThrow('windowOpenAngle')
+    }
   })
 
   test('loads legacy project config with empty structure mappings', () => {

@@ -3,6 +3,7 @@
 import { getSceneTheme, useViewer } from '@pascal-app/viewer'
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import useEditor from '../../store/use-editor'
+import { LabeledSidebarTabs } from '../ui/sidebar/labeled-sidebar-tabs'
 import { MobileTabBar } from '../ui/sidebar/mobile-tab-bar'
 import type { SidebarTab } from '../ui/sidebar/tab-bar'
 import { BottomSheet, type BottomSheetHandle } from './bottom-sheet'
@@ -32,8 +33,10 @@ function getDefaultSnap(tab: SidebarTab | undefined): number {
 }
 
 export interface EditorLayoutMobileProps {
+  floatingSidebar?: boolean
   navbarSlot?: ReactNode
   sidebarTabs?: SidebarTab[]
+  primarySidebarTabs?: readonly string[]
   renderTabContent: (tabId: string) => ReactNode
   sidebarOverlay?: ReactNode
   viewerToolbarLeft?: ReactNode
@@ -43,8 +46,10 @@ export interface EditorLayoutMobileProps {
 }
 
 export function EditorLayoutMobile({
+  floatingSidebar = false,
   navbarSlot,
   sidebarTabs = [],
+  primarySidebarTabs,
   renderTabContent,
   sidebarOverlay,
   viewerToolbarLeft,
@@ -67,6 +72,8 @@ export function EditorLayoutMobile({
   // sheet's viewport-relative height into middle-area coordinates.
   const [middleBottomFromViewport, setMiddleBottomFromViewport] = useState(0)
   const [committedSheetH, setCommittedSheetH] = useState(0)
+  // The floating header, scene tools and camera bar need room above the sheet.
+  const maxSheetHeight = floatingSidebar ? middleH - Math.min(244, middleH / 2) : middleH
 
   const currentTab = sidebarTabs.find((t) => t.id === activePanel)
 
@@ -122,10 +129,10 @@ export function EditorLayoutMobile({
   useEffect(() => {
     if (didInit.current || middleH <= 0) return
     didInit.current = true
-    const targetPx = getDefaultSnap(currentTab) * middleH
+    const targetPx = primarySidebarTabs ? SHEET_HANDLE_PX : getDefaultSnap(currentTab) * middleH
     setCommittedSheetH(targetPx)
     sheetRef.current?.snapTo(targetPx)
-  }, [middleH, currentTab])
+  }, [middleH, currentTab, primarySidebarTabs])
 
   // When middle height changes (rotation / resize), keep sheet in proportion
   const prevMiddleH = useRef(0)
@@ -137,18 +144,18 @@ export function EditorLayoutMobile({
     }
     if (prevMiddleH.current === middleH) return
     const ratio = committedSheetH / prevMiddleH.current
-    const nextPx = Math.max(SHEET_HANDLE_PX, Math.min(middleH, ratio * middleH))
+    const nextPx = Math.max(SHEET_HANDLE_PX, Math.min(maxSheetHeight, ratio * middleH))
     prevMiddleH.current = middleH
     setCommittedSheetH(nextPx)
     sheetRef.current?.snapTo(nextPx)
-  }, [middleH, committedSheetH])
+  }, [middleH, committedSheetH, maxSheetHeight])
 
   const handleTabPress = useCallback(
     (id: string) => {
       if (middleH <= 0) return
       const tab = sidebarTabs.find((t) => t.id === id)
       if (!tab) return
-      const defaultPx = getDefaultSnap(tab) * middleH
+      const defaultPx = Math.min(maxSheetHeight, getDefaultSnap(tab) * middleH)
       if (id !== activePanel) {
         setActivePanel(id)
         sheetRef.current?.snapTo(defaultPx)
@@ -168,13 +175,15 @@ export function EditorLayoutMobile({
         sheetRef.current?.snapTo(defaultPx)
       }
     },
-    [sidebarTabs, activePanel, setActivePanel, middleH, committedSheetH],
+    [sidebarTabs, activePanel, setActivePanel, middleH, maxSheetHeight, committedSheetH],
   )
 
   const snapPointsPx = (() => {
     if (middleH <= 0) return [SHEET_HANDLE_PX]
-    const intermediate = SNAP_RATIOS.map((r) => r * middleH)
-    return Array.from(new Set([SHEET_HANDLE_PX, ...intermediate, middleH])).sort((a, b) => a - b)
+    const intermediate = SNAP_RATIOS.map((r) => Math.min(r * middleH, maxSheetHeight))
+    return Array.from(new Set([SHEET_HANDLE_PX, ...intermediate, maxSheetHeight])).sort(
+      (a, b) => a - b,
+    )
   })()
 
   // When the secondary panel sheet is open, it covers the tab bar + part of
@@ -212,7 +221,7 @@ export function EditorLayoutMobile({
   }, [panelSheetHeight, committedSheetH])
 
   return (
-    <div className="dark flex h-full w-full flex-col bg-sidebar text-foreground">
+    <div className="dark flex h-full w-full flex-col bg-sidebar text-foreground" data-editor-mobile>
       {navbarSlot}
 
       <div
@@ -262,9 +271,19 @@ export function EditorLayoutMobile({
         )}
       </div>
 
-      {!isCaptureMode && sidebarTabs.length > 0 && (
-        <MobileTabBar activeTab={activePanel} onTabPress={handleTabPress} tabs={sidebarTabs} />
-      )}
+      {!isCaptureMode &&
+        sidebarTabs.length > 0 &&
+        (primarySidebarTabs ? (
+          <LabeledSidebarTabs
+            activeId={committedSheetH > SHEET_HANDLE_PX ? activePanel : ''}
+            mobile
+            onChange={handleTabPress}
+            primaryIds={primarySidebarTabs}
+            tabs={sidebarTabs}
+          />
+        ) : (
+          <MobileTabBar activeTab={activePanel} onTabPress={handleTabPress} tabs={sidebarTabs} />
+        ))}
     </div>
   )
 }

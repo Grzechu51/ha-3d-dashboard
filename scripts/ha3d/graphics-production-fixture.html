@@ -1,0 +1,134 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>R1-TEST production fidelity</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#12161f}ha3d-dashboard-panel{height:100vh}#fixture-controls{position:fixed;bottom:0;left:0;z-index:11000;background:#111e;color:white;font:11px monospace;max-width:98vw}button{padding:6px}#result{max-height:120px;overflow:auto;white-space:pre-wrap}</style></head>
+<body><div id="fixture-controls"><button id="prepare">Prepare OFF / initial camera</button><button id="forward">Replay forward</button><button id="reverse">Replay reverse</button><button id="recorded">Replay recorded events</button><button id="final">Final camera</button><button id="capture">Capture surfaces</button><button id="omitted-off">Omitted group OFF</button><button id="omitted-only">Omitted group only</button><select id="entity" aria-label="Test entity"></select><button id="selected-off">Selected OFF</button><button id="selected-only">Selected only</button><button id="selected-dim">Selected dim</button><button id="selected-blue">Selected blue</button><button id="selected-cool">Selected cool CCT</button><button id="perf">Measure performance</button><button id="download">Download evidence</button><pre id="result">Loading</pre></div>
+<script type="module">
+const params = new URLSearchParams(location.search);
+const replay = await (await fetch('./replay.json')).json();
+const solar = replay.solar ? await import('./solar.js') : null;
+const identity = await (await fetch('./identity.json')).json();
+if (params.get('backend') === 'webgl') Object.defineProperty(navigator, 'gpu', { value: undefined });
+localStorage.setItem('ha3d-graphics-quality', params.get('quality') || replay.quality || 'medium');
+localStorage.setItem('viewer-preferences', JSON.stringify({state:{shadows:true,wallMode:'up',...replay.viewerPreferences,cameraMode:replay.cameraMode || 'perspective'},version:0}));
+await import('./frontend/ha3d-panel.js');
+const panel = document.createElement('ha3d-dashboard-panel');
+panel.panel = { config: { version: identity.version, asset_url: new URL('./frontend', location.href).pathname } };
+panel.narrow = innerWidth < 600;
+let states = structuredClone(replay.states);
+let solarEpoch = replay.solar?.epochMs;
+let solarCallback;
+const host = { user:{is_admin:true}, states, config:replay.solar?.config,
+connection:solar ? {subscribeMessage:async callback=>{solarCallback=callback;callback({result:String(solarEpoch/1000)});return ()=>{solarCallback=null;};}} : undefined,
+callService:async()=>{throw Error('No real HA services in fixture')}, callWS:async message=>{
+  if(message.type==='ha_3d_dashboard/project/list')return {projects:[replay.project]};
+  if(message.type==='ha_3d_dashboard/project/get')return replay.project;
+  throw Error(`Unsupported mock WS: ${message.type}`);
+}};
+panel.hass=host;document.body.append(panel);
+const output=document.querySelector('#result');
+const evidence={identity,replaySource:replay.synthetic===true?'synthetic':'imported: provenance supplied by caller',engine:navigator.userAgent,viewport:[innerWidth,innerHeight],events:[],captures:[]};
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const ids=[...new Set(replay.project.ha_config.bindings.filter(b=>b.domain==='light'&&b.enabled).map(b=>b.entityId))];
+const entity=document.querySelector('#entity');
+for(const id of ids){const option=document.createElement('option');option.value=id;option.textContent=id;entity.append(option);}
+function publish(id,state,attributes=states[id]?.attributes){
+  if(!states[id])throw Error(`Missing recorded state: ${id}`);
+  states[id]={...states[id],state,attributes:structuredClone(attributes)};
+  evidence.events.push({at:performance.now(),id,state,attributes});
+  panel.hass={...host,states:{...states}};
+}
+async function preset(label){
+  const root=panel.shadowRoot;
+  let button=[...root.querySelectorAll('button')].find(b=>b.textContent.trim()===label);
+  if(!button){root.querySelector('[aria-label="View tools"]')?.click();await pause(100);button=[...root.querySelectorAll('button')].find(b=>b.textContent.trim()===label);}
+  if(!button)throw Error(`Camera preset unavailable: ${label}`);
+  button.click();await pause(1600);
+  let previous=window.ha3dRenderingDebug?.().camera,stable=0;
+  const deadline=performance.now()+6000;
+  while(stable<3&&performance.now()<deadline){await pause(100);const current=window.ha3dRenderingDebug?.().camera;stable=current.every((v,i)=>Math.abs(v-previous[i])<1e-8)?stable+1:0;previous=current;}
+  if(stable<3)throw Error('Camera did not settle');
+}
+function sample(canvas,snapshot){
+  const copy=document.createElement('canvas');copy.width=canvas.width;copy.height=canvas.height;
+  const ctx=copy.getContext('2d',{willReadFrequently:true});ctx.drawImage(canvas,0,0);
+  const info=window.__ha3dCameraDiagnostics?.samples.at(-1);
+  if(!info||info.projection!=='perspective')throw Error('Surface projection requires measured perspective camera; add ha3dCameraDebug=1');
+  const m=snapshot.camera,tan=Math.tan(info.fov*Math.PI/360)/info.zoom;
+  return {buffer:[canvas.width,canvas.height],probes:replay.probes.map(probe=>{
+    const d=probe.position.map((v,i)=>v-m[12+i]);
+    const x=d[0]*m[0]+d[1]*m[1]+d[2]*m[2],y=d[0]*m[4]+d[1]*m[5]+d[2]*m[6],z=d[0]*m[8]+d[1]*m[9]+d[2]*m[10];
+    const nx=x/(-z*tan*info.aspect),ny=y/(-z*tan);
+    const px=Math.round((nx+1)*canvas.width/2),py=Math.round((1-ny)*canvas.height/2);
+    if(z>=0||px<3||py<3||px>=canvas.width-3||py>=canvas.height-3)return {...probe,inViewport:false};
+    const data=ctx.getImageData(px-2,py-2,5,5).data,mean=[0,0,0];
+    for(let i=0;i<data.length;i+=4)for(let c=0;c<3;c++)mean[c]+=data[i+c]/25;
+    return {...probe,inViewport:true,pixel:[px,py],mean:data[3]===0?null:mean};
+  })};
+}
+async function capture(label){
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const snapshot=window.ha3dRenderingDebug?.();if(!snapshot)throw Error('Open project and enable ha3dRenderingDebug=1');
+  const canvas=panel.shadowRoot.querySelector('canvas');
+  const active=snapshot.lights.filter(l=>l.type==='PointLight'&&l.intensity>0);
+  const matches=active.map(l=>snapshot.sources.filter(s=>s.eligible&&s.intensity>0&&(l.sourceKey?s.key===l.sourceKey:Math.abs(s.intensity-l.intensity)<1e-5&&s.color.replace('#','')===l.color&&l.position.every((v,i)=>Math.abs(v-s.position?.[i])<1e-5))));
+  const ambiguous=matches.some(sources=>sources.length!==1);
+  const assigned=ambiguous?[]:matches.flat();
+  const omitted=ambiguous?[]:snapshot.sources.filter(s=>s.eligible&&s.intensity>0&&!assigned.includes(s));
+  delete snapshot.walls;
+  const rect=canvas.getBoundingClientRect();
+  const result={label,snapshot,states:structuredClone(states),assigned:assigned.map(s=>s.key),omitted:omitted.map(s=>({key:s.key,group:s.allocationGroup,intensity:s.intensity})),coverage:ambiguous?'INCONCLUSIVE: source/light match ambiguous':omitted.length?'LIMITATION: active emitters omitted':'NO OMISSION DETECTED; surface validation required',surfaces:{...sample(canvas,snapshot),rect:{x:rect.x,y:rect.y,width:rect.width,height:rect.height},readback:'Null mean requires compositor screenshot; cleared canvas is not a dark-surface measurement'}};
+  evidence.captures.push(result);output.textContent=JSON.stringify(result,null,2);return result;
+}
+let busy=false;
+function action(id,fn){document.querySelector(`#${id}`).onclick=async()=>{if(busy)return;busy=true;try{await fn()}catch(e){output.textContent=`ERROR: ${e.message}`;}finally{busy=false;}};}
+action('prepare',async()=>{for(const id of ids)publish(id,'off');await pause(400);await preset(params.get('initial')||replay.initialPreset||'Top');await capture('off-initial');});
+for(const order of ['forward','reverse'])action(order,async()=>{
+  for(const id of ids)publish(id,'off');await pause(300);
+  for(const id of order==='forward'?ids:[...ids].reverse()){publish(id,'on');await pause(400);}
+  await preset(replay.finalPreset||'Iso');await capture(order);
+});
+action('recorded',async()=>{for(const event of replay.events||[]){await pause(event.delayMs||0);if(event.preset)await preset(event.preset);else publish(event.id,event.state,event.attributes);}await capture('recorded');});
+action('final',async()=>{await preset(replay.finalPreset||'Iso');await capture('final-camera');});
+action('capture',()=>capture('manual'));
+if(solar){
+  const controls=document.querySelector('#fixture-controls');
+  for(const [label,iso] of Object.entries(replay.solar.cases)){
+    const button=document.createElement('button');button.textContent=label;controls.insertBefore(button,output);
+    button.onclick=async()=>{
+      solarEpoch=Date.parse(iso);
+      solarCallback?.({result:String(solarEpoch/1000)});
+      const position=solar.solarPosition(solarEpoch,host.config.latitude,host.config.longitude);
+      publish('sun.sun',position.elevation>0?'above_horizon':'below_horizon',position);
+      evidence.events.push({solarEpoch,label,position});
+      await pause(1800);await capture(label);
+    };
+  }
+}
+action('selected-off',async()=>{publish(entity.value,'off');await pause(600);await capture(`${entity.value}:off`);});
+action('selected-only',async()=>{for(const id of ids)publish(id,'off');await pause(300);publish(entity.value,'on');await pause(600);await capture(`${entity.value}:only`);});
+for(const [button,attributes] of [['selected-dim',{brightness:64}],['selected-blue',{color_mode:'rgb',rgb_color:[20,80,255]}],['selected-cool',{color_mode:'color_temp',color_temp_kelvin:6500}]])
+  action(button,async()=>{
+    const next={...states[entity.value].attributes,...attributes};
+    if(button==='selected-cool')delete next.rgb_color;
+    publish(entity.value,'on',next);await pause(600);await capture(button);
+  });
+action('perf',async()=>{
+  const samples=[];
+  for(let i=0;i<10;i++){await pause(500);const overlay=document.querySelector('[data-pascal-perf-panel="open"]');if(!overlay)throw Error('Add ?perf and undock performance panel');samples.push({at:performance.now(),text:overlay.innerText});}
+  const result={label:'performance',backend:window.ha3dRenderingDebug?.().backend,viewport:[innerWidth,innerHeight],samples};
+  evidence.performance=result;output.textContent=JSON.stringify(result,null,2);
+});
+let omittedGroup;
+action('omitted-off',async()=>{
+  const baseline=await capture('all-on');
+  omittedGroup=baseline.omitted.find(s=>!baseline.assigned.some(key=>key.endsWith(`:${s.group}`)))?.group;
+  if(!omittedGroup)throw Error('No wholly omitted group; compare per-model omissions with recorded events');
+  publish(omittedGroup,'off');await pause(600);await capture(`${omittedGroup}:off-from-all`);
+});
+action('omitted-only',async()=>{
+  if(!omittedGroup)throw Error('Use Omitted group OFF first');
+  for(const id of ids)publish(id,'off');await pause(400);publish(omittedGroup,'on');await pause(600);await capture(`${omittedGroup}:only`);
+});
+action('download',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(evidence,null,2)],{type:'application/json'}));a.download='r1-test-evidence.json';a.click();URL.revokeObjectURL(a.href);});
+output.textContent=`ZIP ${identity.version}; open R1-TEST fidelity project; prepare, replay, inspect surfaces. Missing sources are LIMITATION, never PASS.`;
+</script></body></html>

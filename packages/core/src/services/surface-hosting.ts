@@ -282,6 +282,7 @@ function hostRegion(host: AnyNode, ctx: SurfaceContext): SurfaceRegion | undefin
 export function resolveSurfacePlacement(args: {
   host: AnyNode
   surface?: HostSurface
+  mounting?: 'underside'
   childKind: string
   childId?: string
   childFootprint: {
@@ -294,7 +295,7 @@ export function resolveSurfacePlacement(args: {
   hit: SurfaceHit
   /** Child origin after grab-offset correction; the hit still elects the actual support. */
   origin?: readonly [number, number, number]
-  scene: SceneApi
+  scene: Pick<SceneApi, 'get' | 'nodes'>
   /** Pure child-centered grid function; omitted means snapping is off. */
   snapScalar?: (position: number, dimension: number) => number
   /** Defaults to true; drag previews may skip fit while still enforcing host and child eligibility. */
@@ -363,8 +364,22 @@ export function resolveSurfacePlacement(args: {
         surface.id === null ? null : { position: localPosition, rotationY: rotation[1], rotation },
     }
   }
-  let surface = args.surface ?? provider.resolveHit(host, hit, ctx)
-  if (!surface && hit.normalWorldY >= UPWARD_SURFACE_NORMAL_MIN_Y) {
+  const underside = args.mounting === 'underside'
+  let surface =
+    args.surface ??
+    (underside
+      ? nearestSurface(
+          (provider.surfaces?.(host, ctx) ?? []).filter((candidate) => {
+            if (candidate.normal[1] > -UPWARD_SURFACE_NORMAL_MIN_Y) return false
+            const point = surfaceLocalPoint(candidate, args.origin ?? hit.point)
+            return surfaceRegionContainsPoint(candidate.region, [point[0], point[2]])
+          }),
+          hit.point[1],
+        )
+      : provider.resolveHit(host, hit, ctx))
+  if (underside && surface && surface.normal[1] > -UPWARD_SURFACE_NORMAL_MIN_Y)
+    return reject('no-surface')
+  if (!surface && !underside && hit.normalWorldY >= UPWARD_SURFACE_NORMAL_MIN_Y) {
     // Grab offsets and snapping can leave the pointer over a hole while the child's centre is supported.
     surface = nearestSurface(
       (provider.surfaces?.(host, ctx) ?? []).filter((candidate) => {
@@ -381,7 +396,7 @@ export function resolveSurfacePlacement(args: {
       hit.point[1],
     )
   }
-  if (!surface && isProceduralItem(host)) {
+  if (!surface && !underside && isProceduralItem(host)) {
     const bounds = evaluateRecipe(host.recipe, host.parameters)
     if (
       hit.point.every(
@@ -411,6 +426,17 @@ export function resolveSurfacePlacement(args: {
     return reject('child-not-accepted')
   }
   if (args.checkFootprint === false) return pose
+  if (underside && surface.region) {
+    const bounds = childFootprint.localBounds ?? {
+      min: [-childFootprint.size[0] / 2, 0, -childFootprint.size[2] / 2] as Vec3,
+      max: [childFootprint.size[0] / 2, childFootprint.size[1], childFootprint.size[2] / 2] as Vec3,
+    }
+    const contained = boxCorners([...bounds.min], [...bounds.max]).every((corner) => {
+      const point = transformPoint(frame([...localPosition], [...rotation]), corner)
+      return surfaceRegionContainsPoint(surface.region, [point[0], point[2]])
+    })
+    if (!contained) return reject('footprint-outside-surface')
+  }
   if (surface.region) {
     if (
       !surfaceRegionContainsFootprint(

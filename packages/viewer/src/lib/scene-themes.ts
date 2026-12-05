@@ -25,6 +25,7 @@ export type SceneTheme = {
     castShadow?: boolean
   }>
   toneMappingExposure: number
+  environmentIntensity?: number
   clayTints?: Partial<Record<SurfaceRole, string>>
 }
 
@@ -187,13 +188,14 @@ export const SCENE_THEMES: SceneTheme[] = [
     background: '#1f2433',
     backgroundSky: '#12161f',
     ground: '#4a5470',
-    ambient: { color: '#a0b0ff', intensity: 0.25 },
-    hemi: { sky: '#3a4666', ground: '#232a3d', intensity: 0.55 },
+    ambient: { color: '#a0b0ff', intensity: 0.045 },
+    hemi: { sky: '#3a4666', ground: '#232a3d', intensity: 0.12 },
     lights: [
-      { position: [10, 10, 10], color: '#e0e5ff', intensity: 1.2, castShadow: true },
-      { position: [-10, 10, -10], color: '#8090ff', intensity: 0.3 },
+      { position: [10, 10, 10], color: '#e0e5ff', intensity: 0.22, castShadow: true },
+      { position: [-10, 10, -10], color: '#8090ff', intensity: 0.05 },
     ],
-    toneMappingExposure: 0.9,
+    toneMappingExposure: 0.8,
+    environmentIntensity: 0.035,
     clayTints: {
       wall: '#aab3c6',
       floor: '#98a1b5',

@@ -99,6 +99,7 @@ import {
 } from '../../lib/floorplan/site-plan/drawing-type-switch'
 import { FloorplanSitePlanLayer } from '../../lib/floorplan/site-plan/site-plan-layer'
 import { resolveGenericFloorplanGridEventPoint } from '../../lib/floorplan-grid-event-point'
+import { createFloorplanWallItemPlacement } from '../../lib/floorplan-wall-item-placement'
 import type { EditorGridEvent } from '../../lib/grid-event-presentation'
 import { groundHeightAt } from '../../lib/ground-surface'
 import { guideEmitter } from '../../lib/guide-events'
@@ -5835,6 +5836,19 @@ export function FloorplanPanel({
   const isItemPlacementPreviewActive =
     (mode === 'build' && tool === 'item') || movingNode?.type === 'item'
   const isFloorItemBuildActive = mode === 'build' && tool === 'item' && !selectedItem?.attachTo
+  const isWallItemBuildActive =
+    mode === 'build' &&
+    tool === 'item' &&
+    !movingNode &&
+    (selectedItem?.attachTo === 'wall' || selectedItem?.attachTo === 'wall-side')
+  const wallItemPlacement = useMemo(() => createFloorplanWallItemPlacement(), [])
+  useEffect(() => {
+    if (!isWallItemBuildActive || !selectedItem) {
+      wallItemPlacement.leave()
+      return
+    }
+    return () => wallItemPlacement.leave()
+  }, [isWallItemBuildActive, selectedItem, wallItemPlacement])
   const isFloorItemMoveActive = movingNode?.type === 'item' && !movingNode.asset.attachTo
   // Ceiling-attached items (lights, fans). The 3D viewer drives these via
   // `ceiling:enter/move/click` raycast events on the ceiling mesh; the 2D
@@ -9432,6 +9446,12 @@ export function FloorplanPanel({
         return
       }
 
+      if (isWallItemBuildActive) {
+        wallItemPlacement.move(planPoint, levelId, event.nativeEvent)
+        setCursorPoint(planPoint)
+        return
+      }
+
       // Opening placement (door / window build, plus door / window move)
       // must run before the registry catch-all: door & window are
       // registered kinds, so `isRegistryToolBuildActive` is true during
@@ -9615,6 +9635,8 @@ export function FloorplanPanel({
       getPlanPointFromClientPoint,
       activePolygonDraftPoints,
       handleCeilingItemPlacementMove,
+      isWallItemBuildActive,
+      wallItemPlacement,
       isCeilingBuildActive,
       isCeilingItemPlacementActive,
       isFenceBuildActive,
@@ -9958,6 +9980,9 @@ export function FloorplanPanel({
     floorplanOpeningLocalY,
     getSnappedFloorplanPoint,
     handleCeilingItemPlacementClick,
+    handleWallItemPlacementClick: (point, event) =>
+      wallItemPlacement.click(point, levelId, event.nativeEvent),
+    isWallItemBuildActive,
     handleCeilingPlacementPoint,
     handleSlabPlacementPoint,
     handleWallPlacementPoint,

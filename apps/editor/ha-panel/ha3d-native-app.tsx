@@ -1,7 +1,5 @@
-import { validateBuildJson } from '@pascal-app/core'
+import { getLevelDisplayName, useScene, validateBuildJson } from '@pascal-app/core'
 import {
-  acquireSceneReadOnlyLease,
-  applySceneGraphToEditor,
   Editor,
   ItemsPanel,
   type SaveStatus,
@@ -9,10 +7,20 @@ import {
   type SidebarTab,
   SitePanel,
   useEditor,
-  useScene,
 } from '@pascal-app/editor'
-import { SceneEnvironment, useViewer, Viewer, ViewerPresentations } from '@pascal-app/viewer'
-import { FolderOpen, Hammer, Layers, Package, PanelsTopLeft, Pencil, Settings } from 'lucide-react'
+import { useViewer } from '@pascal-app/viewer'
+import {
+  ArrowUpFromLine,
+  ChevronRight,
+  Ellipsis,
+  Hammer,
+  Layers,
+  Package,
+  PanelsTopLeft,
+  Plus,
+  RefreshCw,
+  Settings,
+} from 'lucide-react'
 import {
   Component,
   type ComponentType,
@@ -29,28 +37,27 @@ import {
 import { BuildTab } from '../components/build-tab'
 import { Ha3dCustomObjectTile } from '../components/ha3d/ha3d-custom-object-tile'
 import {
-  Ha3dDashboardCameraControls,
+  Ha3dCameraFraming,
   type Ha3dDashboardCameraRequest,
 } from '../components/ha3d/ha3d-dashboard-camera'
-import { Ha3dDashboardControls } from '../components/ha3d/ha3d-dashboard-controls'
-import {
-  HA3D_INTERACTIVE_HOVER_STYLES,
-  Ha3dDashboardInteractions,
-} from '../components/ha3d/ha3d-dashboard-interactions'
 import { Ha3dDashboardMenuPanel } from '../components/ha3d/ha3d-dashboard-menu-panel'
-import { Ha3dDashboardMenuPreview } from '../components/ha3d/ha3d-dashboard-menu-preview'
-import { Ha3dDashboardNavigation } from '../components/ha3d/ha3d-dashboard-navigation'
 import {
-  HA3D_DASHBOARD_THEME_STYLE,
   HA3D_EDITOR_THEME_STYLE,
+  HA3D_SPATIAL_EDITOR_THEME_STYLE,
 } from '../components/ha3d/ha3d-dashboard-theme'
+import { Ha3dEditorBindingShortcut } from '../components/ha3d/ha3d-editor-binding-shortcut'
 import { Ha3dEditorSettings } from '../components/ha3d/ha3d-editor-settings'
-import { Ha3dEditorViewportToolbar } from '../components/ha3d/ha3d-editor-viewport-toolbar'
-import { Ha3dStructureManager } from '../components/ha3d/ha3d-structure-manager'
 import {
-  type Ha3dEnvironmentMode,
-  Ha3dSunEnvironment,
-} from '../components/ha3d/ha3d-sun-environment'
+  Ha3dEditorCameraToolbar,
+  Ha3dEditorViewMenu,
+} from '../components/ha3d/ha3d-editor-viewport-toolbar'
+import { Ha3dSpatialHeader } from '../components/ha3d/ha3d-spatial-header'
+import {
+  HA3D_NAV_ACTIVE,
+  HA3D_NAV_BUTTON,
+  HA3D_PRIMARY_BUTTON,
+} from '../components/ha3d/ha3d-view-menu'
+import { HA3D_CATALOG_ITEMS, HA3D_ITEM_TREE } from '../lib/ha3d/asset-library'
 import type { HomeAssistantHassLike } from '../lib/ha3d/hass-adapter'
 import { setHomeAssistantLovelaceHost } from '../lib/ha3d/lovelace-host'
 import {
@@ -71,6 +78,10 @@ import {
   createHomeAssistantProjectSession,
   type HomeAssistantProjectSession,
 } from '../lib/ha3d/project-session'
+import { dashboardStartupProject } from '../lib/ha3d/project-startup'
+import { useHa3dEnvironmentMode } from '../lib/ha3d/solar-preferences'
+import { playCanvasEditorBackend } from '../lib/ha3d/v2/editor-renderer'
+import { Ha3dV2PreviewHost } from './ha3d-v2-preview-host'
 
 type NativeHomeAssistantUser = Readonly<{
   is_admin?: boolean
@@ -80,6 +91,7 @@ export type NativeHomeAssistant = HomeAssistantHassLike &
   HomeAssistantProjectApiHost &
   Readonly<{
     user?: NativeHomeAssistantUser
+    fetchWithAuth?: (path: string, init?: RequestInit) => Promise<Response>
   }>
 
 type PanelMode = 'dashboard' | 'edit'
@@ -89,16 +101,25 @@ type Ha3dNativeAppProps = Readonly<{
   hass: NativeHomeAssistant | null
   narrow: boolean
   onShowMoreInfo: (entityId: string) => void
+  onTeardownChange?: (teardown: (() => Promise<void>) | null) => void
 }>
 
 function HaEditorItemsPanel() {
   return (
     <ItemsPanel
+      functionTree={HA3D_ITEM_TREE}
+      items={HA3D_CATALOG_ITEMS}
       leadingTile={<Ha3dCustomObjectTile />}
       showSourceFilter={false}
       showTagFilters={false}
     />
   )
+}
+
+const HA_EDITOR_PRIMARY_TABS = ['site', 'build', 'items'] as const
+
+function HaEditorBuildPanel() {
+  return <BuildTab labeled />
 }
 
 const HA_EDITOR_SIDEBAR_TABS: (SidebarTab & { component: ComponentType })[] = [
@@ -113,14 +134,14 @@ const HA_EDITOR_SIDEBAR_TABS: (SidebarTab & { component: ComponentType })[] = [
   {
     id: 'build',
     label: 'Build',
-    component: BuildTab,
+    component: HaEditorBuildPanel,
     mobileDefaultSnap: 0.5,
     mobileIcon: <Hammer className="h-5 w-5" />,
     icon: <Hammer className="h-5 w-5" />,
   },
   {
     id: 'items',
-    label: 'Items',
+    label: 'Library',
     component: HaEditorItemsPanel,
     mobileDefaultSnap: 0.5,
     mobileIcon: <Package className="h-5 w-5" />,
@@ -128,19 +149,11 @@ const HA_EDITOR_SIDEBAR_TABS: (SidebarTab & { component: ComponentType })[] = [
   },
   {
     id: 'ha-menu',
-    label: 'Menu',
+    label: 'Dashboard controls',
     component: Ha3dDashboardMenuPanel,
     mobileDefaultSnap: 0.7,
     mobileIcon: <PanelsTopLeft className="h-5 w-5" />,
     icon: <PanelsTopLeft className="h-5 w-5" />,
-  },
-  {
-    id: 'ha-settings',
-    label: 'Settings',
-    component: Ha3dEditorSettings,
-    mobileDefaultSnap: 0.5,
-    mobileIcon: <Settings className="h-5 w-5" />,
-    icon: <Settings className="h-5 w-5" />,
   },
 ]
 
@@ -244,6 +257,8 @@ function ProjectPicker({
   onRefresh: () => Promise<void>
 }>) {
   const [name, setName] = useState('My home')
+  const [newProjectOpen, setNewProjectOpen] = useState(false)
+  const [projectActionsId, setProjectActionsId] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
   const [importing, setImporting] = useState(false)
   const importInputRef = useRef<HTMLInputElement | null>(null)
@@ -311,209 +326,26 @@ function ProjectPicker({
   }
 
   return (
-    <main className="dark flex min-h-full w-full min-w-0 items-center justify-center overflow-x-hidden bg-background p-4 text-foreground md:p-8">
-      <section className="w-full max-w-5xl rounded-2xl border border-border bg-card shadow-2xl">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-border border-b px-5 py-4">
-          <div>
-            <h1 className="font-semibold text-xl">HA 3D Dashboard</h1>
-            <p className="mt-1 text-muted-foreground text-sm">
-              Projects are stored by Home Assistant and shared by every client.
-            </p>
-          </div>
-          <button
-            className="rounded-lg border border-border px-3 py-2 text-sm hover:bg-accent disabled:opacity-50"
-            disabled={loading || busyProjectId !== null}
-            onClick={() => void onRefresh()}
-            type="button"
-          >
-            Refresh
-          </button>
-        </header>
-
-        <div className="grid gap-5 p-5 md:grid-cols-[1fr_22rem]">
-          <div>
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <div className="font-medium text-sm">Projects</div>
-              {!canManage ? (
-                <span className="rounded-full border border-border px-2 py-1 text-[10px] text-muted-foreground">
-                  read-only project management
-                </span>
-              ) : null}
-            </div>
-
-            {loading ? (
-              <div className="rounded-xl border border-border p-5 text-muted-foreground text-sm">
-                Loading projects…
-              </div>
-            ) : orderedProjects.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-border p-5 text-muted-foreground text-sm">
-                {canManage
-                  ? 'No HA 3D projects yet. Create the first one.'
-                  : 'No HA 3D projects are available.'}
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {orderedProjects.map((project) => {
-                  const isBusy = busyProjectId === project.id
-                  const isEditing = editingProjectId === project.id
-                  const isDeleting = deleteProjectId === project.id
-                  const isRecent = recentProjectId === project.id
-
-                  return (
-                    <div
-                      className="rounded-xl border border-border bg-background/60 p-3"
-                      key={project.id}
-                    >
-                      <div className="flex items-center gap-2">
-                        <button
-                          className="min-w-0 flex-1 rounded-lg p-2 text-left hover:bg-accent disabled:opacity-50"
-                          disabled={isBusy}
-                          onClick={() => onOpen(project.id)}
-                          type="button"
-                        >
-                          <span className="flex items-center gap-2">
-                            <span className="truncate font-medium">{project.name}</span>
-                            {isRecent ? (
-                              <span className="shrink-0 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] text-primary">
-                                last opened
-                              </span>
-                            ) : null}
-                          </span>
-                          <span className="mt-1 block truncate text-muted-foreground text-xs">
-                            {project.id} · rev {project.revision}
-                          </span>
-                        </button>
-
-                        {canManage && !isEditing && !isDeleting ? (
-                          <div className="flex shrink-0 gap-1">
-                            <button
-                              className="rounded-lg border border-border px-2.5 py-2 text-xs hover:bg-accent disabled:opacity-50"
-                              disabled={isBusy}
-                              onClick={() => {
-                                setDeleteProjectId(null)
-                                setEditingProjectId(project.id)
-                                setRenameValue(project.name)
-                              }}
-                              type="button"
-                            >
-                              Rename
-                            </button>
-                            <button
-                              className="rounded-lg border border-destructive/40 px-2.5 py-2 text-destructive text-xs hover:bg-destructive/10 disabled:opacity-50"
-                              disabled={isBusy}
-                              onClick={() => {
-                                setEditingProjectId(null)
-                                setDeleteProjectId(project.id)
-                              }}
-                              type="button"
-                            >
-                              Delete
-                            </button>
-                          </div>
-                        ) : null}
-                      </div>
-
-                      {isEditing ? (
-                        <form
-                          className="mt-2 flex gap-2 border-border border-t pt-3"
-                          onSubmit={(event) => void submitRename(event, project)}
-                        >
-                          <input
-                            className="min-w-0 flex-1 rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:border-ring"
-                            maxLength={120}
-                            onChange={(event) => setRenameValue(event.target.value)}
-                            value={renameValue}
-                          />
-                          <button
-                            className="rounded-lg bg-primary px-3 py-2 text-primary-foreground text-xs disabled:opacity-50"
-                            disabled={isBusy || !renameValue.trim()}
-                            type="submit"
-                          >
-                            {isBusy ? 'Saving…' : 'Save'}
-                          </button>
-                          <button
-                            className="rounded-lg border border-border px-3 py-2 text-xs hover:bg-accent"
-                            onClick={() => {
-                              setEditingProjectId(null)
-                              setRenameValue('')
-                            }}
-                            type="button"
-                          >
-                            Cancel
-                          </button>
-                        </form>
-                      ) : null}
-
-                      {isDeleting ? (
-                        <div className="mt-2 flex flex-wrap items-center justify-between gap-3 border-border border-t pt-3">
-                          <p className="text-muted-foreground text-xs">
-                            Delete{' '}
-                            <span className="font-medium text-foreground">{project.name}</span>?
-                            This removes the server-stored 3D project.
-                          </p>
-                          <div className="flex gap-2">
-                            <button
-                              className="rounded-lg border border-border px-3 py-2 text-xs hover:bg-accent"
-                              onClick={() => setDeleteProjectId(null)}
-                              type="button"
-                            >
-                              Cancel
-                            </button>
-                            <button
-                              className="rounded-lg bg-destructive px-3 py-2 text-destructive-foreground text-xs disabled:opacity-50"
-                              disabled={isBusy}
-                              onClick={() => void confirmDelete(project)}
-                              type="button"
-                            >
-                              {isBusy ? 'Deleting…' : 'Delete project'}
-                            </button>
-                          </div>
-                        </div>
-                      ) : null}
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-
-            {error ? (
-              <div className="mt-3 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-destructive text-sm">
-                {error}
-              </div>
-            ) : null}
-          </div>
-
-          {canManage ? (
-            <form
-              className="rounded-xl border border-border bg-background/60 p-4"
-              onSubmit={submit}
+    <main
+      className="dark @container/ha3d h-full w-full overflow-y-auto bg-background px-4 py-8 text-foreground sm:px-8 sm:py-12"
+      style={HA3D_EDITOR_THEME_STYLE}
+    >
+      <section className="mx-auto w-full max-w-3xl">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-border border-b pb-4">
+          <h1 className="font-semibold text-2xl">Projects</h1>
+          <div className="flex flex-wrap items-center gap-1">
+            <button
+              aria-label="Refresh projects"
+              className={HA3D_NAV_BUTTON}
+              disabled={loading || busyProjectId !== null}
+              onClick={() => void onRefresh()}
+              title="Refresh projects"
+              type="button"
             >
-              <div className="font-medium text-sm">Create project</div>
-              <label className="mt-4 block text-muted-foreground text-xs">
-                Name
-                <input
-                  className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-foreground text-sm outline-none focus:border-ring"
-                  maxLength={120}
-                  onChange={(event) => setName(event.target.value)}
-                  value={name}
-                />
-              </label>
-              <button
-                className="mt-3 w-full rounded-lg bg-primary px-3 py-2 font-medium text-primary-foreground text-sm disabled:opacity-50"
-                disabled={creating || !name.trim() || busyProjectId !== null}
-                type="submit"
-              >
-                {creating ? 'Creating…' : 'Create and open'}
-              </button>
-              <p className="mt-3 text-muted-foreground text-xs leading-relaxed">
-                New projects are created in Home Assistant Store and open directly in Edit mode.
-              </p>
-
-              <div className="mt-4 border-border/70 border-t pt-4">
-                <div className="font-medium text-sm">Import Pascal project</div>
-                <p className="mt-1 text-muted-foreground text-xs leading-relaxed">
-                  Import a native Pascal Build JSON export as a new HA 3D project.
-                </p>
+              <RefreshCw aria-hidden className="size-4" />
+            </button>
+            {canManage ? (
+              <>
                 <input
                   accept=".json,application/json"
                   className="hidden"
@@ -522,25 +354,196 @@ function ProjectPicker({
                   type="file"
                 />
                 <button
-                  className="mt-3 w-full rounded-lg border border-border px-3 py-2 font-medium text-sm hover:bg-accent disabled:opacity-50"
+                  className={HA3D_NAV_BUTTON}
                   disabled={importing || creating || busyProjectId !== null}
                   onClick={() => importInputRef.current?.click()}
+                  title="Import a Pascal project from JSON"
                   type="button"
                 >
-                  {importing ? 'Importing…' : 'Import Pascal JSON'}
+                  <ArrowUpFromLine aria-hidden className="size-4" />
+                  {importing ? 'Importing…' : 'Import'}
                 </button>
-              </div>
-            </form>
-          ) : (
-            <aside className="rounded-xl border border-border bg-background/60 p-4">
-              <div className="font-medium text-sm">Project management</div>
-              <p className="mt-3 text-muted-foreground text-xs leading-relaxed">
-                Your Home Assistant account can open and use existing projects. Creating, renaming
-                and deleting projects requires an administrator account.
-              </p>
-            </aside>
-          )}
-        </div>
+                <button
+                  aria-expanded={newProjectOpen}
+                  className={`${HA3D_NAV_BUTTON} ${HA3D_PRIMARY_BUTTON}`}
+                  disabled={creating || importing || busyProjectId !== null}
+                  onClick={() => setNewProjectOpen((open) => !open)}
+                  type="button"
+                >
+                  <Plus aria-hidden className="size-4" />
+                  New project
+                </button>
+              </>
+            ) : null}
+          </div>
+        </header>
+
+        {newProjectOpen && canManage ? (
+          <form
+            aria-label="New project"
+            className="my-4 flex flex-wrap items-end gap-2 rounded-lg border border-border p-3"
+            onSubmit={submit}
+          >
+            <label className="min-w-32 flex-1 text-sm">
+              Project name
+              <input
+                className="mt-1 block min-h-[44px] w-full rounded-md border border-input bg-background px-3 text-foreground text-sm focus-visible:ring-2 focus-visible:ring-ring"
+                maxLength={120}
+                onChange={(event) => setName(event.target.value)}
+                value={name}
+              />
+            </label>
+            <button
+              className={`${HA3D_NAV_BUTTON} min-h-[44px] ${HA3D_PRIMARY_BUTTON}`}
+              disabled={creating || !name.trim() || busyProjectId !== null}
+              type="submit"
+            >
+              {creating ? 'Creating…' : 'Create and open'}
+            </button>
+          </form>
+        ) : null}
+
+        {loading ? (
+          <p className="py-6 text-muted-foreground text-sm" role="status">
+            Loading projects…
+          </p>
+        ) : orderedProjects.length === 0 ? (
+          <p className="py-6 text-muted-foreground text-sm">No projects yet.</p>
+        ) : (
+          <ul aria-label="Available projects" className="divide-y divide-border">
+            {orderedProjects.map((project) => {
+              const isBusy = busyProjectId === project.id
+              const isEditing = editingProjectId === project.id
+              const isDeleting = deleteProjectId === project.id
+              const actionsOpen = projectActionsId === project.id
+
+              return (
+                <li className="py-1.5" key={project.id}>
+                  <div className="flex items-center gap-1">
+                    <button
+                      className="flex min-h-[52px] min-w-0 flex-1 items-center justify-between gap-2 rounded-md px-2 text-left hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                      disabled={isBusy}
+                      onClick={() => onOpen(project.id)}
+                      type="button"
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium" title={project.name}>
+                          {project.name}
+                        </span>
+                        {recentProjectId === project.id ? (
+                          <span className="text-muted-foreground text-xs">Last opened</span>
+                        ) : null}
+                      </span>
+                      <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                    </button>
+                    {canManage ? (
+                      <button
+                        aria-expanded={actionsOpen}
+                        aria-label={`Manage ${project.name}`}
+                        className={`${HA3D_NAV_BUTTON} min-w-[44px] ${actionsOpen ? HA3D_NAV_ACTIVE : ''}`}
+                        disabled={isBusy}
+                        onClick={() => {
+                          setProjectActionsId(actionsOpen ? null : project.id)
+                          setEditingProjectId(null)
+                          setDeleteProjectId(null)
+                        }}
+                        title="Manage project"
+                        type="button"
+                      >
+                        <Ellipsis aria-hidden className="size-4" />
+                      </button>
+                    ) : null}
+                  </div>
+
+                  {actionsOpen && !isEditing && !isDeleting ? (
+                    <div className="flex justify-end gap-2">
+                      <button
+                        className={HA3D_NAV_BUTTON}
+                        disabled={isBusy}
+                        onClick={() => {
+                          setEditingProjectId(project.id)
+                          setRenameValue(project.name)
+                        }}
+                        type="button"
+                      >
+                        Rename
+                      </button>
+                      <button
+                        className={`${HA3D_NAV_BUTTON} [--ha3d-dashboard-text:var(--destructive)]`}
+                        disabled={isBusy}
+                        onClick={() => setDeleteProjectId(project.id)}
+                        type="button"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  ) : null}
+
+                  {isEditing ? (
+                    <form
+                      className="flex flex-wrap items-center gap-1 px-2 pb-2"
+                      onSubmit={(event) => void submitRename(event, project)}
+                    >
+                      <input
+                        aria-label="Project name"
+                        className="min-h-[44px] min-w-32 flex-1 rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+                        maxLength={120}
+                        onChange={(event) => setRenameValue(event.target.value)}
+                        value={renameValue}
+                      />
+                      <button
+                        className={`${HA3D_NAV_BUTTON} ${HA3D_PRIMARY_BUTTON}`}
+                        disabled={isBusy || !renameValue.trim()}
+                        type="submit"
+                      >
+                        {isBusy ? 'Saving…' : 'Save'}
+                      </button>
+                      <button
+                        className={HA3D_NAV_BUTTON}
+                        onClick={() => setEditingProjectId(null)}
+                        type="button"
+                      >
+                        Cancel
+                      </button>
+                    </form>
+                  ) : null}
+
+                  {isDeleting ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-2 pb-2">
+                      <p className="text-sm">Permanently delete {project.name}?</p>
+                      <div className="flex gap-1">
+                        <button
+                          className={HA3D_NAV_BUTTON}
+                          onClick={() => setDeleteProjectId(null)}
+                          type="button"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          className={`${HA3D_NAV_BUTTON} [--ha3d-dashboard-text:var(--destructive)]`}
+                          disabled={isBusy}
+                          onClick={() => void confirmDelete(project)}
+                          type="button"
+                        >
+                          {isBusy ? 'Deleting…' : 'Delete project'}
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
+                </li>
+              )
+            })}
+          </ul>
+        )}
+
+        {error ? (
+          <p
+            className="mt-3 rounded-md border border-destructive/40 px-3 py-2 text-destructive text-sm"
+            role="alert"
+          >
+            {error}
+          </p>
+        ) : null}
       </section>
     </main>
   )
@@ -568,7 +571,7 @@ function SessionStatus({
               ? 'Pending…'
               : saveStatus === 'paused'
                 ? 'Save paused'
-                : `Saved · rev ${snapshot.revision ?? '—'}`
+                : 'Saved'
 
   return (
     <span
@@ -583,281 +586,55 @@ function SessionStatus({
   )
 }
 
-function NativeDashboard({
-  projectName,
-  session,
-  onEdit,
-  onProjects,
-  onShowMoreInfo,
-  environmentMode,
-  onEnvironmentModeChange,
-  buildVersion,
-}: Readonly<{
-  projectName: string
-  session: HomeAssistantProjectSession
-  onEdit?: () => void
-  onProjects: () => void
-  onShowMoreInfo: (entityId: string) => void
-  environmentMode: Ha3dEnvironmentMode
-  onEnvironmentModeChange: (mode: Ha3dEnvironmentMode) => void
-  buildVersion?: string | null
-}>) {
-  const [scene, setScene] = useState<SceneGraph | null | undefined>(undefined)
-  const [error, setError] = useState<string | null>(null)
-  const [viewerReady, setViewerReady] = useState(false)
-  const [selectedInteractiveNodeId, setSelectedInteractiveNodeId] = useState<string | null>(null)
-  const [interactiveHighlights, setInteractiveHighlights] = useState(true)
-  const [interactiveMarkers, setInteractiveMarkers] = useState(true)
-  const [dashboardControlsCollapsed, setDashboardControlsCollapsed] = useState(false)
-  const [cameraRequest, setCameraRequest] = useState<Ha3dDashboardCameraRequest | null>(null)
-
-  const requestCameraPreset = useCallback((preset: Ha3dDashboardCameraRequest['preset']) => {
-    setCameraRequest((current) => ({
-      id: (current?.id ?? 0) + 1,
-      preset,
-    }))
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-    setScene(undefined)
-    setError(null)
-
-    void session
-      .load()
-      .then((loaded) => {
-        if (!cancelled) setScene(loaded)
-      })
-      .catch((cause) => {
-        if (!cancelled) setError(projectErrorMessage(cause))
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [session])
-
-  useEffect(() => {
-    if (scene === undefined) return
-
-    const releaseReadOnly = acquireSceneReadOnlyLease()
-    const previousLevelMode = useViewer.getState().levelMode
-    useViewer.getState().setProjectId(session.getSnapshot().projectId)
-    useScene.getState().unloadScene()
-    applySceneGraphToEditor(scene)
-    useViewer.getState().resetSelection()
-    useViewer.getState().setLevelMode('stacked')
-    setViewerReady(false)
-    setSelectedInteractiveNodeId(null)
-
-    return () => {
-      setViewerReady(false)
-      setSelectedInteractiveNodeId(null)
-      useViewer.getState().resetSelection()
-      useScene.getState().unloadScene()
-      useViewer.getState().setLevelMode(previousLevelMode)
-      useViewer.getState().setProjectId(null)
-      releaseReadOnly()
-    }
-  }, [scene, session])
-
-  useEffect(() => {
-    if (!viewerReady) return
-    requestCameraPreset('fit')
-  }, [requestCameraPreset, viewerReady])
-
-  if (error) {
-    return (
-      <main className="dark flex min-h-full w-full min-w-0 items-center justify-center overflow-x-hidden bg-background p-6 text-foreground">
-        <div className="max-w-lg rounded-xl border border-destructive/40 bg-card p-5">
-          <h2 className="font-semibold">Project could not be loaded</h2>
-          <p className="mt-2 text-destructive text-sm">{error}</p>
-          <div className="mt-4 flex gap-2">
-            <button
-              className="rounded-lg border border-border px-3 py-2 text-sm"
-              onClick={onProjects}
-              type="button"
-            >
-              Projects
-            </button>
-            {onEdit ? (
-              <button
-                className="rounded-lg bg-primary px-3 py-2 text-primary-foreground text-sm"
-                onClick={onEdit}
-                type="button"
-              >
-                Open editor
-              </button>
-            ) : null}
-          </div>
-        </div>
-      </main>
-    )
-  }
-
-  if (scene === undefined) {
-    return (
-      <main className="dark flex min-h-full w-full min-w-0 items-center justify-center overflow-x-hidden bg-background text-muted-foreground">
-        Loading project…
-      </main>
-    )
-  }
-
-  if (!scene || scene.rootNodeIds.length === 0 || Object.keys(scene.nodes).length === 0) {
-    return (
-      <main className="dark flex min-h-full w-full min-w-0 items-center justify-center overflow-x-hidden bg-background p-6 text-foreground">
-        <div className="max-w-lg rounded-2xl border border-border bg-card p-6 text-center shadow-xl">
-          <h2 className="font-semibold text-lg">{projectName}</h2>
-          <p className="mt-2 text-muted-foreground text-sm">
-            This project does not have a 3D scene yet.
-          </p>
-          <div className="mt-5 flex justify-center gap-2">
-            <button
-              className="rounded-lg border border-border px-3 py-2 text-sm hover:bg-accent"
-              onClick={onProjects}
-              type="button"
-            >
-              Projects
-            </button>
-            {onEdit ? (
-              <button
-                className="rounded-lg bg-primary px-3 py-2 text-primary-foreground text-sm"
-                onClick={onEdit}
-                type="button"
-              >
-                Build in editor
-              </button>
-            ) : null}
-          </div>
-        </div>
-      </main>
-    )
-  }
-
-  return (
-    <main
-      className="dark relative h-full w-full min-w-0 overflow-hidden bg-background text-foreground"
-      style={HA3D_DASHBOARD_THEME_STYLE}
-    >
-      <Viewer
-        defaultRender={{ shading: 'solid' }}
-        hoverStyles={HA3D_INTERACTIVE_HOVER_STYLES}
-        onSceneReadyChange={setViewerReady}
-        renderContext="viewer"
-        sceneReadyKey={`${session.getSnapshot().projectId}:${session.getSnapshot().revision ?? 0}`}
-        selectionManager="custom"
-      >
-        <SceneEnvironment />
-        <Ha3dDashboardCameraControls request={cameraRequest} />
-        <ViewerPresentations />
-        <Ha3dSunEnvironment mode={environmentMode} />
-        <Ha3dDashboardInteractions
-          highlightsEnabled={interactiveHighlights}
-          markersEnabled={interactiveMarkers}
-          onSelectedNodeIdChange={setSelectedInteractiveNodeId}
-          onShowMoreInfo={onShowMoreInfo}
-          selectedNodeId={selectedInteractiveNodeId}
-        />
-      </Viewer>
-
-      <div
-        className={`pointer-events-none absolute top-3 right-3 left-3 z-40 flex items-start gap-3 ${dashboardControlsCollapsed ? 'md:right-3' : 'md:right-[22rem]'}`}
-      >
-        <div className="hidden min-w-0 shrink-0 rounded-2xl border border-[var(--ha3d-dashboard-border)] bg-[var(--ha3d-dashboard-surface)] px-3.5 py-2.5 text-[var(--ha3d-dashboard-text)] shadow-xl backdrop-blur-xl sm:block">
-          <div className="max-w-48 truncate font-semibold text-sm">{projectName}</div>
-          <div className="text-[10px] text-[var(--ha3d-dashboard-muted)]">
-            Dashboard · rev {session.getSnapshot().revision ?? '—'}
-            {buildVersion ? ` · ${buildVersion}` : ''}
-          </div>
-        </div>
-
-        <div className="pointer-events-auto ml-auto flex min-w-0 max-w-full items-center overflow-hidden rounded-full border border-[var(--ha3d-dashboard-border)] bg-[var(--ha3d-dashboard-surface)] p-1 text-[var(--ha3d-dashboard-text)] shadow-xl backdrop-blur-xl">
-          <div className="min-w-0 flex-1 overflow-hidden">
-            <Ha3dDashboardNavigation
-              embedded
-              controlsCollapsed={dashboardControlsCollapsed}
-              onCameraPreset={requestCameraPreset}
-              onControlsCollapsedChange={setDashboardControlsCollapsed}
-              scene={scene}
-            />
-          </div>
-          <div className="mx-1 h-6 w-px shrink-0 bg-[var(--ha3d-dashboard-border)]" />
-          <button
-            className="flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 font-medium text-[var(--ha3d-dashboard-muted)] text-xs hover:bg-[var(--ha3d-dashboard-hover)] hover:text-[var(--ha3d-dashboard-text)]"
-            onClick={onProjects}
-            type="button"
-          >
-            <FolderOpen className="h-3.5 w-3.5" />
-            Projects
-          </button>
-          {onEdit ? (
-            <button
-              className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[var(--ha3d-dashboard-primary-soft)] px-3 font-medium text-[var(--ha3d-dashboard-primary)] text-xs ring-1 ring-[var(--ha3d-dashboard-primary-ring)] hover:brightness-110"
-              onClick={onEdit}
-              type="button"
-            >
-              <Pencil className="h-3.5 w-3.5" />
-              Edit
-            </button>
-          ) : null}
-        </div>
-      </div>
-
-      <Ha3dDashboardControls
-        collapsed={dashboardControlsCollapsed}
-        environmentMode={environmentMode}
-        highlightsEnabled={interactiveHighlights}
-        markersEnabled={interactiveMarkers}
-        onCollapsedChange={setDashboardControlsCollapsed}
-        onEnvironmentModeChange={onEnvironmentModeChange}
-        onHighlightsEnabledChange={setInteractiveHighlights}
-        onMarkersEnabledChange={setInteractiveMarkers}
-        onShowMoreInfo={onShowMoreInfo}
-        selectedNodeId={selectedInteractiveNodeId}
-      />
-
-      {!viewerReady ? (
-        <div className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center bg-background/85 text-muted-foreground backdrop-blur-sm">
-          Loading 3D scene…
-        </div>
-      ) : null}
-    </main>
-  )
-}
-
 function NativeProject({
   metadata,
   session,
   host,
-  mode,
-  canManageProjects,
   leavingProject,
   navigationError,
   onClearNavigationError,
   onModeChange,
   onProjects,
-  onShowMoreInfo,
-  buildVersion,
+  onAutoSaveFlushChange,
 }: Readonly<{
   metadata: Ha3dProjectMetadata
   session: HomeAssistantProjectSession
   host: HomeAssistantProjectApiHost
-  mode: PanelMode
-  canManageProjects: boolean
   leavingProject: boolean
   navigationError: string | null
   onClearNavigationError: () => void
   onModeChange: (mode: PanelMode) => void
   onProjects: () => Promise<void>
-  onShowMoreInfo: (entityId: string) => void
-  buildVersion?: string | null
+  onAutoSaveFlushChange: (flush: (() => Promise<void>) | null) => void
 }>) {
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle')
-  const menuEditorOpen = useEditor((state) => state.activeSidebarPanel === 'ha-menu')
+  const sidebarTabs = useMemo(
+    () => [
+      ...HA_EDITOR_SIDEBAR_TABS,
+      {
+        id: 'ha-settings',
+        label: 'Project settings',
+        component: () => <Ha3dEditorSettings structureHost={host} />,
+        mobileDefaultSnap: 0.5,
+        mobileIcon: <Settings className="h-5 w-5" />,
+        icon: <Settings className="h-5 w-5" />,
+      },
+    ],
+    [host],
+  )
+  const levelId = useViewer((state) => state.selection.levelId)
+  const floor = useScene((state) => {
+    const node = levelId ? state.nodes[levelId] : undefined
+    return node?.type === 'level' ? getLevelDisplayName(node) : undefined
+  })
+  const [editorCameraRequest, setEditorCameraRequest] = useState<Ha3dDashboardCameraRequest | null>(
+    null,
+  )
+  const requestEditorCameraPreset = useCallback((preset: Ha3dDashboardCameraRequest['preset']) => {
+    setEditorCameraRequest((current) => ({ id: (current?.id ?? 0) + 1, preset }))
+  }, [])
   const [editorEpoch, setEditorEpoch] = useState(0)
-  const [editorReady, setEditorReady] = useState(false)
-  const [structureOpen, setStructureOpen] = useState(false)
-  const [environmentMode, setEnvironmentMode] = useState<Ha3dEnvironmentMode>('auto')
+  const [environmentMode, setEnvironmentMode] = useHa3dEnvironmentMode()
   const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot)
   const sceneSaveBlocked =
     saveStatus === 'pending' ||
@@ -872,51 +649,15 @@ function NativeProject({
   // An inline onLoad callback would therefore retrigger the load effect forever.
   const loadScene = useCallback(() => session.load(), [session])
   const saveScene = useCallback((scene: SceneGraph) => session.saveScene(scene), [session])
-  const handleLoaderChange = useCallback((visible: boolean) => {
-    setEditorReady(!visible)
-  }, [])
-
   const reloadEditor = useCallback(() => {
     onClearNavigationError()
-    setStructureOpen(false)
-    setEditorReady(false)
     setEditorEpoch((value) => value + 1)
   }, [onClearNavigationError])
 
-  useEffect(() => {
-    if (snapshot.status === 'conflict' || snapshot.status === 'error') {
-      setStructureOpen(false)
-    }
-  }, [snapshot.status])
-
-  if (mode === 'dashboard' || !canManageProjects) {
-    return (
-      <NativeDashboard
-        onEdit={
-          canManageProjects
-            ? () => {
-                setEditorReady(false)
-                onModeChange('edit')
-              }
-            : undefined
-        }
-        onProjects={() => {
-          void onProjects()
-        }}
-        buildVersion={buildVersion}
-        environmentMode={environmentMode}
-        onEnvironmentModeChange={setEnvironmentMode}
-        projectName={metadata.name}
-        session={session}
-        onShowMoreInfo={onShowMoreInfo}
-      />
-    )
-  }
-
   return (
     <main
-      className="dark relative h-full w-full min-w-0 overflow-hidden bg-background text-foreground"
-      style={HA3D_EDITOR_THEME_STYLE}
+      className="dark ha3d-spatial-workspace ha3d-spatial-editor relative h-full w-full min-w-0 overflow-hidden"
+      style={HA3D_SPATIAL_EDITOR_THEME_STYLE}
     >
       <EditorCrashBoundary
         key={`editor-boundary:${editorEpoch}`}
@@ -926,74 +667,57 @@ function NativeProject({
         onRetry={reloadEditor}
       >
         <Editor
+          viewerRenderBackend={playCanvasEditorBackend}
           compactOverlayControls
+          floatingSidebar
+          inspectorFooter={<Ha3dEditorBindingShortcut />}
           key={editorEpoch}
           layoutVersion="v2"
           manageDocumentDarkClass={false}
           navbarSlot={
-            <div className="flex min-h-12 items-center gap-2 border-border border-b bg-sidebar px-3 py-1.5 text-sidebar-foreground text-xs shadow-sm">
-              <div className="hidden min-w-0 shrink-0 items-center gap-2.5 xl:flex">
-                <span className="max-w-48 truncate font-semibold">{metadata.name}</span>
-                <span className="text-[var(--ha3d-dashboard-muted)]/40">/</span>
-                <SessionStatus saveStatus={saveStatus} session={session} />
-              </div>
-              <div className="min-w-0 flex-1 overflow-hidden">
-                <Ha3dEditorViewportToolbar
-                  embedded
+            <Ha3dSpatialHeader
+              name={metadata.name}
+              floor={floor}
+              disabled={sceneSaveBlocked || leavingProject}
+              onProjects={() => void onProjects()}
+              status={
+                leavingProject ? (
+                  'Saving…'
+                ) : (
+                  <SessionStatus saveStatus={saveStatus} session={session} />
+                )
+              }
+              actions={
+                <Ha3dEditorViewMenu
                   environmentMode={environmentMode}
                   onEnvironmentModeChange={setEnvironmentMode}
+                  onCameraPreset={requestEditorCameraPreset}
                 />
-              </div>
-              <div className="flex shrink-0 items-center gap-1.5">
-                <button
-                  className="rounded-full border border-[var(--ha3d-dashboard-border)] bg-[var(--ha3d-dashboard-hover)] px-3 py-1.5 text-[var(--ha3d-dashboard-muted)] hover:bg-[var(--ha3d-dashboard-primary-soft)] hover:text-[var(--ha3d-dashboard-primary)] disabled:cursor-not-allowed disabled:opacity-40"
-                  disabled={!editorReady || sceneSaveBlocked || leavingProject}
-                  onClick={() => setStructureOpen(true)}
-                  title={editorReady ? undefined : 'Wait for the scene to finish loading'}
-                  type="button"
-                >
-                  HA structure
-                </button>
-                <button
-                  className="rounded-full border border-[var(--ha3d-dashboard-border)] bg-[var(--ha3d-dashboard-hover)] px-3 py-1.5 text-[var(--ha3d-dashboard-muted)] hover:bg-[var(--ha3d-dashboard-primary-soft)] hover:text-[var(--ha3d-dashboard-primary)] disabled:cursor-not-allowed disabled:opacity-40"
-                  disabled={sceneSaveBlocked || leavingProject}
-                  onClick={() => {
-                    setStructureOpen(false)
-                    onModeChange('dashboard')
-                  }}
-                  type="button"
-                >
-                  Dashboard
-                </button>
-                <button
-                  className="rounded-full border border-[var(--ha3d-dashboard-border)] bg-[var(--ha3d-dashboard-hover)] px-3 py-1.5 text-[var(--ha3d-dashboard-muted)] hover:bg-[var(--ha3d-dashboard-primary-soft)] hover:text-[var(--ha3d-dashboard-primary)] disabled:cursor-not-allowed disabled:opacity-40"
-                  disabled={sceneSaveBlocked || leavingProject}
-                  onClick={() => {
-                    setStructureOpen(false)
-                    void onProjects()
-                  }}
-                  type="button"
-                >
-                  {leavingProject ? 'Saving…' : 'Projects'}
-                </button>
-              </div>
-            </div>
+              }
+            />
           }
           onLoad={loadScene}
-          onLoaderChange={handleLoaderChange}
           onSave={saveScene}
           onSaveStatusChange={setSaveStatus}
+          onAutoSaveFlushChange={onAutoSaveFlushChange}
           presentationPersistenceMode="external"
+          primarySidebarTabs={HA_EDITOR_PRIMARY_TABS}
           projectId={metadata.id}
-          sidebarTabs={HA_EDITOR_SIDEBAR_TABS}
-          viewerRightDock={menuEditorOpen ? <Ha3dDashboardMenuPreview /> : undefined}
-          viewerSceneSlot={<Ha3dSunEnvironment mode={environmentMode} />}
+          sidebarTabs={sidebarTabs}
+          viewerBottomToolbar={
+            <Ha3dEditorCameraToolbar
+              onCameraPreset={requestEditorCameraPreset}
+              onSwitchMode={() => onModeChange('dashboard')}
+              switchDisabled={sceneSaveBlocked || leavingProject}
+            />
+          }
+          viewerSceneSlot={
+            <>
+              <Ha3dCameraFraming editor request={editorCameraRequest} />
+            </>
+          }
         />
       </EditorCrashBoundary>
-
-      {structureOpen ? (
-        <Ha3dStructureManager host={host} onClose={() => setStructureOpen(false)} />
-      ) : null}
 
       {snapshot.status === 'conflict' ? (
         <div className="absolute inset-x-3 bottom-3 z-[95] mx-auto max-w-xl rounded-xl border border-destructive/50 bg-background/95 p-4 shadow-2xl backdrop-blur">
@@ -1040,7 +764,13 @@ function NativeProject({
   )
 }
 
-export function Ha3dNativeApp({ buildVersion, hass, narrow, onShowMoreInfo }: Ha3dNativeAppProps) {
+export function Ha3dNativeApp({
+  buildVersion,
+  hass,
+  narrow,
+  onShowMoreInfo,
+  onTeardownChange,
+}: Ha3dNativeAppProps) {
   const hassRef = useRef(hass)
   hassRef.current = hass
 
@@ -1062,8 +792,13 @@ export function Ha3dNativeApp({ buildVersion, hass, narrow, onShowMoreInfo }: Ha
   const [recentProjectId, setRecentProjectId] = useState<string | null>(() => readLastProjectId())
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null)
   const [mode, setMode] = useState<PanelMode>('dashboard')
+  const autoResume = useRef(true)
   const [leavingProject, setLeavingProject] = useState(false)
   const [navigationError, setNavigationError] = useState<string | null>(null)
+  const autoSaveFlushRef = useRef<(() => Promise<void>) | null>(null)
+  const handleAutoSaveFlushChange = useCallback((flush: (() => Promise<void>) | null) => {
+    autoSaveFlushRef.current = flush
+  }, [])
 
   const refreshProjects = useCallback(async () => {
     if (!hassRef.current) return
@@ -1080,6 +815,14 @@ export function Ha3dNativeApp({ buildVersion, hass, narrow, onShowMoreInfo }: Ha
       } else {
         setRecentProjectId(lastProjectId)
       }
+      const startupProject = dashboardStartupProject(result, lastProjectId)
+      if (autoResume.current && startupProject) {
+        setMode('dashboard')
+        writeLastProjectId(startupProject)
+        setRecentProjectId(startupProject)
+        setSelectedProjectId(startupProject)
+      }
+      autoResume.current = false
     } catch (error) {
       setProjectError(projectErrorMessage(error))
     } finally {
@@ -1110,12 +853,17 @@ export function Ha3dNativeApp({ buildVersion, hass, narrow, onShowMoreInfo }: Ha
     [api, selectedProjectId],
   )
 
-  useEffect(
-    () => () => {
-      session?.dispose()
-    },
-    [session],
-  )
+  useEffect(() => {
+    const teardown = () =>
+      session?.dispose({ flushScene: autoSaveFlushRef.current ?? undefined }) ?? Promise.resolve()
+    onTeardownChange?.(teardown)
+    return () => {
+      onTeardownChange?.(null)
+      void teardown().catch((error) => {
+        console.error('[ha3d] project teardown did not finish saving', error)
+      })
+    }
+  }, [onTeardownChange, session])
 
   const rememberProject = useCallback((projectId: string) => {
     writeLastProjectId(projectId)
@@ -1259,6 +1007,7 @@ export function Ha3dNativeApp({ buildVersion, hass, narrow, onShowMoreInfo }: Ha
     setNavigationError(null)
 
     try {
+      await autoSaveFlushRef.current?.()
       await session?.flushConfiguration()
     } catch (error) {
       setNavigationError(projectErrorMessage(error))
@@ -1271,6 +1020,24 @@ export function Ha3dNativeApp({ buildVersion, hass, narrow, onShowMoreInfo }: Ha
     setLeavingProject(false)
     await refreshProjects()
   }, [leavingProject, refreshProjects, session])
+
+  const changeMode = useCallback(
+    async (nextMode: PanelMode) => {
+      if (leavingProject) return
+      setLeavingProject(true)
+      setNavigationError(null)
+      try {
+        await autoSaveFlushRef.current?.()
+        await session?.flushConfiguration()
+        setMode(nextMode)
+      } catch (error) {
+        setNavigationError(projectErrorMessage(error))
+      } finally {
+        setLeavingProject(false)
+      }
+    },
+    [leavingProject, session],
+  )
 
   if (!hass) {
     return (
@@ -1301,6 +1068,30 @@ export function Ha3dNativeApp({ buildVersion, hass, narrow, onShowMoreInfo }: Ha
     )
   }
 
+  if (mode === 'dashboard' || !canManageProjects)
+    return (
+      <Ha3dV2PreviewHost
+        key={selectedProjectId}
+        hass={hass}
+        host={api}
+        onShowMoreInfo={onShowMoreInfo}
+        projectId={selectedProjectId}
+        buildVersion={buildVersion}
+        onEdit={
+          canManageProjects
+            ? (tab) => {
+                void changeMode('edit').then(() => {
+                  if (tab) useEditor.getState().setActiveSidebarPanel(tab)
+                })
+              }
+            : undefined
+        }
+        onProjects={() => {
+          void returnToProjects()
+        }}
+      />
+    )
+
   const metadata = projects.find((project) => project.id === selectedProjectId) ?? {
     id: selectedProjectId,
     name: selectedProjectId,
@@ -1316,17 +1107,16 @@ export function Ha3dNativeApp({ buildVersion, hass, narrow, onShowMoreInfo }: Ha
     >
       <NativeProject
         key={selectedProjectId}
-        buildVersion={buildVersion}
-        canManageProjects={canManageProjects}
         host={api}
         leavingProject={leavingProject}
         metadata={metadata}
-        mode={mode}
         navigationError={navigationError}
         onClearNavigationError={() => setNavigationError(null)}
-        onModeChange={setMode}
+        onModeChange={(nextMode) => {
+          void changeMode(nextMode)
+        }}
+        onAutoSaveFlushChange={handleAutoSaveFlushChange}
         onProjects={returnToProjects}
-        onShowMoreInfo={onShowMoreInfo}
         session={session}
       />
     </div>

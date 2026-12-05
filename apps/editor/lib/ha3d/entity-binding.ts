@@ -5,6 +5,7 @@ const SUPPORTED_DOMAINS = [
   'sensor',
   'binary_sensor',
   'climate',
+  'fan',
   'input_boolean',
   'input_number',
   'input_select',
@@ -13,6 +14,8 @@ const SUPPORTED_DOMAINS = [
   'number',
   'select',
   'text',
+  'button',
+  'input_button',
 ] as const
 
 const COVER_MOTION_AXES = ['x', 'y', 'z'] as const
@@ -20,6 +23,7 @@ const INTERACTION_ACTIONS = ['default', 'toggle', 'more-info', 'none'] as const
 
 export type SupportedHomeAssistantDomain = (typeof SUPPORTED_DOMAINS)[number]
 export type CoverMotionAxis = (typeof COVER_MOTION_AXES)[number]
+export type SwitchChannel = 'left' | 'right'
 export type DashboardInteractionAction = (typeof INTERACTION_ACTIONS)[number]
 export type ResolvedDashboardInteractionAction = Exclude<DashboardInteractionAction, 'default'>
 
@@ -42,7 +46,11 @@ export type EntityBinding = Readonly<{
   enabled: boolean
   tapAction: DashboardInteractionAction
   holdAction: DashboardInteractionAction
+  channel?: SwitchChannel
   coverMotion?: CoverMotionConfig
+  windowOpenAngle?: number
+  windowOpenMode?: 'turn' | 'tilt'
+  doorOpenAngle?: number
 }>
 
 export type CreateEntityBindingInput = Readonly<{
@@ -51,7 +59,11 @@ export type CreateEntityBindingInput = Readonly<{
   enabled?: boolean
   tapAction?: DashboardInteractionAction
   holdAction?: DashboardInteractionAction
+  channel?: SwitchChannel
   coverMotion?: CoverMotionConfig
+  windowOpenAngle?: number
+  windowOpenMode?: 'turn' | 'tilt'
+  doorOpenAngle?: number
 }>
 
 export function normalizeDashboardInteractionAction(
@@ -71,18 +83,31 @@ export function resolveDashboardInteractionAction(
   if (configured !== 'default') return configured
 
   if (gesture === 'hold') return 'more-info'
-  return binding.domain === 'light' ||
-    binding.domain === 'switch' ||
-    binding.domain === 'cover' ||
-    binding.domain === 'input_boolean'
-    ? 'toggle'
-    : 'more-info'
+  return binding.domain === 'cover' || isPowerToggleDomain(binding.domain) ? 'toggle' : 'more-info'
+}
+
+export function isPowerToggleDomain(
+  domain: string,
+): domain is 'light' | 'switch' | 'input_boolean' | 'fan' {
+  return domain === 'light' || domain === 'switch' || domain === 'input_boolean' || domain === 'fan'
+}
+
+export function homeAssistantPowerToggleService(state: string | undefined) {
+  if (state === 'on') return 'turn_off'
+  if (state === 'off') return 'turn_on'
+  return undefined
 }
 
 export function entityDomain(entityId: string): string | null {
   const separator = entityId.indexOf('.')
   if (separator <= 0 || separator === entityId.length - 1) return null
   return entityId.slice(0, separator)
+}
+
+export function isMomentaryButtonDomain(
+  domain: string | null,
+): domain is 'button' | 'input_button' {
+  return domain === 'button' || domain === 'input_button'
 }
 
 export function isSupportedHomeAssistantDomain(
@@ -140,6 +165,10 @@ export function createEntityBinding(input: CreateEntityBindingInput): EntityBind
   if (domain !== 'cover' && input.coverMotion !== undefined) {
     throw new Error('[ha3d] cover motion is only valid for cover entities')
   }
+  const windowOpenAngle = normalizeWindowOpenAngle(input.windowOpenAngle, domain)
+  const windowOpenMode = normalizeWindowOpenMode(input.windowOpenMode, domain)
+  const doorOpenAngle = normalizeDoorOpenAngle(input.doorOpenAngle, domain)
+  const channel = normalizeSwitchChannel(input.channel, domain)
 
   const base = {
     nodeId,
@@ -148,6 +177,10 @@ export function createEntityBinding(input: CreateEntityBindingInput): EntityBind
     enabled: input.enabled ?? true,
     tapAction: normalizeDashboardInteractionAction(input.tapAction),
     holdAction: normalizeDashboardInteractionAction(input.holdAction),
+    ...(channel === undefined ? {} : { channel }),
+    ...(windowOpenAngle === undefined ? {} : { windowOpenAngle }),
+    ...(windowOpenMode === undefined ? {} : { windowOpenMode }),
+    ...(doorOpenAngle === undefined ? {} : { doorOpenAngle }),
   }
 
   return domain === 'cover'
@@ -158,5 +191,65 @@ export function createEntityBinding(input: CreateEntityBindingInput): EntityBind
     : base
 }
 
+export function normalizeWindowOpenAngle(
+  value: unknown,
+  domain: string | null,
+): number | undefined {
+  if (value === undefined) return undefined
+  if (domain !== 'binary_sensor') {
+    throw new Error('[ha3d] windowOpenAngle is only valid for binary_sensor bindings')
+  }
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 90) {
+    throw new Error('[ha3d] windowOpenAngle must be an integer from 0 to 90')
+  }
+  return value
+}
+
+export function normalizeSwitchChannel(
+  value: unknown,
+  domain: string | null,
+): SwitchChannel | undefined {
+  if (value === undefined) return undefined
+  if (
+    (value === 'left' || value === 'right') &&
+    (domain === 'light' || domain === 'switch' || domain === 'input_boolean')
+  )
+    return value
+  throw new Error(
+    '[ha3d] channel must be left or right on a switch, light, or input_boolean binding',
+  )
+}
+
+export function switchChannelLabel(channel: SwitchChannel): string {
+  return channel === 'left' ? 'Left rocker' : 'Right rocker'
+}
+
 export const supportedHomeAssistantDomains: readonly SupportedHomeAssistantDomain[] =
   SUPPORTED_DOMAINS
+
+export function normalizeWindowOpenMode(
+  value: unknown,
+  domain: string | null,
+): 'turn' | 'tilt' | undefined {
+  if (value === undefined) return undefined
+  if (domain !== 'binary_sensor' || (value !== 'turn' && value !== 'tilt')) {
+    throw new Error('[ha3d] windowOpenMode must be turn or tilt on a binary_sensor binding')
+  }
+  return value
+}
+
+export function normalizeDoorOpenAngle(value: unknown, domain: string | null): number | undefined {
+  if (value === undefined) return undefined
+  if (
+    domain !== 'binary_sensor' ||
+    typeof value !== 'number' ||
+    !Number.isInteger(value) ||
+    value < 0 ||
+    value > 90
+  ) {
+    throw new Error(
+      '[ha3d] doorOpenAngle must be an integer from 0 to 90 on a binary_sensor binding',
+    )
+  }
+  return value
+}
