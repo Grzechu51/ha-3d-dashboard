@@ -57,6 +57,14 @@ type MeshRecord = EditorSurface & {
 }
 type GeometryRecord = { mesh: pc.Mesh; version: string; frame: number }
 
+export function setEditorMeshTransform(node: pc.GraphNode, matrix: Matrix4) {
+  const elements = matrix.elements
+  // Invalidate PlayCanvas's world matrix and bounds before copying the exact affine transform.
+  // Decomposing a flattened mesh loses shear from tilted parts under non-uniform parent scaling.
+  node.setLocalPosition(elements[12]!, elements[13]!, elements[14]!)
+  node.getLocalTransform().set(elements)
+}
+
 class PlayCanvasEditorRenderer {
   readonly domElement: HTMLCanvasElement
   readonly shadowMap = { enabled: true, type: 1, needsUpdate: false }
@@ -427,10 +435,10 @@ class PlayCanvasEditorRenderer {
       if (source.isInstancedMesh) {
         ;(source as InstancedMesh).getMatrixAt(i, this.instanceMatrix)
         this.matrix.multiplyMatrices(source.matrixWorld, this.instanceMatrix)
-        this.transform(record.entity, this.matrix)
-      } else this.transform(record.entity, source.matrixWorld)
+      }
       const worldMatrix = source.isInstancedMesh ? this.matrix : source.matrixWorld
       if (!record.matrix.equals(worldMatrix) || record.version !== version) {
+        setEditorMeshTransform(record.entity, worldMatrix)
         record.matrix.copy(worldMatrix)
         if (
           semantic &&
