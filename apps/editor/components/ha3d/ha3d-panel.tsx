@@ -2,7 +2,18 @@
 
 import { type AnyNodeId, useScene } from '@pascal-app/core'
 import { useViewer } from '@pascal-app/viewer'
-import { Box, Bubbles, Lightbulb, RefreshCw } from 'lucide-react'
+import {
+  Box,
+  Bubbles,
+  ChevronDown,
+  Lightbulb,
+  Link2,
+  Radio,
+  RefreshCw,
+  SlidersHorizontal,
+  Unlink,
+  Zap,
+} from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import {
   type AquariumState,
@@ -404,12 +415,36 @@ export default function Ha3dPanel() {
         </div>
       ) : null}
 
-      {selectedBindings.length > 0 ? (
+      {selectedBindings.length > 0 || GATE_CONTROLS.some(({ key }) => gateCommands[key]) ? (
         <section aria-label="Linked entities">
-          <h3 className="font-semibold text-sm">Linked entities</h3>
+          <h3 className="flex items-center gap-2 font-semibold text-sm">
+            <Link2 aria-hidden className="size-4 text-primary" />
+            Linked entities
+          </h3>
           <div className="mt-2 space-y-2">
             {selectedBindings.map((binding) => {
               const entity = runtime.adapter?.getEntity(binding.entityId)
+              const friendlyName = entity ? entityFriendlyName(entity) : binding.entityId
+              const light = aquarium && aquariumBinding(selectedBindings, 'light') === binding
+              const pump = aquarium && aquariumBinding(selectedBindings, 'pump') === binding
+              const Icon = light || binding.domain === 'light' ? Lightbulb : pump ? Bubbles : Radio
+              const label = binding.channel
+                ? switchChannelLabel(binding.channel)
+                : light
+                  ? 'Lighting'
+                  : pump
+                    ? 'Air pump'
+                    : gate
+                      ? targets.find(
+                          ({ id }) => id === (binding.domain === 'cover' ? 'drive' : 'contact'),
+                        )?.label
+                      : undefined
+              const status = !binding.enabled
+                ? 'Disabled binding'
+                : entity
+                  ? formatHomeAssistantEntityValue(entity)
+                  : 'Unavailable'
+              const active = binding.enabled && entity?.state === 'on'
               const powerService = homeAssistantPowerToggleService(entity?.state)
               const motion = binding.coverMotion ?? DEFAULT_COVER_MOTION
               const cover = resolveHomeAssistantCoverState(entity)
@@ -429,37 +464,41 @@ export default function Ha3dPanel() {
 
               return (
                 <div
-                  className="rounded-lg border border-border bg-card px-3 py-2.5"
+                  className="rounded-xl border border-border bg-card p-3"
                   key={`${binding.nodeId}:${binding.channel ?? binding.aquariumRole ?? binding.domain}`}
                 >
-                  {binding.channel && (
-                    <div className="font-medium text-xs">{switchChannelLabel(binding.channel)}</div>
-                  )}
-                  <div className="break-words font-medium text-sm">
-                    {entity ? entityFriendlyName(entity) : binding.entityId}
-                  </div>
-                  {entity && entityFriendlyName(entity) !== entity.entityId ? (
-                    <div
-                      className="break-all text-muted-foreground text-xs"
-                      title={entity.entityId}
-                    >
-                      {entity.entityId}
+                  <div className="flex items-start gap-2.5">
+                    <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                      <Icon aria-hidden className="size-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      {label && <div className="font-semibold text-primary text-xs">{label}</div>}
+                      <div className="break-words font-semibold text-sm">{friendlyName}</div>
+                      {friendlyName !== binding.entityId && (
+                        <div
+                          className="truncate text-muted-foreground text-xs"
+                          title={binding.entityId}
+                        >
+                          {binding.entityId}
+                        </div>
+                      )}
                     </div>
-                  ) : null}
-                  <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-                    {binding.channel ? null : (
-                      <span className="min-w-0 break-words font-medium text-sm" role="status">
-                        {binding.enabled
-                          ? entity
-                            ? formatHomeAssistantEntityValue(entity)
-                            : 'Unavailable'
-                          : 'Disabled binding'}
-                      </span>
-                    )}
+                  </div>
+                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <span
+                      className={`inline-flex min-w-0 items-center gap-1.5 rounded-full px-2 py-1 font-medium text-xs ${active ? 'bg-primary/10 text-primary' : 'bg-muted text-foreground'}`}
+                      role="status"
+                    >
+                      <span
+                        aria-hidden
+                        className={`size-1.5 shrink-0 rounded-full bg-current ${active ? '' : 'opacity-50'}`}
+                      />
+                      {status}
+                    </span>
                     <div className="flex gap-1">
                       {binding.enabled && powerService && isPowerToggleDomain(binding.domain) ? (
                         <button
-                          className="min-h-8 rounded-md border border-border px-2 py-1 text-xs hover:bg-accent"
+                          className="min-h-8 rounded-lg border border-border bg-background px-2.5 py-1 font-medium text-xs hover:bg-accent"
                           onClick={() => void togglePowerEntity(binding)}
                           type="button"
                         >
@@ -467,7 +506,9 @@ export default function Ha3dPanel() {
                         </button>
                       ) : null}
                       <button
-                        className="min-h-8 rounded-md border border-border px-2 py-1 text-xs hover:bg-accent"
+                        aria-label={`Unlink ${label ?? friendlyName}`}
+                        className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                        title="Unlink entity"
                         onClick={() =>
                           removeEntityBinding(
                             binding.nodeId,
@@ -478,353 +519,397 @@ export default function Ha3dPanel() {
                         }
                         type="button"
                       >
-                        Remove
+                        <Unlink aria-hidden className="size-4" />
                       </button>
                     </div>
                   </div>
 
-                  <details className="mt-2 border-border border-t pt-2">
-                    <summary className="cursor-pointer text-sm font-medium">
+                  <details className="ha3d-options mt-3">
+                    <summary className="font-medium text-xs">
+                      <SlidersHorizontal aria-hidden className="size-3.5 text-muted-foreground" />
                       Controls and behavior
+                      <ChevronDown aria-hidden className="ha3d-disclosure-chevron size-4" />
                     </summary>
-                    {supportsWindowMotion &&
-                    binding.domain === 'binary_sensor' &&
-                    (isWindowContact(entity) || binding.windowOpenAngle !== undefined) ? (
-                      <div className="mt-3 space-y-3 border-border/70 border-t pt-3 text-muted-foreground text-xs">
-                        {supportsWindowMode ? (
+                    <div className="px-2.5 pb-2.5">
+                      {supportsWindowMotion &&
+                      binding.domain === 'binary_sensor' &&
+                      (isWindowContact(entity) || binding.windowOpenAngle !== undefined) ? (
+                        <div className="mt-3 space-y-3 border-border/70 border-t pt-3 text-muted-foreground text-xs">
+                          {supportsWindowMode ? (
+                            <label className="block">
+                              Show open contact as
+                              <select
+                                className="mt-1 w-full rounded border border-border bg-background px-2 py-1 text-foreground"
+                                value={binding.windowOpenMode ?? 'turn'}
+                                onChange={(event) =>
+                                  upsertEntityBinding({
+                                    ...binding,
+                                    windowOpenMode: event.target.value as 'turn' | 'tilt',
+                                  })
+                                }
+                              >
+                                <option value="turn">Turn</option>
+                                <option value="tilt">Tilt</option>
+                              </select>
+                              <span className="mt-1 block">
+                                Choose the pose to show. A single contact cannot distinguish tilt
+                                from turn.
+                              </span>
+                            </label>
+                          ) : null}
                           <label className="block">
-                            Show open contact as
-                            <select
-                              className="mt-1 w-full rounded border border-border bg-background px-2 py-1 text-foreground"
-                              value={binding.windowOpenMode ?? 'turn'}
+                            Model opening angle · {windowOpenAngle}°
+                            <input
+                              aria-label="Model opening angle"
+                              aria-valuetext={`${windowOpenAngle}°`}
+                              className="mt-1 block w-full"
+                              max={maxWindowAngle}
+                              min={0}
                               onChange={(event) =>
                                 upsertEntityBinding({
                                   ...binding,
-                                  windowOpenMode: event.target.value as 'turn' | 'tilt',
+                                  windowOpenAngle: event.target.valueAsNumber,
                                 })
                               }
-                            >
-                              <option value="turn">Turn</option>
-                              <option value="tilt">Tilt</option>
-                            </select>
-                            <span className="mt-1 block">
-                              Choose the pose to show. A single contact cannot distinguish tilt from
-                              turn.
-                            </span>
+                              type="range"
+                              value={windowOpenAngle}
+                            />
+                            <span className="mt-1 block">Used when the contact reports Open.</span>
                           </label>
-                        ) : null}
-                        <label className="block">
-                          Model opening angle · {windowOpenAngle}°
+                        </div>
+                      ) : null}
+
+                      {supportsDoorMotion && binding.domain === 'binary_sensor' ? (
+                        <label className="mt-3 block border-border/70 border-t pt-3 text-muted-foreground text-xs">
+                          Model opening angle ·{' '}
+                          {binding.doorOpenAngle ?? DEFAULT_DOOR_CONTACT_OPEN_ANGLE}°
                           <input
                             aria-label="Model opening angle"
-                            aria-valuetext={`${windowOpenAngle}°`}
                             className="mt-1 block w-full"
-                            max={maxWindowAngle}
+                            type="range"
                             min={0}
+                            max={90}
+                            value={binding.doorOpenAngle ?? DEFAULT_DOOR_CONTACT_OPEN_ANGLE}
                             onChange={(event) =>
                               upsertEntityBinding({
                                 ...binding,
-                                windowOpenAngle: event.target.valueAsNumber,
+                                doorOpenAngle: event.target.valueAsNumber,
                               })
                             }
-                            type="range"
-                            value={windowOpenAngle}
                           />
-                          <span className="mt-1 block">Used when the contact reports Open.</span>
+                          <span className="mt-1 block">
+                            Used when a door or opening contact reports Open.
+                          </span>
                         </label>
-                      </div>
-                    ) : null}
+                      ) : null}
 
-                    {supportsDoorMotion && binding.domain === 'binary_sensor' ? (
-                      <label className="mt-3 block border-border/70 border-t pt-3 text-muted-foreground text-xs">
-                        Model opening angle ·{' '}
-                        {binding.doorOpenAngle ?? DEFAULT_DOOR_CONTACT_OPEN_ANGLE}°
-                        <input
-                          aria-label="Model opening angle"
-                          className="mt-1 block w-full"
-                          type="range"
-                          min={0}
-                          max={90}
-                          value={binding.doorOpenAngle ?? DEFAULT_DOOR_CONTACT_OPEN_ANGLE}
-                          onChange={(event) =>
-                            upsertEntityBinding({
-                              ...binding,
-                              doorOpenAngle: event.target.valueAsNumber,
-                            })
-                          }
-                        />
-                        <span className="mt-1 block">
-                          Used when a door or opening contact reports Open.
-                        </span>
-                      </label>
-                    ) : null}
-
-                    {binding.domain === 'cover' && entity ? (
-                      <div className="mt-3 space-y-3 border-border/70 border-t pt-3">
-                        <div className="flex gap-2">
-                          <button
-                            className="flex-1 rounded border border-border px-2 py-1 text-xs hover:bg-accent"
-                            disabled={
-                              !binding.enabled || !coverSupportsService(cover, 'close_cover')
-                            }
-                            onClick={() => void callCoverService(binding, 'close_cover')}
-                            type="button"
-                          >
-                            Close
-                          </button>
-                          <button
-                            className="flex-1 rounded border border-border px-2 py-1 text-xs hover:bg-accent"
-                            disabled={
-                              !binding.enabled || !coverSupportsService(cover, 'stop_cover')
-                            }
-                            onClick={() => void callCoverService(binding, 'stop_cover')}
-                            type="button"
-                          >
-                            Stop
-                          </button>
-                          <button
-                            className="flex-1 rounded border border-border px-2 py-1 text-xs hover:bg-accent"
-                            disabled={
-                              !binding.enabled || !coverSupportsService(cover, 'open_cover')
-                            }
-                            onClick={() => void callCoverService(binding, 'open_cover')}
-                            type="button"
-                          >
-                            Open
-                          </button>
-                        </div>
-
-                        {cover.position !== null ? (
-                          <label className="block text-muted-foreground text-xs">
-                            Position · {Math.round(cover.position * 100)}%
-                            <input
-                              className="mt-1 block w-full"
+                      {binding.domain === 'cover' && entity ? (
+                        <div className="mt-3 space-y-3 border-border/70 border-t pt-3">
+                          <div className="flex gap-2">
+                            <button
+                              className="flex-1 rounded border border-border px-2 py-1 text-xs hover:bg-accent"
                               disabled={
-                                !binding.enabled ||
-                                !coverSupportsService(cover, 'set_cover_position')
+                                !binding.enabled || !coverSupportsService(cover, 'close_cover')
                               }
-                              max="100"
-                              min="0"
-                              onChange={(event) =>
-                                void callCoverService(
-                                  binding,
-                                  'set_cover_position',
-                                  event.target.valueAsNumber,
-                                )
-                              }
-                              type="range"
-                              value={Math.round(cover.position * 100)}
-                            />
-                          </label>
-                        ) : (
-                          <p className="text-muted-foreground text-xs">
-                            Position not reported · {cover.state}
-                          </p>
-                        )}
-
-                        {cover.tilt !== null ? (
-                          <label className="block text-muted-foreground text-xs">
-                            Slat tilt · {Math.round(cover.tilt * 100)}%
-                            <input
-                              className="mt-1 block w-full"
+                              onClick={() => void callCoverService(binding, 'close_cover')}
+                              type="button"
+                            >
+                              Close
+                            </button>
+                            <button
+                              className="flex-1 rounded border border-border px-2 py-1 text-xs hover:bg-accent"
                               disabled={
-                                !binding.enabled ||
-                                !coverSupportsService(cover, 'set_cover_tilt_position')
+                                !binding.enabled || !coverSupportsService(cover, 'stop_cover')
                               }
-                              min="0"
-                              max="100"
-                              type="range"
-                              value={Math.round(cover.tilt * 100)}
-                              onChange={(event) =>
-                                void callCoverService(
-                                  binding,
-                                  'set_cover_tilt_position',
-                                  event.target.valueAsNumber,
-                                )
+                              onClick={() => void callCoverService(binding, 'stop_cover')}
+                              type="button"
+                            >
+                              Stop
+                            </button>
+                            <button
+                              className="flex-1 rounded border border-border px-2 py-1 text-xs hover:bg-accent"
+                              disabled={
+                                !binding.enabled || !coverSupportsService(cover, 'open_cover')
                               }
-                            />
-                          </label>
-                        ) : null}
+                              onClick={() => void callCoverService(binding, 'open_cover')}
+                              type="button"
+                            >
+                              Open
+                            </button>
+                          </div>
 
-                        <div className="grid grid-cols-3 gap-2">
-                          {!nativeCover ? (
-                            <label className="text-muted-foreground text-xs">
-                              Axis
-                              <select
-                                className="mt-1 w-full rounded border border-border bg-background px-2 py-1 text-foreground"
-                                onChange={(event) =>
-                                  updateCoverMotion(binding, {
-                                    axis: event.target.value as 'x' | 'y' | 'z',
-                                  })
-                                }
-                                value={motion.axis}
-                              >
-                                <option value="x">X</option>
-                                <option value="y">Y</option>
-                                <option value="z">Z</option>
-                              </select>
-                            </label>
-                          ) : null}
-
-                          {!nativeCover ? (
-                            <label className="text-muted-foreground text-xs">
-                              Open offset
+                          {cover.position !== null ? (
+                            <label className="block text-muted-foreground text-xs">
+                              Position · {Math.round(cover.position * 100)}%
                               <input
-                                className="mt-1 w-full rounded border border-border bg-background px-2 py-1 text-foreground"
-                                onChange={(event) => {
-                                  const value = Number(event.target.value)
-                                  if (Number.isFinite(value)) {
-                                    updateCoverMotion(binding, { openOffsetMeters: value })
-                                  }
-                                }}
-                                step="0.1"
-                                type="number"
-                                value={motion.openOffsetMeters}
+                                className="mt-1 block w-full"
+                                disabled={
+                                  !binding.enabled ||
+                                  !coverSupportsService(cover, 'set_cover_position')
+                                }
+                                max="100"
+                                min="0"
+                                onChange={(event) =>
+                                  void callCoverService(
+                                    binding,
+                                    'set_cover_position',
+                                    event.target.valueAsNumber,
+                                  )
+                                }
+                                type="range"
+                                value={Math.round(cover.position * 100)}
+                              />
+                            </label>
+                          ) : (
+                            <p className="text-muted-foreground text-xs">
+                              Position not reported · {cover.state}
+                            </p>
+                          )}
+
+                          {cover.tilt !== null ? (
+                            <label className="block text-muted-foreground text-xs">
+                              Slat tilt · {Math.round(cover.tilt * 100)}%
+                              <input
+                                className="mt-1 block w-full"
+                                disabled={
+                                  !binding.enabled ||
+                                  !coverSupportsService(cover, 'set_cover_tilt_position')
+                                }
+                                min="0"
+                                max="100"
+                                type="range"
+                                value={Math.round(cover.tilt * 100)}
+                                onChange={(event) =>
+                                  void callCoverService(
+                                    binding,
+                                    'set_cover_tilt_position',
+                                    event.target.valueAsNumber,
+                                  )
+                                }
                               />
                             </label>
                           ) : null}
 
-                          <label className="text-muted-foreground text-xs">
-                            Time ms
-                            <input
-                              className="mt-1 w-full rounded border border-border bg-background px-2 py-1 text-foreground"
-                              max="60000"
-                              min="0"
-                              onChange={(event) => {
-                                const value = Number(event.target.value)
-                                if (Number.isFinite(value)) {
-                                  updateCoverMotion(binding, { durationMs: value })
-                                }
-                              }}
-                              step="100"
-                              type="number"
-                              value={motion.durationMs}
-                            />
-                          </label>
-                        </div>
-                      </div>
-                    ) : null}
+                          <div className="grid grid-cols-3 gap-2">
+                            {!nativeCover ? (
+                              <label className="text-muted-foreground text-xs">
+                                Axis
+                                <select
+                                  className="mt-1 w-full rounded border border-border bg-background px-2 py-1 text-foreground"
+                                  onChange={(event) =>
+                                    updateCoverMotion(binding, {
+                                      axis: event.target.value as 'x' | 'y' | 'z',
+                                    })
+                                  }
+                                  value={motion.axis}
+                                >
+                                  <option value="x">X</option>
+                                  <option value="y">Y</option>
+                                  <option value="z">Z</option>
+                                </select>
+                              </label>
+                            ) : null}
 
-                    {binding.domain === 'fan' && binding.enabled && runtime.adapter ? (
-                      <Ha3dFanSpeed
-                        key={binding.entityId}
-                        entity={entity}
-                        getCurrentEntity={() => runtime.adapter?.getEntity(binding.entityId)}
-                        sendServiceCall={async (call) => runtime.adapter?.callService(call)}
-                      />
-                    ) : null}
+                            {!nativeCover ? (
+                              <label className="text-muted-foreground text-xs">
+                                Open offset
+                                <input
+                                  className="mt-1 w-full rounded border border-border bg-background px-2 py-1 text-foreground"
+                                  onChange={(event) => {
+                                    const value = Number(event.target.value)
+                                    if (Number.isFinite(value)) {
+                                      updateCoverMotion(binding, { openOffsetMeters: value })
+                                    }
+                                  }}
+                                  step="0.1"
+                                  type="number"
+                                  value={motion.openOffsetMeters}
+                                />
+                              </label>
+                            ) : null}
 
-                    {binding.domain === 'climate' &&
-                    entity &&
-                    binding.enabled &&
-                    resolveHomeAssistantClimateState(entity).available ? (
-                      <div className="mt-3 grid grid-cols-2 gap-2 border-border/70 border-t pt-3">
-                        <label className="text-muted-foreground text-xs">
-                          Target temperature
-                          <input
-                            className="mt-1 w-full rounded border border-border bg-background px-2 py-1 text-foreground"
-                            onChange={(event) => {
-                              if (!event.target.value.trim()) return
-                              const value = Number(event.target.value)
-                              if (Number.isFinite(value)) {
-                                void callClimateService(binding, 'set_temperature', {
-                                  temperature: value,
-                                })
-                              }
-                            }}
-                            disabled={climateTarget === null}
-                            step="0.5"
-                            type="number"
-                            value={climateTarget ?? ''}
-                          />
-                        </label>
-
-                        <label className="text-muted-foreground text-xs">
-                          HVAC mode
-                          <select
-                            className="mt-1 w-full rounded border border-border bg-background px-2 py-1 text-foreground"
-                            onChange={(event) =>
-                              void callClimateService(binding, 'set_hvac_mode', {
-                                hvac_mode: event.target.value,
-                              })
-                            }
-                            disabled={climateModes.length === 0}
-                            value={entity.state}
-                          >
-                            {climateModes.length > 0 ? (
-                              climateModes.map((mode) => (
-                                <option key={mode} value={mode}>
-                                  {mode}
-                                </option>
-                              ))
-                            ) : (
-                              <option value={entity.state}>{entity.state}</option>
-                            )}
-                          </select>
-                        </label>
-                      </div>
-                    ) : null}
-
-                    {!binding.channel &&
-                      !isTouchPanelNode(selectedNode) &&
-                      !isMomentaryButtonDomain(binding.domain) && (
-                        <div className="mt-3 border-border border-t pt-3">
-                          <p className="font-medium text-sm">Dashboard actions</p>
-                          <div className="mt-3 grid grid-cols-2 gap-2">
                             <label className="text-muted-foreground text-xs">
-                              Tap action
-                              <select
+                              Time ms
+                              <input
                                 className="mt-1 w-full rounded border border-border bg-background px-2 py-1 text-foreground"
-                                onChange={(event) =>
-                                  upsertEntityBinding({
-                                    ...binding,
-                                    tapAction: event.target.value as DashboardInteractionAction,
-                                  })
-                                }
-                                value={binding.tapAction}
-                              >
-                                <option value="default">
-                                  Default (Home Assistant in Dashboard)
-                                </option>
-                                {binding.domain === 'light' ||
-                                binding.domain === 'switch' ||
-                                binding.domain === 'cover' ||
-                                binding.domain === 'input_boolean' ? (
-                                  <option value="toggle">Toggle</option>
-                                ) : null}
-                                <option value="more-info">More info</option>
-                                <option value="none">None</option>
-                              </select>
-                            </label>
-                            <label className="text-muted-foreground text-xs">
-                              Hold action
-                              <select
-                                className="mt-1 w-full rounded border border-border bg-background px-2 py-1 text-foreground"
-                                onChange={(event) =>
-                                  upsertEntityBinding({
-                                    ...binding,
-                                    holdAction: event.target.value as DashboardInteractionAction,
-                                  })
-                                }
-                                value={binding.holdAction}
-                              >
-                                <option value="default">
-                                  Default (Home Assistant in Dashboard)
-                                </option>
-                                {binding.domain === 'light' ||
-                                binding.domain === 'switch' ||
-                                binding.domain === 'cover' ||
-                                binding.domain === 'input_boolean' ? (
-                                  <option value="toggle">Toggle</option>
-                                ) : null}
-                                <option value="more-info">More info</option>
-                                <option value="none">None</option>
-                              </select>
+                                max="60000"
+                                min="0"
+                                onChange={(event) => {
+                                  const value = Number(event.target.value)
+                                  if (Number.isFinite(value)) {
+                                    updateCoverMotion(binding, { durationMs: value })
+                                  }
+                                }}
+                                step="100"
+                                type="number"
+                                value={motion.durationMs}
+                              />
                             </label>
                           </div>
                         </div>
-                      )}
+                      ) : null}
+
+                      {binding.domain === 'fan' && binding.enabled && runtime.adapter ? (
+                        <Ha3dFanSpeed
+                          key={binding.entityId}
+                          entity={entity}
+                          getCurrentEntity={() => runtime.adapter?.getEntity(binding.entityId)}
+                          sendServiceCall={async (call) => runtime.adapter?.callService(call)}
+                        />
+                      ) : null}
+
+                      {binding.domain === 'climate' &&
+                      entity &&
+                      binding.enabled &&
+                      resolveHomeAssistantClimateState(entity).available ? (
+                        <div className="mt-3 grid grid-cols-2 gap-2 border-border/70 border-t pt-3">
+                          <label className="text-muted-foreground text-xs">
+                            Target temperature
+                            <input
+                              className="mt-1 w-full rounded border border-border bg-background px-2 py-1 text-foreground"
+                              onChange={(event) => {
+                                if (!event.target.value.trim()) return
+                                const value = Number(event.target.value)
+                                if (Number.isFinite(value)) {
+                                  void callClimateService(binding, 'set_temperature', {
+                                    temperature: value,
+                                  })
+                                }
+                              }}
+                              disabled={climateTarget === null}
+                              step="0.5"
+                              type="number"
+                              value={climateTarget ?? ''}
+                            />
+                          </label>
+
+                          <label className="text-muted-foreground text-xs">
+                            HVAC mode
+                            <select
+                              className="mt-1 w-full rounded border border-border bg-background px-2 py-1 text-foreground"
+                              onChange={(event) =>
+                                void callClimateService(binding, 'set_hvac_mode', {
+                                  hvac_mode: event.target.value,
+                                })
+                              }
+                              disabled={climateModes.length === 0}
+                              value={entity.state}
+                            >
+                              {climateModes.length > 0 ? (
+                                climateModes.map((mode) => (
+                                  <option key={mode} value={mode}>
+                                    {mode}
+                                  </option>
+                                ))
+                              ) : (
+                                <option value={entity.state}>{entity.state}</option>
+                              )}
+                            </select>
+                          </label>
+                        </div>
+                      ) : null}
+
+                      {!binding.channel &&
+                        !isTouchPanelNode(selectedNode) &&
+                        !isMomentaryButtonDomain(binding.domain) && (
+                          <div className="mt-3 border-border border-t pt-3">
+                            <p className="font-medium text-sm">Dashboard actions</p>
+                            <div className="mt-3 grid grid-cols-2 gap-2">
+                              <label className="text-muted-foreground text-xs">
+                                Tap action
+                                <select
+                                  className="mt-1 w-full rounded border border-border bg-background px-2 py-1 text-foreground"
+                                  onChange={(event) =>
+                                    upsertEntityBinding({
+                                      ...binding,
+                                      tapAction: event.target.value as DashboardInteractionAction,
+                                    })
+                                  }
+                                  value={binding.tapAction}
+                                >
+                                  <option value="default">
+                                    Default (Home Assistant in Dashboard)
+                                  </option>
+                                  {binding.domain === 'light' ||
+                                  binding.domain === 'switch' ||
+                                  binding.domain === 'cover' ||
+                                  binding.domain === 'input_boolean' ? (
+                                    <option value="toggle">Toggle</option>
+                                  ) : null}
+                                  <option value="more-info">More info</option>
+                                  <option value="none">None</option>
+                                </select>
+                              </label>
+                              <label className="text-muted-foreground text-xs">
+                                Hold action
+                                <select
+                                  className="mt-1 w-full rounded border border-border bg-background px-2 py-1 text-foreground"
+                                  onChange={(event) =>
+                                    upsertEntityBinding({
+                                      ...binding,
+                                      holdAction: event.target.value as DashboardInteractionAction,
+                                    })
+                                  }
+                                  value={binding.holdAction}
+                                >
+                                  <option value="default">
+                                    Default (Home Assistant in Dashboard)
+                                  </option>
+                                  {binding.domain === 'light' ||
+                                  binding.domain === 'switch' ||
+                                  binding.domain === 'cover' ||
+                                  binding.domain === 'input_boolean' ? (
+                                    <option value="toggle">Toggle</option>
+                                  ) : null}
+                                  <option value="more-info">More info</option>
+                                  <option value="none">None</option>
+                                </select>
+                              </label>
+                            </div>
+                          </div>
+                        )}
+                    </div>
                   </details>
+                </div>
+              )
+            })}
+            {GATE_CONTROLS.map(({ key, label }) => {
+              const entityId = gateCommands[key]
+              if (!entityId) return null
+              const entity = runtime.adapter?.getEntity(entityId)
+              const friendlyName = entity ? entityFriendlyName(entity) : entityId
+              return (
+                <div
+                  className="flex items-start gap-2.5 rounded-xl border border-border bg-card p-3"
+                  key={key}
+                >
+                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                    <Zap aria-hidden className="size-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-semibold text-primary text-xs">{label}</div>
+                    <div className="break-words font-semibold text-sm">{friendlyName}</div>
+                    {friendlyName !== entityId && (
+                      <div className="truncate text-muted-foreground text-xs" title={entityId}>
+                        {entityId}
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    aria-label={`Unlink ${label}`}
+                    className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                    onClick={() =>
+                      setDeviceMetadata({
+                        ha3dGateCommands: Object.fromEntries(
+                          Object.entries(gateCommands).filter(([commandKey]) => commandKey !== key),
+                        ),
+                      })
+                    }
+                    title="Unlink entity"
+                    type="button"
+                  >
+                    <Unlink aria-hidden className="size-4" />
+                  </button>
                 </div>
               )
             })}
@@ -860,26 +945,6 @@ export default function Ha3dPanel() {
                     value={role}
                   />
                 </div>
-                {command && gateCommands[command] ? (
-                  <div className="flex items-center justify-between gap-2 rounded-md border border-border px-2 py-1 text-xs">
-                    <span className="min-w-0 truncate" title={gateCommands[command]}>
-                      {gateCommands[command]}
-                    </span>
-                    <button
-                      className="rounded px-2 py-1 hover:bg-accent"
-                      onClick={() =>
-                        setDeviceMetadata({
-                          ha3dGateCommands: Object.fromEntries(
-                            Object.entries(gateCommands).filter(([key]) => key !== command),
-                          ),
-                        })
-                      }
-                      type="button"
-                    >
-                      Remove
-                    </button>
-                  </div>
-                ) : null}
               </div>
             ) : undefined
           }

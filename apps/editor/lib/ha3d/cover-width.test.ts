@@ -1,11 +1,13 @@
 import { expect, test } from 'bun:test'
 import { readFile } from 'node:fs/promises'
-import { Box3, type Object3D, Vector3 } from 'three'
+import { GraphNode } from 'playcanvas'
+import { Box3, Group, type Object3D, Vector3 } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { coverAssetKind, HA3D_COVER_ASSETS } from './cover-assets'
 import { ThreeCoverMotion } from './cover-presentation'
 import { coverWidthPose, ThreeCoverWidth } from './cover-width'
 import { prepareCoverWidths } from './v2/compiler-scene'
+import { setEditorMeshTransform } from './v2/editor-renderer'
 
 async function model(index: number) {
   const bytes = await readFile(
@@ -104,4 +106,41 @@ test('size constraints cannot invert parts, mutate another instance or accept in
     expect(coverWidthPose('shutter', 'CoverBottom', invalid)).toBeNull()
   a.clear()
   expect(sizing.ready).toBe(false)
+})
+
+test('the 3D editor preserves resized Venetian slats on all four wall orientations', async () => {
+  const wall = new Group()
+  const blind = await model(1)
+  wall.add(blind)
+  wall.position.set(3, 0.1, -2)
+  const sizing = new ThreeCoverWidth(blind, 'venetian')
+  const motion = new ThreeCoverMotion(blind, 'venetian')
+  const slat = blind.getObjectByName('CoverSlat_08')!
+  const parent = new GraphNode()
+  const mesh = new GraphNode()
+  parent.addChild(mesh)
+  for (const heading of [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2]) {
+    wall.rotation.y = heading
+    for (const [width, height] of [
+      [1.7, 2.1],
+      [0.8, 1.35],
+    ] as const) {
+      blind.scale.set(width, height, 1)
+      sizing.update(width)
+      for (const tilt of [0, 20, 75]) {
+        motion.update(
+          { entityId: 'cover.test', state: 'closed', attributes: { current_tilt_position: tilt } },
+          1,
+          0,
+        )
+        wall.updateMatrixWorld(true)
+        setEditorMeshTransform(mesh, slat.matrixWorld)
+        const rendered = mesh.getWorldTransform().data
+        for (const [index, value] of slat.matrixWorld.elements.entries()) {
+          expect(rendered[index]).toBeCloseTo(value, 6)
+        }
+        expect(rendered[1]).toBeCloseTo(0, 6)
+      }
+    }
+  }
 })

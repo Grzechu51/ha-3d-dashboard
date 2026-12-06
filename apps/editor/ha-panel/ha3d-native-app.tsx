@@ -90,6 +90,7 @@ import {
 import { dashboardStartupProject } from '../lib/ha3d/project-startup'
 import { useHa3dEnvironmentMode } from '../lib/ha3d/solar-preferences'
 import { playCanvasEditorBackend } from '../lib/ha3d/v2/editor-renderer'
+import { syncWindowCoverSizes } from '../lib/ha3d/window-cover'
 import { Ha3dV2PreviewHost } from './ha3d-v2-preview-host'
 
 type NativeHomeAssistantUser = Readonly<{
@@ -663,6 +664,7 @@ function NativeProject({
     return nodes === scene.nodes ? scene : { ...scene, nodes }
   }, [session])
   const pendingCopies = useRef(new Map<AnyNodeId, AnyNodeId>())
+  useEffect(() => syncWindowCoverSizes(useScene), [])
   useEffect(() => {
     const copies = pendingCopies.current
     const onCopy = (map: ReadonlyMap<AnyNodeId, AnyNodeId>) => {

@@ -767,7 +767,7 @@
 }
 
 details[open] > summary .ha3d-disclosure-chevron,
-.ha3d-options[open] > summary svg {
+.ha3d-options[open] > summary svg:last-child {
   transform: rotate(180deg);
 }
 

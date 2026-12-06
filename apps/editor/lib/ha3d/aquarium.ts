@@ -40,6 +40,10 @@ export const AQUARIUM_GLOW: readonly {
 }[] = [
   { size: [0.89, 0.015, 0.025], position: [0, 0.493, 0.174], color: '#bdfcff', opacity: 1 },
   { size: [0.94, 0.003, 0.395], position: [0, 0.443, 0], color: '#36d8f1', opacity: 0.38 },
+  { size: [1.01, 0.376, 0.001], position: [0, 0.273, 0.232], color: '#65e9ff', opacity: 0.22 },
+  { size: [1.01, 0.376, 0.001], position: [0, 0.273, -0.232], color: '#65e9ff', opacity: 0.22 },
+  { size: [0.001, 0.376, 0.46], position: [0.507, 0.273, 0], color: '#65e9ff', opacity: 0.22 },
+  { size: [0.001, 0.376, 0.46], position: [-0.507, 0.273, 0], color: '#65e9ff', opacity: 0.22 },
 ]
 
 export function aquariumBubblePose(time: number, index: number) {
