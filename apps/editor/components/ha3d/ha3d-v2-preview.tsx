@@ -771,8 +771,7 @@ function Preview({
               {GATE_CONTROLS.map(({ key, label }) => {
                 const id = gateCommands[key]
                 const state = id ? states[id] : undefined
-                const available =
-                  !!state && state.state !== 'unavailable' && state.state !== 'unknown'
+                const available = !!state && state.state !== 'unavailable'
                 const Icon = { pulse: Zap, open: ArrowRightToLine, close: ArrowLeftToLine }[key]
                 return id ? (
                   <button
