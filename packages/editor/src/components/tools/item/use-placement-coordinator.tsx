@@ -273,6 +273,7 @@ export interface PlacementCoordinatorConfig {
   /** Painted slot overrides to seed onto a lazily-created draft (wall/ceiling
    *  duplicates) so the duplicate keeps its materials. */
   slots?: ItemNode['slots']
+  duplicate?: Pick<ItemNode, 'name' | 'metadata'>
   /** Move-mode sessions keep the grabbed item offset from the first surface hit
    *  (floor / wall / ceiling / item-surface / shelf) instead of snapping the
    *  item's origin under the cursor. */
@@ -834,6 +835,7 @@ export function usePlacementCoordinator(config: PlacementCoordinatorConfig): Rea
         initRotation,
         configRef.current.defaultScale,
         configRef.current.slots,
+        configRef.current.duplicate,
       )
 
       const draft = draftNode.current
@@ -1278,6 +1280,7 @@ export function usePlacementCoordinator(config: PlacementCoordinatorConfig): Rea
           currentRotation,
           configRef.current.defaultScale,
           configRef.current.slots,
+          configRef.current.duplicate,
         )
         const previewBounds = expandBoundsToGrid(
           getFallbackPreviewBounds(draftNode.current, asset, asset.attachTo),

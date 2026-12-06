@@ -5,6 +5,14 @@ import type { EntityBinding } from '../../lib/ha3d/entity-binding'
 import type { HomeAssistantLovelaceHost } from '../../lib/ha3d/lovelace-host'
 import { Ha3dLovelaceCard } from './ha3d-lovelace-card'
 
+const DEVICE_GROUPS = [
+  { title: 'Lighting', domains: ['light'] },
+  { title: 'Drives', domains: ['cover'] },
+  { title: 'Climate & Air', domains: ['climate', 'fan'] },
+  { title: 'Switches & Buttons', domains: ['switch', 'input_boolean', 'button', 'input_button'] },
+  { title: 'Sensors', domains: ['sensor', 'binary_sensor'] },
+] as const
+
 export function Ha3dDeviceList({
   bindings,
   hass,
@@ -20,19 +28,22 @@ export function Ha3dDeviceList({
     return !query || name.toLocaleLowerCase().includes(query) || id.includes(query)
   })
   const visibleKey = visibleIds.join('\n')
-  const config = useMemo(
-    () => ({
-      type: 'entities',
-      show_header_toggle: false,
-      entities: visibleKey
-        ? visibleKey.split('\n').map((entity) => ({
-            entity,
-            tap_action: { action: 'more-info' },
-          }))
-        : [],
-    }),
-    [visibleKey],
-  )
+  const config = useMemo(() => {
+    const groups = new Map<string, { entity: string; tap_action: { action: string } }[]>()
+    for (const entity of visibleKey ? visibleKey.split('\n') : []) {
+      const domain = entity.split('.')[0] ?? ''
+      const title =
+        DEVICE_GROUPS.find(({ domains }) => (domains as readonly string[]).includes(domain))
+          ?.title ?? 'Other'
+      const group = groups.get(title) ?? []
+      group.push({ entity, tap_action: { action: 'more-info' } })
+      groups.set(title, group)
+    }
+    return [...DEVICE_GROUPS.map(({ title }) => title), 'Other'].flatMap((title) => {
+      const entities = groups.get(title)
+      return entities ? [{ title, type: 'entities', show_header_toggle: false, entities }] : []
+    })
+  }, [visibleKey])
 
   if (!ids.length)
     return <p className="text-sm text-muted-foreground">No entities are linked to this scene.</p>
@@ -53,7 +64,11 @@ export function Ha3dDeviceList({
         </label>
       </div>
       {visibleIds.length ? (
-        <Ha3dLovelaceCard config={config} hass={hass} />
+        <div className="grid gap-3">
+          {config.map((group) => (
+            <Ha3dLovelaceCard config={group} hass={hass} key={group.title} />
+          ))}
+        </div>
       ) : (
         <p className="text-sm text-[var(--ha3d-dashboard-muted)]" role="status">
           No matching devices.

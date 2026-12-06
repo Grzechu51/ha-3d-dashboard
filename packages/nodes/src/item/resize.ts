@@ -9,7 +9,8 @@ import {
   useLiveNodeOverrides,
   useScene,
 } from '@pascal-app/core'
-import { isGridSnapActive, readFloorplanContext } from '@pascal-app/editor'
+import { isAngleSnapActive, isGridSnapActive, readFloorplanContext } from '@pascal-app/editor'
+import { rotateAffordanceDelta } from '../shared/rotate-affordance'
 import { buildItemFloorplan, resolveItemTransform } from './floorplan'
 
 type Axis = 'x' | 'y' | 'z'
@@ -85,7 +86,51 @@ export function buildResizableItemFloorplan(
       payload: { axis, planAxis } satisfies ResizePayload,
     }
   })
+  if (node.asset.attachTo !== 'wall' && node.asset.attachTo !== 'wall-side') {
+    const x = w / 2 + 0.32
+    const z = front + 0.32
+    const pivot: [number, number] = [frame.x, frame.y]
+    arrows.push({
+      kind: 'rotate-arrow',
+      point: [frame.x + x * c + z * s, frame.y - x * s + z * c],
+      angle: Math.atan2(-s + c, c + s),
+      affordance: 'item-rotate',
+      pivot,
+      payload: pivot,
+    })
+  }
   return { kind: 'group', children: [base, ...arrows] }
+}
+
+export const itemRotateAffordance: FloorplanAffordance<ItemNode> = {
+  start({ node, initialPlanPoint, payload }) {
+    const center = payload as [number, number]
+    const initialAngle = Math.atan2(
+      initialPlanPoint[1] - center[1],
+      initialPlanPoint[0] - center[0],
+    )
+    const [x, y, z] = node.rotation
+    let rotation = node.rotation
+    return {
+      affectedIds: [node.id],
+      apply({ planPoint }) {
+        const delta = rotateAffordanceDelta({
+          center,
+          initialAngle,
+          planPoint,
+          free: !isAngleSnapActive(),
+        })
+        rotation = [x, y - delta, z]
+        useLiveNodeOverrides.getState().set(node.id, { rotation })
+        useScene.getState().markDirty(node.id)
+      },
+      canCommit: () => true,
+      commit() {
+        useLiveNodeOverrides.getState().clear(node.id)
+        if (rotation !== node.rotation) useScene.getState().updateNode(node.id, { rotation })
+      },
+    }
+  },
 }
 
 export const itemResizeAffordance: FloorplanAffordance<ItemNode> = {

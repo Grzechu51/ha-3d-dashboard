@@ -19,7 +19,7 @@ import { createSprinklerWater, SprinklerMotion, sprinklerYaw } from './sprinkler
 test('the sprinkler fits the ground bounds and has a movable head and paint slots', async () => {
   expect(HA3D_CATALOG_ITEMS.filter((asset) => asset.id === SPRINKLER_ASSET.id)).toHaveLength(1)
   expect(SPRINKLER_ASSET.attachTo).toBeUndefined()
-  expect(SPRINKLER_ASSET.functionTags).toEqual(['outdoor'])
+  expect(SPRINKLER_ASSET.functionTags).toEqual(['irrigation', 'outdoor'])
   const bytes = await readFile(new URL(`../../public${SPRINKLER_ASSET.src}`, import.meta.url))
   const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer, '')
   const bounds = new Box3().setFromObject(scene)

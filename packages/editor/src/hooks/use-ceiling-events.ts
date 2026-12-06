@@ -12,23 +12,16 @@ import { useViewer } from '@pascal-app/viewer'
 import { useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import { type Object3D, Plane, Raycaster, Vector2, Vector3 } from 'three'
+import {
+  canMountAt,
+  ceilingMountFrame,
+  ceilingMounts,
+  createCeilingMount,
+} from '../lib/ceiling-mount'
 import useEditor from '../store/use-editor'
 import { getMovingNode } from '../store/use-interaction-scope'
 
 const UP = new Vector3(0, 1, 0)
-
-/** Ray-casting point-in-polygon on ceiling-local [x, z] tuples. */
-function pointInPolygon(x: number, z: number, polygon: Array<[number, number]>): boolean {
-  let inside = false
-  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-    const a = polygon[i]!
-    const b = polygon[j]!
-    const intersects =
-      a[1] > z !== b[1] > z && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0]
-    if (intersects) inside = !inside
-  }
-  return inside
-}
 
 /**
  * Reliable pointer events for placing ceiling-attached items.
@@ -62,7 +55,8 @@ export function useCeilingEvents() {
 
     const isActive = (): boolean => {
       const ed = useEditor.getState()
-      if (ed.selectedItem?.attachTo === 'ceiling') return true
+      if (ed.mode === 'build' && ed.tool === 'item' && ed.selectedItem?.attachTo === 'ceiling')
+        return true
       const moving = getMovingNode()
       return (
         (moving?.type === 'item' && moving.asset?.attachTo === 'ceiling') ||
@@ -74,16 +68,43 @@ export function useCeilingEvents() {
 
     // The ceiling on the active level whose plane the cursor ray crosses inside
     // its polygon, nearest the camera.
-    const pick = (nativeEvent: PointerEvent | MouseEvent): Hit | null => {
+    const pick = (nativeEvent: PointerEvent | MouseEvent, create = false): Hit | null => {
       const activeLevelId = useViewer.getState().selection.levelId
       if (!activeLevelId) return null
 
       const rect = canvas.getBoundingClientRect()
+      if (!rect.width || !rect.height) return null
       pointer.current.x = ((nativeEvent.clientX - rect.left) / rect.width) * 2 - 1
       pointer.current.y = -((nativeEvent.clientY - rect.top) / rect.height) * 2 + 1
       raycaster.current.setFromCamera(pointer.current, camera)
+      const { ray } = raycaster.current
 
       const nodes = useScene.getState().nodes
+      if (canvas.closest('[data-ceiling-mounts-from-floor]') && ray.direction.y < -0.02) {
+        const level = sceneRegistry.nodes.get(activeLevelId)
+        if (level) {
+          level.getWorldPosition(meshWorld.current)
+          plane.current.set(UP, -meshWorld.current.y)
+          if (ray.intersectPlane(plane.current, worldHit.current)) {
+            const levelPoint = level.worldToLocal(worldHit.current.clone())
+            const [x, z] = [levelPoint.x, levelPoint.z]
+            const mounts = ceilingMounts(activeLevelId)
+              .filter((ceiling) => canMountAt(ceiling, x, z))
+              .flatMap((node) => {
+                const mesh = ceilingMountFrame(node)
+                return mesh ? [{ node, mesh, y: mesh.getWorldPosition(new Vector3()).y }] : []
+              })
+              .sort((a, b) => a.y - b.y)
+            const mount = mounts[0]
+            const node = mount?.node ?? (create ? createCeilingMount(activeLevelId, x, z) : null)
+            const mesh = mount?.mesh ?? (node && ceilingMountFrame(node))
+            if (node && mesh) {
+              const local = new Vector3(x, 0, z)
+              return { node, mesh, local, world: mesh.localToWorld(local.clone()) }
+            }
+          }
+        }
+      }
       const ceilingIds = sceneRegistry.byType.ceiling
       if (!ceilingIds) return null
 
@@ -102,7 +123,7 @@ export function useCeilingEvents() {
         if (!raycaster.current.ray.intersectPlane(plane.current, worldHit.current)) continue
 
         const local = mesh.worldToLocal(worldHit.current.clone())
-        if (!pointInPolygon(local.x, local.z, node.polygon)) continue
+        if (!canMountAt(node, local.x, local.z)) continue
 
         const dist = raycaster.current.ray.origin.distanceToSquared(worldHit.current)
         if (dist < bestDist) {
@@ -117,7 +138,7 @@ export function useCeilingEvents() {
       node: hit.node,
       position: [hit.world.x, hit.world.y, hit.world.z],
       localPosition: [hit.local.x, hit.local.y, hit.local.z],
-      normal: [0, 1, 0],
+      normal: [0, -1, 0],
       object: hit.mesh,
       stopPropagation: () => {},
       nativeEvent: nativeEvent as never,
@@ -162,9 +183,16 @@ export function useCeilingEvents() {
       if (useViewer.getState().cameraDragging) return
       if (e.button !== 0) return
       if (!isActive()) return
-      const hit = pick(e)
+      const hit = pick(e, true)
       if (!hit) return
-      emitter.emit('ceiling:click', buildEvent(hit, e))
+      const event = buildEvent(hit, e)
+      if (hoveredRef.current !== hit.node.id) {
+        if (hoveredRef.current) emitLeave(e)
+        hoveredRef.current = hit.node.id
+        emitter.emit('ceiling:enter', event)
+      }
+      emitter.emit('ceiling:move', event)
+      emitter.emit('ceiling:click', event)
     }
 
     const onPointerLeave = (e: PointerEvent) => emitLeave(e)

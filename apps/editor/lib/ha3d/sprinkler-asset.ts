@@ -12,7 +12,7 @@ export const SPRINKLER_ASSET: AssetInput = {
   scale: [1, 1, 1],
   source: 'library',
   tags: ['ha3d', 'outdoor', 'irrigation'],
-  functionTags: ['outdoor'],
+  functionTags: ['irrigation', 'outdoor'],
 }
 
 export const SPRINKLER_HEAD = 'ha3d-sprinkler-head'

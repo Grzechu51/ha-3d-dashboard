@@ -368,6 +368,7 @@ type SelectionEvents = {
    * plugin's presets panel) listens and reveals it.
    */
   'selection:find-node': AnyNode
+  'scene:nodes-copied': ReadonlyMap<AnyNode['id'], AnyNode['id']>
 }
 
 type EditorEvents = GridEvents &

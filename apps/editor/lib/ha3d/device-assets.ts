@@ -1,5 +1,6 @@
 import type { AssetInput } from '@pascal-app/core'
-import { entityDomain } from './entity-binding'
+import { AQUARIUM_ASSET } from './aquarium'
+import { entityDomain, isSupportedHomeAssistantDomain } from './entity-binding'
 import { DRIVEWAY_GATE_ASSET } from './gate-asset'
 import type { HomeAssistantEntityState } from './home-assistant-adapter'
 import { isIrrigationPowerDomain } from './irrigation'
@@ -125,7 +126,7 @@ const devices: Record<
 }
 
 export const HA3D_DEVICE_ASSETS: AssetInput[] = Object.entries(devices).map(
-  ([id, { name, dimensions, attachTo, outdoor }]) => ({
+  ([id, { name, dimensions, attachTo, outdoor, domains }]) => ({
     id,
     name,
     category: outdoor ? 'outdoor' : 'appliance',
@@ -138,7 +139,12 @@ export const HA3D_DEVICE_ASSETS: AssetInput[] = Object.entries(devices).map(
     scale: [1, 1, 1],
     source: 'library',
     tags: ['ha3d', outdoor ? 'outdoor' : 'electrical'],
-    functionTags: [outdoor ? 'outdoor' : 'electrical'],
+    functionTags: [
+      domains.length && domains.every((domain) => domain === 'sensor' || domain === 'binary_sensor')
+        ? 'sensors'
+        : 'electrical',
+      ...(outdoor ? ['outdoor'] : []),
+    ],
   }),
 )
 
@@ -147,7 +153,15 @@ export function isDeviceEntityCompatible(
   entity: HomeAssistantEntityState,
 ) {
   const domain = entityDomain(entity.entityId)
-  if (assetId === DRIVEWAY_GATE_ASSET.id) return domain === 'cover'
+  if (assetId === AQUARIUM_ASSET.id)
+    return domain === 'light' || domain === 'switch' || domain === 'input_boolean'
+  if (assetId === DRIVEWAY_GATE_ASSET.id) {
+    return (
+      domain === 'cover' ||
+      (domain === 'binary_sensor' &&
+        ['door', 'garage_door', 'opening'].includes(String(entity.attributes.device_class)))
+    )
+  }
   if (assetId === SPRINKLER_ASSET.id) return isIrrigationPowerDomain(domain)
   const poweredKind = poweredDeviceKind(assetId)
   if (poweredKind) return isPoweredDeviceDomain(poweredKind, domain)
@@ -156,6 +170,21 @@ export function isDeviceEntityCompatible(
   if (!domain || !domains.includes(domain)) return false
   const deviceClass = entity.attributes.device_class
   return !deviceClasses || (typeof deviceClass === 'string' && deviceClasses.includes(deviceClass))
+}
+
+export function preferredDeviceEntityDomain(assetId: string | undefined) {
+  const kind = poweredDeviceKind(assetId)
+  const domain =
+    kind === 'airConditioner'
+      ? 'climate'
+      : kind === 'fan' || kind === 'ventilation'
+        ? 'fan'
+        : kind || assetId === SPRINKLER_ASSET.id
+          ? 'switch'
+          : assetId
+            ? devices[assetId]?.domains[0]
+            : undefined
+  return domain && isSupportedHomeAssistantDomain(domain) ? domain : ''
 }
 
 export function isTouchPanelNode(node: unknown): boolean {

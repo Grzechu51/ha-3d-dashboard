@@ -5,6 +5,7 @@ import {
   collectSubtree,
   createSceneApi,
   type DuplicableConfig,
+  emitter,
   getSurfaceProvider,
   nodeRegistry,
   resolveSurfacePlacement,
@@ -64,6 +65,7 @@ export function prepareFreshPlacementRootDuplicate(node: AnyNode): AnyNode {
   if (Array.isArray(duplicate.children)) duplicate.children = []
   duplicate.metadata = {
     ...getPlacementMetadataRecord(stripPlacementMetadataFlags(duplicate.metadata)),
+    ...(node.type === 'item' ? { duplicateOf: node.id } : {}),
     isNew: true,
   }
   return duplicate as unknown as AnyNode
@@ -122,6 +124,7 @@ export function createFreshPlacementSubtree(
 
   const created = useScene.getState().nodes[cloned.rootId]
   if (!created) return null
+  emitter.emit('scene:nodes-copied', cloned.idMap)
   useInteractionScope.getState().noteSubtreeCreation(created)
   return cloned.rootId
 }
@@ -282,6 +285,7 @@ export function commitFreshPlacementSubtree(
     }
   }
   useInteractionScope.getState().finishSubtree(rootId)
+  emitter.emit('scene:nodes-copied', cloned.idMap)
   if (usePlacementPreview.getState().node?.id === rootId) usePlacementPreview.getState().clear()
   return cloned.rootId
 }

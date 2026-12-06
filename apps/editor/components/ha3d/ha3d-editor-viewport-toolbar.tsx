@@ -3,9 +3,10 @@
 import { getLevelDisplayName, type LevelNode, useScene } from '@pascal-app/core'
 import { useEditor } from '@pascal-app/editor'
 import { useViewer } from '@pascal-app/viewer'
-import { Camera, Layers, Sun } from 'lucide-react'
+import { Camera, Grid3X3, Layers, Sun } from 'lucide-react'
 import { useMemo, useSyncExternalStore } from 'react'
 import type { Ha3dDashboardCameraPreset } from '../../lib/ha3d/dashboard-camera'
+import { Ha3dCornerSnap } from './ha3d-corner-snap'
 import { Ha3dOptions, Ha3dPanelSection } from './ha3d-panel-controls'
 import { Ha3dSolarControls } from './ha3d-solar-controls'
 import { Ha3dSpatialCamera } from './ha3d-spatial-header'
@@ -132,6 +133,8 @@ export function Ha3dEditorCameraToolbar({
   switchDisabled: boolean
 }) {
   const viewMode = useEditor((state) => state.viewMode)
+  const showGrid = useViewer((state) => state.showGrid)
+  const gridStep = useEditor((state) => state.gridSnapStep)
   return (
     <Ha3dSpatialCamera
       mode="edit"
@@ -151,6 +154,30 @@ export function Ha3dEditorCameraToolbar({
           {view.label}
         </button>
       ))}
+      <button
+        aria-label="Show grid"
+        aria-pressed={showGrid}
+        className={HA3D_NAV_BUTTON}
+        onClick={() => useViewer.getState().setShowGrid(!showGrid)}
+        title="Show grid"
+        type="button"
+      >
+        <Grid3X3 aria-hidden className="size-4" />
+      </button>
+      <button
+        className={HA3D_NAV_BUTTON}
+        onClick={() => {
+          const editor = useEditor.getState()
+          editor.setSnappingMode('item', 'grid')
+          editor.cycleGridSnapStep()
+          useViewer.getState().setShowGrid(true)
+        }}
+        title="Enable object grid snapping and change spacing"
+        type="button"
+      >
+        {gridStep} m
+      </button>
+      <Ha3dCornerSnap />
     </Ha3dSpatialCamera>
   )
 }

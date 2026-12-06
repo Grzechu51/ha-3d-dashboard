@@ -329,6 +329,17 @@ def _validate_ha_config(value: Any) -> dict[str, Any]:
         ):
             raise InvalidProjectError("channel must be left or right on a switch, light, or input_boolean binding")
 
+        aquarium_role = binding.get("aquariumRole", MISSING)
+        if aquarium_role is not MISSING and (
+            channel is not MISSING
+            or aquarium_role not in ("light", "pump")
+            or (
+                domain not in ("switch", "input_boolean")
+                and (aquarium_role != "light" or domain != "light")
+            )
+        ):
+            raise InvalidProjectError("aquariumRole requires a compatible light or power entity")
+
         window_mode = binding.get("windowOpenMode", MISSING)
         if window_mode is not MISSING:
             if domain != "binary_sensor" or window_mode not in ("turn", "tilt"):

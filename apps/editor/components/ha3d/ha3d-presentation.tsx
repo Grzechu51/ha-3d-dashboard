@@ -28,6 +28,7 @@ import {
   Raycaster,
   Vector3,
 } from 'three'
+import { aquariumBinding, aquariumSettings, isAquarium } from '../../lib/ha3d/aquarium'
 import { coverAssetKind } from '../../lib/ha3d/cover-assets'
 import { ThreeCoverMotion } from '../../lib/ha3d/cover-presentation'
 import { resolveCoverOpenOffset, stepCoverOffset } from '../../lib/ha3d/cover-state'
@@ -50,6 +51,7 @@ import {
   configuredOpeningKind,
   contactOpeningKind,
   contactOpeningRestPose,
+  drivewayGatePositionState,
   isGarageDoor,
   isNativeOpeningCover,
 } from '../../lib/ha3d/opening-contact'
@@ -67,6 +69,7 @@ import {
   subscribeHomeAssistantRuntime,
 } from '../../lib/ha3d/runtime'
 import { isSprinkler, sprinklerSettings } from '../../lib/ha3d/sprinkler-asset'
+import { Ha3dAquariumEffects } from './ha3d-aquarium-effects'
 import { Ha3dLocalLightOccluders } from './ha3d-local-light-occluders'
 import { Ha3dPoweredDevice } from './ha3d-powered-device'
 import { Ha3dRenderingDiagnostics } from './ha3d-rendering-diagnostics'
@@ -381,10 +384,12 @@ function HaOpeningContact({
   binding,
   adapter,
   kind,
+  contact,
 }: {
   binding: EntityBinding
   adapter: ReturnType<typeof getHomeAssistantRuntimeSnapshot>['adapter']
   kind: ContactOpeningKind
+  contact?: EntityBinding
 }) {
   const id = binding.nodeId as AnyNodeId
   const motion = useMemo(() => new ContactOpeningMotion(kind), [kind])
@@ -400,8 +405,9 @@ function HaOpeningContact({
     const stored = useScene.getState().nodes[id]
     const restPose = contactOpeningRestPose(stored && getEffectiveNode(stored))
     if (restPose === undefined) return
+    const entity = adapter?.getEntity(binding.entityId)
     const fraction = motion.update(
-      adapter?.getEntity(binding.entityId),
+      contact ? drivewayGatePositionState(entity, adapter?.getEntity(contact.entityId)) : entity,
       restPose,
       deltaSeconds,
       kind === 'door' || kind === 'wicket-gate' ? binding.doorOpenAngle : binding.windowOpenAngle,
@@ -432,6 +438,25 @@ export default function Ha3dPresentation() {
     <>
       <Ha3dLocalLightOccluders />
       <Ha3dRenderingDiagnostics />
+      {Object.values(nodes).map((node) => {
+        if (node.type !== 'item' || !isAquarium(node)) return null
+        const bindings = project.bindings.filter(
+          (entry) => entry.enabled && entry.nodeId === node.id,
+        )
+        const pump = aquariumBinding(bindings, 'pump')
+        const light = aquariumBinding(bindings, 'light')
+        const settings = aquariumSettings(node)
+        return (
+          <Ha3dAquariumEffects
+            key={node.id}
+            localLight={
+              light ? runtime.adapter?.getEntity(light.entityId)?.state === 'on' : settings.light
+            }
+            node={node}
+            pump={pump ? runtime.adapter?.getEntity(pump.entityId)?.state === 'on' : settings.pump}
+          />
+        )
+      })}
       {[...irrigation].map(([id, entities]) => {
         const nodeId = id as AnyNodeId
         return isSprinkler(nodes[nodeId]) ? (
@@ -500,28 +525,30 @@ export default function Ha3dPresentation() {
             runtime={runtime}
           />
         ))}
-      {project.bindings
-        .filter(
-          (binding) =>
-            binding.enabled &&
-            binding.domain ===
-              (isNativeOpeningCover(nodes[binding.nodeId as AnyNodeId])
-                ? 'cover'
-                : 'binary_sensor'),
+      {Object.values(nodes).map((node) => {
+        if (contactOpeningRestPose(node) === undefined) return null
+        const baseKind = contactOpeningKind(node)
+        const group = project.bindings.filter((entry) => entry.enabled && entry.nodeId === node.id)
+        const contact =
+          baseKind === 'driveway-gate'
+            ? group.find(({ domain }) => domain === 'binary_sensor')
+            : undefined
+        const binding =
+          group.find(
+            ({ domain }) => domain === (isNativeOpeningCover(node) ? 'cover' : 'binary_sensor'),
+          ) ?? contact
+        if (!binding) return null
+        const kind = configuredOpeningKind(baseKind, binding.windowOpenMode)
+        return (
+          <HaOpeningContact
+            adapter={runtime.adapter}
+            binding={binding}
+            contact={contact}
+            kind={kind}
+            key={`${binding.nodeId}:${binding.entityId}:${kind}`}
+          />
         )
-        .map((binding) => {
-          const node = nodes[binding.nodeId as AnyNodeId]
-          if (!node || contactOpeningRestPose(node) === undefined) return null
-          const kind = configuredOpeningKind(contactOpeningKind(node), binding.windowOpenMode)
-          return (
-            <HaOpeningContact
-              adapter={runtime.adapter}
-              binding={binding}
-              kind={kind}
-              key={`${binding.nodeId}:${binding.entityId}:${kind}`}
-            />
-          )
-        })}
+      })}
     </>
   )
 }

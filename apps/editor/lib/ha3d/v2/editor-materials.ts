@@ -40,6 +40,7 @@ varying vec2 vGrid;
 uniform vec2 uCursor;
 uniform float uStep;
 uniform float uRadius;
+uniform float uBaseline;
 uniform vec3 uCell;
 uniform vec3 uSection;
 float lattice(float stepSize) {
@@ -50,8 +51,10 @@ float lattice(float stepSize) {
 void main() {
   float cell = lattice(uStep);
   float section = lattice(1.0);
-  float reveal = 1.0 - smoothstep(0.0, uRadius, distance(vGrid, uCursor));
-  float alpha = min((cell + section) * reveal * 0.8, 0.8);
+  float cursorDistance = distance(vGrid, uCursor);
+  float reveal = 1.0 - smoothstep(0.0, uRadius, cursorDistance);
+  float baseline = uBaseline * (1.0 - smoothstep(12.0, 34.0, cursorDistance));
+  float alpha = min((cell + section) * max(reveal * 0.55, baseline), 0.65);
   if (alpha < 0.005) discard;
   gl_FragColor = vec4(mix(uCell, uSection, section), alpha);
 }`
@@ -179,6 +182,7 @@ export class EditorMaterials {
       material.setParameter('uCursor', [grid.cursor.x, grid.cursor.y])
       material.setParameter('uStep', grid.step.value)
       material.setParameter('uRadius', grid.radius.value)
+      material.setParameter('uBaseline', grid.baseline.value)
       const cell = new pc.Color().fromString(grid.cell),
         section = new pc.Color().fromString(grid.section)
       material.setParameter('uCell', [cell.r, cell.g, cell.b])

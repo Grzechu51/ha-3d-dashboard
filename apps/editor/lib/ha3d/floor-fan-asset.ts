@@ -12,7 +12,7 @@ export const FLOOR_FAN_ASSET: AssetInput = {
   scale: [1, 1, 1],
   source: 'library',
   tags: ['ha3d', 'fan', 'appliance'],
-  functionTags: ['appliance'],
+  functionTags: ['climate'],
 }
 
 export const FLOOR_FAN_INDICATOR = 'ha3d-floor-fan-indicator'

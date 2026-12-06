@@ -1,5 +1,6 @@
 import type { AssetInput } from '@pascal-app/core'
 import type { Object3D } from 'three'
+import { entityDomain, isMomentaryButtonDomain } from './entity-binding'
 
 export const WICKET_GATE_ASSET: AssetInput = {
   id: 'ha3d-wicket-gate',
@@ -38,7 +39,7 @@ export const DRIVEWAY_GATE_ASSET: AssetInput = {
   scale: [1, 1, 1],
   source: 'library',
   tags: ['gate', 'driveway', 'outdoor', 'ha3d'],
-  functionTags: ['outdoor'],
+  functionTags: ['covers', 'outdoor'],
 }
 
 export const DRIVEWAY_GATE_LEAF = 'ha3d-driveway-gate-leaf'
@@ -52,4 +53,25 @@ export function poseDrivewayGate(root: Object3D | undefined, fraction: number) {
   const leaf = root?.getObjectByName(DRIVEWAY_GATE_LEAF)
   if (leaf) leaf.position.x = fraction * DRIVEWAY_GATE_TRAVEL
   return leaf
+}
+
+export const GATE_CONTROLS = [
+  { key: 'pulse', label: 'Pulse' },
+  { key: 'open', label: 'Open' },
+  { key: 'close', label: 'Close' },
+] as const
+export type GateCommand = (typeof GATE_CONTROLS)[number]['key']
+
+export function drivewayGateCommands(node: { metadata?: unknown } | undefined) {
+  const metadata = node?.metadata as
+    | { ha3dGateCommands?: Partial<Record<GateCommand, unknown>> }
+    | undefined
+  const result: Partial<Record<GateCommand, string>> = {}
+  for (const { key } of GATE_CONTROLS) {
+    const entity = metadata?.ha3dGateCommands?.[key]
+    if (typeof entity === 'string' && isMomentaryButtonDomain(entityDomain(entity))) {
+      result[key] = entity
+    }
+  }
+  return result
 }

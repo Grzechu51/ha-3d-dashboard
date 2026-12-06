@@ -505,7 +505,10 @@ export function FloatingActionMenu() {
       if (registryMoveDisabled(node)) {
         try {
           const id = duplicateWithoutMove(node)
-          if (id) setSelection({ selectedIds: [id] })
+          if (id) {
+            emitter.emit('scene:nodes-copied', new Map([[node.id, id]]))
+            setSelection({ selectedIds: [id] })
+          }
         } catch (error) {
           console.error('Failed to duplicate node', error)
         }
@@ -681,6 +684,9 @@ export function FloatingActionMenu() {
           nodeRegistry.has(duplicate.type)
         ) {
           setMovingNode(duplicate as any)
+        }
+        if (duplicate.type !== 'item') {
+          emitter.emit('scene:nodes-copied', new Map([[node.id, duplicate.id]]))
         }
         setSelection({ selectedIds: [] })
       }

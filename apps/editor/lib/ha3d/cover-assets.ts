@@ -2,6 +2,12 @@ import type { AssetInput } from '@pascal-app/core'
 
 export type CoverAssetKind = 'roller' | 'venetian' | 'shutter' | 'facade' | 'curtain'
 
+export function coverWindowId(node: { metadata?: unknown } | undefined): string | undefined {
+  const metadata = node?.metadata
+  if (!metadata || typeof metadata !== 'object' || !('ha3dCoverWindowId' in metadata)) return
+  return typeof metadata.ha3dCoverWindowId === 'string' ? metadata.ha3dCoverWindowId : undefined
+}
+
 export const COVER_SLAT_LAYOUTS = {
   venetian: {
     count: 32,

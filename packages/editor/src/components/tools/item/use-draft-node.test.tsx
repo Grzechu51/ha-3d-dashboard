@@ -3,6 +3,7 @@ import {
   type AnyNodeId,
   BlockNode,
   BuildingNode,
+  emitter,
   getBlockFaceFrame,
   ItemNode,
   LevelNode,
@@ -73,6 +74,37 @@ beforeEach(() => {
   })
   draftNode = null
   renderToString(<DraftHarness />)
+})
+
+test('a duplicated item retains its name and settings and emits the final committed ID', () => {
+  const asset = {
+    id: 'test-copy',
+    category: 'furniture',
+    name: 'Catalog name',
+    src: '/test.glb',
+    thumbnail: '/test.png',
+    dimensions: [1, 1, 1] as [number, number, number],
+  }
+  const source = ItemNode.parse({ asset, name: 'Named fixture', metadata: { enabled: true } })
+  const copied = new Map<string, string>()
+  const onCopy = (ids: ReadonlyMap<AnyNodeId, AnyNodeId>) => {
+    for (const [from, to] of ids) copied.set(from, to)
+  }
+  emitter.on('scene:nodes-copied', onCopy)
+  try {
+    const handle = draftNode!
+    const draft = handle.create(new Vector3(), asset, undefined, undefined, undefined, {
+      name: source.name,
+      metadata: { ...source.metadata, isNew: true, duplicateOf: source.id },
+    })
+    const id = handle.commit({ parentId: LEVEL_ID }) as AnyNodeId
+    expect(id).not.toBe(draft?.id)
+    expect(copied.get(source.id)).toBe(id)
+    const saved = useScene.getState().nodes[id]
+    expect(saved).toMatchObject({ name: 'Named fixture', metadata: { enabled: true } })
+  } finally {
+    emitter.off('scene:nodes-copied', onCopy)
+  }
 })
 
 describe('useDraftNode block face commit', () => {

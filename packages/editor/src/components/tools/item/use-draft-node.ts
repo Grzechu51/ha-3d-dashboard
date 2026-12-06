@@ -1,6 +1,7 @@
 import {
   type AnyNodeId,
   type AssetInput,
+  emitter,
   ItemNode,
   resolveSupportSlabPatch,
   type SurfaceRejectReason,
@@ -11,7 +12,11 @@ import { beginPerfAction, commitPerfAction, useViewer } from '@pascal-app/viewer
 import { useCallback, useMemo, useRef } from 'react'
 import type { Vector3 } from 'three'
 import { commitFreshPlacementSubtree } from '../../../lib/fresh-planar-placement'
-import { isFreshPlacementMetadata } from '../../../lib/placement-metadata'
+import {
+  getPlacementMetadataRecord,
+  isFreshPlacementMetadata,
+  stripPlacementMetadataFlags,
+} from '../../../lib/placement-metadata'
 import {
   surfaceAttachmentId,
   surfaceAttachmentUpdates,
@@ -52,6 +57,7 @@ export interface DraftNodeHandle {
     rotation?: [number, number, number],
     scale?: [number, number, number],
     slots?: ItemNode['slots'],
+    template?: Pick<ItemNode, 'name' | 'metadata'>,
   ) => ItemNode | null
   /** Take ownership of an existing scene node as the draft (for move mode). */
   adopt: (node: ItemNode) => void
@@ -93,6 +99,7 @@ export function useDraftNode(): DraftNodeHandle {
       rotation?: [number, number, number],
       scale?: [number, number, number],
       slots?: ItemNode['slots'],
+      template?: Pick<ItemNode, 'name' | 'metadata'>,
     ): ItemNode | null => {
       const currentLevelId = useViewer.getState().selection.levelId
       if (!currentLevelId) return null
@@ -101,10 +108,14 @@ export function useDraftNode(): DraftNodeHandle {
         position: [gridPosition.x, gridPosition.y, gridPosition.z],
         rotation: rotation ?? [0, 0, 0],
         scale: scale ?? [1, 1, 1],
-        name: asset.name,
+        name: template?.name ?? asset.name,
         asset,
         parentId: currentLevelId,
-        metadata: { isTransient: true },
+        metadata: {
+          ...getPlacementMetadataRecord(template?.metadata),
+          isNew: undefined,
+          isTransient: true,
+        },
         ...(slots ? { slots } : {}),
       })
 
@@ -307,7 +318,7 @@ export function useDraftNode(): DraftNodeHandle {
         roofFace: updateProps.roofFace,
         blockFaceId: updateProps.blockFaceId,
         ...('wallId' in updateProps ? { wallId: updateProps.wallId } : {}),
-        metadata: updateProps.metadata ?? stripTransient(draft.metadata),
+        metadata: stripPlacementMetadataFlags(updateProps.metadata ?? draft.metadata),
         parentId,
       })
       const nodes = useScene.getState().nodes
@@ -327,6 +338,10 @@ export function useDraftNode(): DraftNodeHandle {
         create: [{ node: committedNode, parentId }],
         update: surfaceAttachmentUpdates(committedNode.id, parentId, surfaceId),
       })
+      const source = getPlacementMetadataRecord(draft.metadata).duplicateOf
+      if (typeof source === 'string') {
+        emitter.emit('scene:nodes-copied', new Map([[source as AnyNodeId, committedNode.id]]))
+      }
       if (usePlacementPreview.getState().node?.id === draft.id) {
         usePlacementPreview.getState().clear()
       }

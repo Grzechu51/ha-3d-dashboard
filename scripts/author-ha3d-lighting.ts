@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import type { BufferGeometry } from 'three'
-import { BoxGeometry, Color, CylinderGeometry, Matrix4, Vector3 } from 'three'
+import { BoxGeometry, Color, CylinderGeometry, Matrix4, SphereGeometry, Vector3 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 const output = resolve(import.meta.dir, '../apps/editor/public/ha3d-assets/v1')
@@ -27,8 +27,16 @@ function part(slot: string, geometry: BufferGeometry, x: number, y: number, z: n
 }
 const box = (slot: string, w: number, h: number, d: number, x: number, y: number, z: number) =>
   part(slot, new BoxGeometry(w, h, d), x, y, z)
-const cylinder = (slot: string, r: number, h: number, x: number, y: number, z: number, top = r) =>
-  part(slot, new CylinderGeometry(top, r, h, 24), x, y, z)
+const cylinder = (
+  slot: string,
+  r: number,
+  h: number,
+  x: number,
+  y: number,
+  z: number,
+  top = r,
+  segments = 24,
+) => part(slot, new CylinderGeometry(top, r, h, segments), x, y, z)
 const definitions = {
   'led-strip': () => {
     box('body', 1.2, 0.022, 0.045, 0, 0.014, 0)
@@ -60,6 +68,49 @@ const definitions = {
     cylinder('body', 0.004, 0.535, 0, 0.4575, 0)
     cylinder('body', 0.15, 0.19, 0, 0.095, 0, 0.045)
     cylinder('emitter', 0.137, 0.004, 0, 0.002, 0)
+  },
+  'pendant-globe': () => {
+    cylinder('body', 0.055, 0.025, 0, 0.725, 0)
+    cylinder('body', 0.004, 0.46, 0, 0.49, 0)
+    cylinder('body', 0.04, 0.045, 0, 0.266, 0)
+    part('emitter', new SphereGeometry(0.135, 16, 12), 0, 0.135, 0)
+  },
+  'pendant-linear': () => {
+    box('body', 0.62, 0.026, 0.08, 0, 0.537, 0)
+    for (const x of [-0.28, 0.28]) cylinder('body', 0.003, 0.49, x, 0.28, 0)
+    box('body', 1.04, 0.04, 0.088, 0, 0.024, 0)
+    box('emitter', 1.01, 0.007, 0.07, 0, 0.0035, 0)
+  },
+  'pendant-trio': () => {
+    box('body', 0.78, 0.03, 0.13, 0, 0.83, 0)
+    for (const [x, bottom] of [
+      [-0.31, 0.08],
+      [0, 0],
+      [0.31, 0.14],
+    ]) {
+      cylinder('body', 0.003, 0.665 - bottom, x, (0.945 + bottom) / 2, 0, 0.003, 12)
+      cylinder('body', 0.11, 0.15, x, bottom + 0.075, 0, 0.033, 12)
+      cylinder('emitter', 0.099, 0.005, x, bottom + 0.0025, 0, 0.099, 12)
+    }
+  },
+  aquarium: () => {
+    box('body', 1.04, 0.08, 0.48, 0, 0.04, 0)
+    for (const z of [-0.217, 0.217]) box('body', 1.04, 0.05, 0.046, 0, 0.525, z)
+    for (const x of [-0.497, 0.497]) box('body', 0.046, 0.05, 0.388, x, 0.525, 0)
+    box('body', 0.95, 0.03, 0.065, 0, 0.535, -0.1)
+    box('emitter', 0.93, 0.012, 0.056, 0, 0.515, -0.1)
+    for (const z of [-0.225, 0.225]) box('glass', 1.01, 0.42, 0.012, 0, 0.29, z)
+    for (const x of [-0.5, 0.5]) box('glass', 0.012, 0.42, 0.45, x, 0.29, 0)
+    box('water', 0.97, 0.015, 0.426, 0, 0.432, 0)
+    box('sand', 0.97, 0.032, 0.426, 0, 0.097, 0)
+    for (const [x, h, z] of [
+      [-0.35, 0.17, 0.03],
+      [-0.26, 0.12, -0.09],
+      [0.29, 0.2, -0.08],
+      [0.37, 0.13, 0.02],
+    ]) {
+      cylinder('plant', 0.032, h, x, 0.11 + h / 2, z, 0.007)
+    }
   },
   'ceiling-spot': () => {
     cylinder('body', 0.065, 0.025, 0, 0.2275, 0)
@@ -103,6 +154,12 @@ const definitions = {
   },
 }
 const provenance: object[] = []
+const extraColors: Record<string, string> = {
+  glass: '#a5ddeb',
+  water: '#53b5cf',
+  sand: '#c6a674',
+  plant: '#419354',
+}
 for (const [name, build] of Object.entries(definitions)) {
   shapes.clear()
   build()
@@ -149,7 +206,7 @@ for (const [name, build] of Object.entries(definitions)) {
     })
     return accessors.length - 1
   }
-  for (const { geometry, slot } of geometries) {
+  for (const [material, { geometry, slot }] of geometries.entries()) {
     meshes.push({
       name: slot === 'body' ? 'Housing' : 'Diffuser',
       primitives: [
@@ -164,7 +221,7 @@ for (const [name, build] of Object.entries(definitions)) {
             TEXCOORD_0: accessor(geometry.getAttribute('uv').array as Float32Array, 'VEC2'),
           },
           indices: accessor(new Uint16Array(geometry.index!.array), 'SCALAR'),
-          material: slot === 'body' ? 0 : 1,
+          material,
         },
       ],
     })
@@ -178,11 +235,11 @@ for (const [name, build] of Object.entries(definitions)) {
       copyright: 'HA 3D Dashboard contributors; HA3D Beta Evaluation License 1.0',
     },
     scene: 0,
-    scenes: [{ nodes: [0, 1] }],
-    nodes: [
-      { name: 'Housing', mesh: 0 },
-      { name: 'Diffuser', mesh: 1 },
-    ],
+    scenes: [{ nodes: geometries.map((_, i) => i) }],
+    nodes: geometries.map(({ slot }, mesh) => ({
+      name: slot === 'body' ? 'Housing' : slot === 'emitter' ? 'Diffuser' : slot,
+      mesh,
+    })),
     meshes,
     materials: [
       {
@@ -201,6 +258,18 @@ for (const [name, build] of Object.entries(definitions)) {
           metallicFactor: 0,
         },
       },
+      ...geometries.slice(2).map(({ slot }) => {
+        const alpha = slot === 'glass' ? 0.18 : slot === 'water' ? 0.28 : 1
+        return {
+          name: `aquarium_${slot}`,
+          ...(alpha < 1 ? { alphaMode: 'BLEND', doubleSided: true } : {}),
+          pbrMetallicRoughness: {
+            baseColorFactor: [...new Color(extraColors[slot]).toArray(), alpha],
+            roughnessFactor: alpha < 1 ? 0.18 : 0.87,
+            metallicFactor: 0,
+          },
+        }
+      }),
     ],
     buffers: [{ byteLength: length }],
     bufferViews: views,
@@ -246,12 +315,13 @@ for (const [name, build] of Object.entries(definitions)) {
         .cross(new Vector3().subVectors(p[2], p[0]))
         .normalize()
       if (normal.z <= 0) continue
-      const c = (slot === 'body' ? new Color('#625d51') : new Color('#fff1d0')).multiplyScalar(
-        0.65 + 0.35 * Math.max(0, normal.dot(new Vector3(-0.3, 0.6, 0.74))),
-      )
+      const c = new Color(
+        extraColors[slot] ?? (slot === 'body' ? '#625d51' : '#fff1d0'),
+      ).multiplyScalar(0.65 + 0.35 * Math.max(0, normal.dot(new Vector3(-0.3, 0.6, 0.74))))
       triangles.push({
         points: p,
         color: `#${c.getHexString()}`,
+        opacity: slot === 'glass' ? 0.25 : slot === 'water' ? 0.45 : 1,
         z: p.reduce((sum, v) => sum + v.z, 0),
       })
     }
@@ -268,7 +338,7 @@ for (const [name, build] of Object.entries(definitions)) {
     .sort((a, b) => a.z - b.z)
     .map(
       (t) =>
-        `<polygon fill="${t.color}" stroke="${t.color}" stroke-width=".4" stroke-linejoin="round" points="${t.points.map((p) => `${(128 + (p.x - minX - w / 2) * scale).toFixed(2)},${(126 - (p.y - minY - h / 2) * scale).toFixed(2)}`).join(' ')}"/>`,
+        `<polygon fill="${t.color}"${t.opacity < 1 ? ` opacity="${t.opacity}"` : ''} stroke="${t.color}" stroke-width=".4" stroke-linejoin="round" points="${t.points.map((p) => `${(128 + (p.x - minX - w / 2) * scale).toFixed(2)},${(126 - (p.y - minY - h / 2) * scale).toFixed(2)}`).join(' ')}"/>`,
     )
     .join('')
   await writeFile(

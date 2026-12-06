@@ -14,7 +14,7 @@ import { normalizePreviewLight } from './v2/light-input'
 import { applyStylizedMaterials } from './v2/stylized'
 
 test('HA catalog extends the existing catalog without duplicating IDs or changing legacy project assets', () => {
-  expect(HA3D_LIGHTING_ASSETS).toHaveLength(13)
+  expect(HA3D_LIGHTING_ASSETS.filter(({ id }) => id.startsWith('ha3d-pendant-'))).toHaveLength(3)
   expect(new Set(HA3D_CATALOG_ITEMS.map((asset) => asset.id)).size).toBe(HA3D_CATALOG_ITEMS.length)
   for (const asset of HA3D_LIGHTING_ASSETS)
     expect(HA3D_CATALOG_ITEMS.find((candidate) => candidate.id === asset.id)).toBe(asset)

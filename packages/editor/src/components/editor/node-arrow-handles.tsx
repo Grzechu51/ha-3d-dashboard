@@ -756,7 +756,7 @@ function LinearArrow({
 }) {
   const [isHovered, setIsHovered] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
-  const { camera } = useThree()
+  const { camera, gl } = useThree()
   const zoom = camera instanceof OrthographicCamera ? 1 / camera.zoom : 1
   const baseScale = zoom * ARROW_SCALE
   const unit = useViewer((s) => s.unit)
@@ -820,6 +820,37 @@ function LinearArrow({
       const localToWorldScale = axisScale(descriptor.axis, _resizeScale)
       if (Math.abs(localToWorldScale) < 1e-6 || _resizeAxisW.lengthSq() === 0) return null
 
+      const startX = event.nativeEvent.clientX
+      const startY = event.nativeEvent.clientY
+      const screenAxis =
+        initialNode.type === 'item'
+          ? (() => {
+              const { width, height } = gl.domElement.getBoundingClientRect()
+              const pivot = _resizeOriginW.clone().project(camera)
+              const tip = _resizeOriginW
+                .clone()
+                .addScaledVector(_resizeAxisW, localToWorldScale)
+                .project(camera)
+              let x = ((tip.x - pivot.x) * width) / 2
+              let y = ((pivot.y - tip.y) * height) / 2
+              const cameraRight = new Vector3().setFromMatrixColumn(camera.matrixWorld, 0)
+              const unit = _resizeOriginW
+                .clone()
+                .addScaledVector(cameraRight, localToWorldScale)
+                .project(camera)
+              const minimum = Math.max(12, (Math.abs(unit.x - pivot.x) * width) / 8)
+              const length = Math.hypot(x, y)
+              if (length < 1) {
+                x = 0
+                y = -minimum
+              } else if (length < minimum) {
+                x *= minimum / length
+                y *= minimum / length
+              }
+              return { x, y, lengthSquared: x * x + y * y }
+            })()
+          : null
+
       const initialPointer =
         closestAxisParameterToRay(
           _resizeOriginW,
@@ -879,7 +910,11 @@ function LinearArrow({
               _resizeAxisW,
               getMovePointerRay(moveEvent.clientX, moveEvent.clientY, _resizeRay),
             ) / localToWorldScale
-          const delta = currentPointer - initialPointer
+          const delta = screenAxis
+            ? ((moveEvent.clientX - startX) * screenAxis.x +
+                (moveEvent.clientY - startY) * screenAxis.y) /
+              screenAxis.lengthSquared
+            : currentPointer - initialPointer
           const rawNext = initialValue + delta * factor
           const linearDescriptor = descriptor.kind === 'linear-resize' ? descriptor : null
           const snappedNext = resolveResizeSnapValue({

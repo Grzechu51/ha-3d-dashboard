@@ -702,6 +702,7 @@ export function HandleArrow({
           frustumCulled={false}
           geometry={geometry}
           material={indicatorMaterial}
+          name="pascal-handle-indicator"
           raycast={NO_RAYCAST}
           renderOrder={indicatorRenderOrder(visualShape)}
           scale={scale}

@@ -10,7 +10,7 @@ import { type PoweredDeviceKind, poweredDeviceKindForNode } from '../powered-dev
 import type { Ha3dStoredProject } from '../project-api'
 import { isSprinkler } from '../sprinkler-asset'
 
-export const SCENE_COMPILER_VERSION = 18
+export const SCENE_COMPILER_VERSION = 20
 export type Vec3Tuple = [number, number, number]
 export type PreviewEmitter = {
   id: string

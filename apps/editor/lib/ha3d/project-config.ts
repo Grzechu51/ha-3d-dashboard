@@ -13,6 +13,7 @@ import {
   createEntityBinding,
   type EntityBinding,
   entityDomain,
+  normalizeAquariumRole,
   normalizeCoverMotionConfig,
   normalizeDashboardInteractionAction,
   normalizeDoorOpenAngle,
@@ -46,8 +47,10 @@ let snapshot: Ha3dProjectConfig = {
   dashboardMenu: DEFAULT_HA3D_DASHBOARD_MENU,
 }
 
-function bindingKey(binding: Pick<EntityBinding, 'nodeId' | 'domain' | 'channel'>): string {
-  return `${binding.nodeId}\u0000${binding.channel ?? binding.domain}`
+function bindingKey(
+  binding: Pick<EntityBinding, 'nodeId' | 'domain' | 'channel' | 'aquariumRole'>,
+): string {
+  return `${binding.nodeId}\u0000${binding.channel ?? (binding.aquariumRole ? `aquarium:${binding.aquariumRole}` : binding.domain)}`
 }
 
 function coverMotionEqual(left: EntityBinding, right: EntityBinding): boolean {
@@ -67,6 +70,7 @@ function bindingsEqual(left: EntityBinding, right: EntityBinding): boolean {
     left.entityId === right.entityId &&
     left.domain === right.domain &&
     left.channel === right.channel &&
+    left.aquariumRole === right.aquariumRole &&
     left.enabled === right.enabled &&
     left.tapAction === right.tapAction &&
     left.holdAction === right.holdAction &&
@@ -98,6 +102,7 @@ function sortBindings(bindings: readonly EntityBinding[]): EntityBinding[] {
     (left, right) =>
       left.nodeId.localeCompare(right.nodeId) ||
       (left.channel ?? '').localeCompare(right.channel ?? '') ||
+      (left.aquariumRole ?? '').localeCompare(right.aquariumRole ?? '') ||
       left.domain.localeCompare(right.domain) ||
       left.entityId.localeCompare(right.entityId),
   )
@@ -203,6 +208,11 @@ function parsePersistedBinding(raw: unknown): EntityBinding {
     tapAction: normalizeDashboardInteractionAction(record.tapAction),
     holdAction: normalizeDashboardInteractionAction(record.holdAction),
     channel: normalizeSwitchChannel(record.channel, domain),
+    aquariumRole: normalizeAquariumRole(
+      record.aquariumRole,
+      domain,
+      normalizeSwitchChannel(record.channel, domain),
+    ),
     coverMotion: domain === 'cover' ? normalizeCoverMotionConfig(record.coverMotion) : undefined,
     windowOpenAngle: normalizeWindowOpenAngle(record.windowOpenAngle, domain),
     windowOpenMode: normalizeWindowOpenMode(record.windowOpenMode, domain),
@@ -246,20 +256,39 @@ export function subscribeHa3dProjectConfig(listener: () => void): () => void {
   }
 }
 
-export function upsertEntityBinding(binding: EntityBinding): void {
+export function upsertEntityBinding(binding: EntityBinding, replace?: EntityBinding): void {
   const key = bindingKey(binding)
-  const current = snapshot.bindings.find((candidate) => bindingKey(candidate) === key)
-  if (current && bindingsEqual(current, binding)) return
+  const displaced = snapshot.bindings.filter(
+    (candidate) =>
+      bindingKey(candidate) === key ||
+      (replace !== undefined &&
+        candidate.nodeId === binding.nodeId &&
+        bindingKey(candidate) === bindingKey(replace)),
+  )
+  if (displaced.length === 1 && bindingsEqual(displaced[0]!, binding)) return
 
-  publish([...snapshot.bindings.filter((candidate) => bindingKey(candidate) !== key), binding])
+  publish([...snapshot.bindings.filter((candidate) => !displaced.includes(candidate)), binding])
+}
+
+export function copyEntityBindings(copies: ReadonlyMap<string, string>) {
+  const additions = snapshot.bindings.flatMap((binding) => {
+    const nodeId = copies.get(binding.nodeId)
+    if (!nodeId) return []
+    const copy = { ...binding, nodeId }
+    return snapshot.bindings.some((binding) => bindingKey(binding) === bindingKey(copy))
+      ? []
+      : [copy]
+  })
+  if (additions.length) publish([...snapshot.bindings, ...additions])
 }
 
 export function removeEntityBinding(
   nodeId: string,
   domain: SupportedHomeAssistantDomain,
   channel?: SwitchChannel,
+  aquariumRole?: EntityBinding['aquariumRole'],
 ): void {
-  const key = bindingKey({ nodeId, domain, channel })
+  const key = bindingKey({ nodeId, domain, channel, aquariumRole })
   const next = snapshot.bindings.filter((binding) => bindingKey(binding) !== key)
   if (next.length === snapshot.bindings.length) return
   publish(next)

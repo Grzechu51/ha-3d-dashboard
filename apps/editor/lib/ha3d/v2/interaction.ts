@@ -58,14 +58,23 @@ export class PreviewPress {
   }
 }
 
-export function previewBindings(manifest: PreviewManifest, bindings: readonly EntityBinding[]) {
+export function previewBindings(
+  manifest: PreviewManifest,
+  bindings: readonly EntityBinding[],
+  coverWindowFor?: (id: string) => string | undefined,
+) {
   const objects = new Set(manifest.objects.filter((o) => o.authoredVisible).map((o) => o.id))
   const result = new Map<string, EntityBinding[]>()
   for (const binding of bindings) {
     if (!binding.enabled || !objects.has(binding.nodeId)) continue
-    const group = result.get(binding.nodeId) ?? []
-    if (!group.some((b) => b.entityId === binding.entityId)) group.push(binding)
-    result.set(binding.nodeId, group)
+    const windowId = binding.domain === 'cover' ? coverWindowFor?.(binding.nodeId) : undefined
+    for (const id of windowId && objects.has(windowId)
+      ? [binding.nodeId, windowId]
+      : [binding.nodeId]) {
+      const group = result.get(id) ?? []
+      if (!group.some((b) => b.entityId === binding.entityId)) group.push(binding)
+      result.set(id, group)
+    }
   }
   return result
 }

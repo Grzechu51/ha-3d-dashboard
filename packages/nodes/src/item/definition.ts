@@ -14,7 +14,12 @@ import { buildItemContextualDimensions } from './floorplan'
 import { itemFloorplanMoveTarget } from './floorplan-move'
 import { itemPaint } from './paint'
 import { itemParametrics } from './parametrics'
-import { buildResizableItemFloorplan, itemResizeAffordance, itemResizeHandles } from './resize'
+import {
+  buildResizableItemFloorplan,
+  itemResizeAffordance,
+  itemResizeHandles,
+  itemRotateAffordance,
+} from './resize'
 import { ItemNode } from './schema'
 
 // The two floor gizmos flank the item at mid-height so they never overlap,
@@ -291,13 +296,12 @@ export const itemDefinition: NodeDefinition<typeof ItemNode> = {
   //  - Floor items: world-Y rotate + free floor-plane move cross.
   //  - Wall items: wall-normal rotate (spin flat against the wall) + a move
   //    cross constrained to the wall face. Both ride the wall frame.
-  //  - Ceiling items: resize arrows (move via the move tool).
   handles: (node) => {
     const attachTo = (node as ItemNodeType).asset.attachTo
     if (attachTo === 'wall' || attachTo === 'wall-side') {
       return [itemWallRotateHandle(), itemWallMoveHandle(), ...itemResizeHandles(node)]
     }
-    if (attachTo) return itemResizeHandles(node)
+    if (attachTo) return [itemRotateHandle(), ...itemResizeHandles(node)]
     return [itemRotateHandle(), itemMoveHandle(), ...itemResizeHandles(node)]
   },
 
@@ -330,7 +334,10 @@ export const itemDefinition: NodeDefinition<typeof ItemNode> = {
   // Stage C: floor-plan polygon. ctx.resolve walks the parent chain
   // (wall / nested item / level) to compute the world-space transform.
   floorplan: buildResizableItemFloorplan,
-  floorplanAffordances: { 'item-resize': itemResizeAffordance },
+  floorplanAffordances: {
+    'item-resize': itemResizeAffordance,
+    'item-rotate': itemRotateAffordance,
+  },
   floorplanAffectedIds: restingFloorplanAffectedIds,
   // 2D move-on-floorplan handler. Branches on `asset.attachTo`:
   // wall items snap to walls (like door / window), ceiling items

@@ -12,7 +12,7 @@ export const IRRIGATION_PUMP_ASSET: AssetInput = {
   scale: [1, 1, 1],
   source: 'library',
   tags: ['ha3d', 'outdoor', 'irrigation'],
-  functionTags: ['outdoor'],
+  functionTags: ['irrigation', 'outdoor'],
 }
 
 export const IRRIGATION_PUMP_INDICATOR = 'ha3d-irrigation-pump-indicator'

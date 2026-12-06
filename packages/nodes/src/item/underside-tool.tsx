@@ -106,6 +106,7 @@ export default function UndersideTool({ asset, source }: { asset: AssetInput; so
           pose.rotation,
           source?.scale,
           source?.slots,
+          source?.metadata?.isNew ? source : undefined,
         )
         scope()
       }

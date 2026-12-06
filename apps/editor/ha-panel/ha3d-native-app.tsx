@@ -1,4 +1,11 @@
-import { getLevelDisplayName, useScene, validateBuildJson } from '@pascal-app/core'
+import {
+  type AnyNode,
+  type AnyNodeId,
+  emitter,
+  getLevelDisplayName,
+  useScene,
+  validateBuildJson,
+} from '@pascal-app/core'
 import {
   Editor,
   ItemsPanel,
@@ -57,6 +64,7 @@ import {
   HA3D_NAV_BUTTON,
   HA3D_PRIMARY_BUTTON,
 } from '../components/ha3d/ha3d-view-menu'
+import { withCurrentAquariumModels } from '../lib/ha3d/aquarium'
 import { HA3D_CATALOG_ITEMS, HA3D_ITEM_TREE } from '../lib/ha3d/asset-library'
 import type { HomeAssistantHassLike } from '../lib/ha3d/hass-adapter'
 import { setHomeAssistantLovelaceHost } from '../lib/ha3d/lovelace-host'
@@ -69,6 +77,7 @@ import {
   listHomeAssistantProjects,
   saveHomeAssistantProject,
 } from '../lib/ha3d/project-api'
+import { copyEntityBindings } from '../lib/ha3d/project-config'
 import {
   clearLastProjectId,
   readLastProjectId,
@@ -647,8 +656,35 @@ function NativeProject({
   // Keep Editor callback identities stable. Editor's scene-load effect depends on
   // onLoad; session.load() publishes snapshot updates that re-render this parent.
   // An inline onLoad callback would therefore retrigger the load effect forever.
-  const loadScene = useCallback(() => session.load(), [session])
-  const saveScene = useCallback((scene: SceneGraph) => session.saveScene(scene), [session])
+  const loadScene = useCallback(async () => {
+    const scene = await session.load()
+    if (!scene) return scene
+    const nodes = withCurrentAquariumModels(scene.nodes as Record<AnyNodeId, AnyNode>)
+    return nodes === scene.nodes ? scene : { ...scene, nodes }
+  }, [session])
+  const pendingCopies = useRef(new Map<AnyNodeId, AnyNodeId>())
+  useEffect(() => {
+    const copies = pendingCopies.current
+    const onCopy = (map: ReadonlyMap<AnyNodeId, AnyNodeId>) => {
+      for (const [source, target] of map) copies.set(target, copies.get(source) ?? source)
+    }
+    emitter.on('scene:nodes-copied', onCopy)
+    return () => {
+      emitter.off('scene:nodes-copied', onCopy)
+      copies.clear()
+    }
+  }, [session])
+  const saveScene = useCallback(
+    (scene: SceneGraph) => {
+      for (const [target, source] of pendingCopies.current) {
+        if (!scene.nodes[target]) continue
+        copyEntityBindings(new Map([[source, target]]))
+        pendingCopies.current.delete(target)
+      }
+      return session.saveScene(scene)
+    },
+    [session],
+  )
   const reloadEditor = useCallback(() => {
     onClearNavigationError()
     setEditorEpoch((value) => value + 1)
@@ -657,6 +693,7 @@ function NativeProject({
   return (
     <main
       className="dark ha3d-spatial-workspace ha3d-spatial-editor relative h-full w-full min-w-0 overflow-hidden"
+      data-ceiling-mounts-from-floor=""
       style={HA3D_SPATIAL_EDITOR_THEME_STYLE}
     >
       <EditorCrashBoundary
