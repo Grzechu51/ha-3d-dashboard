@@ -52,10 +52,14 @@ export function useCeilingEvents() {
     // XR placement is driven by the controller-ray bridge, never screen coordinates.
     if (gl.xr.isPresenting) return
     const canvas = gl.domElement
+    const mountsFromFloor = !!canvas.closest?.('[data-ceiling-mounts-from-floor]')
 
     const isActive = (): boolean => {
       const ed = useEditor.getState()
-      if (ed.mode === 'build' && ed.tool === 'item' && ed.selectedItem?.attachTo === 'ceiling')
+      if (
+        ed.selectedItem?.attachTo === 'ceiling' &&
+        (!mountsFromFloor || (ed.mode === 'build' && ed.tool === 'item'))
+      )
         return true
       const moving = getMovingNode()
       return (
@@ -64,7 +68,13 @@ export function useCeilingEvents() {
       )
     }
 
-    type Hit = { node: CeilingNode; mesh: Object3D; world: Vector3; local: Vector3 }
+    type Hit = {
+      node: CeilingNode
+      mesh: Object3D
+      world: Vector3
+      local: Vector3
+      fromFloor?: true
+    }
 
     // The ceiling on the active level whose plane the cursor ray crosses inside
     // its polygon, nearest the camera.
@@ -80,7 +90,7 @@ export function useCeilingEvents() {
       const { ray } = raycaster.current
 
       const nodes = useScene.getState().nodes
-      if (canvas.closest('[data-ceiling-mounts-from-floor]') && ray.direction.y < -0.02) {
+      if (mountsFromFloor && ray.direction.y < -0.02) {
         const level = sceneRegistry.nodes.get(activeLevelId)
         if (level) {
           level.getWorldPosition(meshWorld.current)
@@ -100,7 +110,7 @@ export function useCeilingEvents() {
             const mesh = mount?.mesh ?? (node && ceilingMountFrame(node))
             if (node && mesh) {
               const local = new Vector3(x, 0, z)
-              return { node, mesh, local, world: mesh.localToWorld(local.clone()) }
+              return { node, mesh, local, world: mesh.localToWorld(local.clone()), fromFloor: true }
             }
           }
         }
@@ -138,7 +148,7 @@ export function useCeilingEvents() {
       node: hit.node,
       position: [hit.world.x, hit.world.y, hit.world.z],
       localPosition: [hit.local.x, hit.local.y, hit.local.z],
-      normal: [0, -1, 0],
+      normal: [0, hit.fromFloor ? -1 : 1, 0],
       object: hit.mesh,
       stopPropagation: () => {},
       nativeEvent: nativeEvent as never,
@@ -186,12 +196,14 @@ export function useCeilingEvents() {
       const hit = pick(e, true)
       if (!hit) return
       const event = buildEvent(hit, e)
-      if (hoveredRef.current !== hit.node.id) {
-        if (hoveredRef.current) emitLeave(e)
-        hoveredRef.current = hit.node.id
-        emitter.emit('ceiling:enter', event)
+      if (hit.fromFloor) {
+        if (hoveredRef.current !== hit.node.id) {
+          if (hoveredRef.current) emitLeave(e)
+          hoveredRef.current = hit.node.id
+          emitter.emit('ceiling:enter', event)
+        }
+        emitter.emit('ceiling:move', event)
       }
-      emitter.emit('ceiling:move', event)
       emitter.emit('ceiling:click', event)
     }
 
