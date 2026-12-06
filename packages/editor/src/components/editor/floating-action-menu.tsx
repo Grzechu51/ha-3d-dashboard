@@ -683,7 +683,10 @@ export function FloatingActionMenu() {
           // fallback (MoveRegistryNodeTool) so the user can reposition.
           nodeRegistry.has(duplicate.type)
         ) {
-          setMovingNode(duplicate as any)
+          setMovingNode(
+            duplicate as any,
+            duplicate.type === 'item' ? (node.id as AnyNodeId) : undefined,
+          )
         }
         if (duplicate.type !== 'item') {
           emitter.emit('scene:nodes-copied', new Map([[node.id, duplicate.id]]))

@@ -606,11 +606,6 @@ export const METADATA_REFERENCES: readonly ExistingReference[] = [
     ...policy('node', 'control', 'drop', 'strip'),
     note: 'Selecting this node selects the proxy instead (lean-to parts, cabinet runs).',
   }),
-  meta('duplicateOf', {
-    ...policy('node', 'internal', 'drop', 'strip'),
-    targetKinds: ['item'],
-    note: 'Source item ID carried by the placement draft until its copy is committed.',
-  }),
   meta('ha3dCoverWindowId', {
     ...policy('node', 'connection', 'drop', 'strip'),
     targetKinds: ['window'],

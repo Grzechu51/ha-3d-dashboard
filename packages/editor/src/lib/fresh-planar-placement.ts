@@ -65,7 +65,6 @@ export function prepareFreshPlacementRootDuplicate(node: AnyNode): AnyNode {
   if (Array.isArray(duplicate.children)) duplicate.children = []
   duplicate.metadata = {
     ...getPlacementMetadataRecord(stripPlacementMetadataFlags(duplicate.metadata)),
-    ...(node.type === 'item' ? { duplicateOf: node.id } : {}),
     isNew: true,
   }
   return duplicate as unknown as AnyNode
@@ -285,6 +284,14 @@ export function commitFreshPlacementSubtree(
     }
   }
   useInteractionScope.getState().finishSubtree(rootId)
+  if (
+    scope.scope.kind === 'placing' &&
+    scope.scope.nodeId === rootId &&
+    scope.scope.duplicateSourceId
+  ) {
+    cloned.idMap.delete(rootId)
+    cloned.idMap.set(scope.scope.duplicateSourceId, cloned.rootId)
+  }
   emitter.emit('scene:nodes-copied', cloned.idMap)
   if (usePlacementPreview.getState().node?.id === rootId) usePlacementPreview.getState().clear()
   return cloned.rootId

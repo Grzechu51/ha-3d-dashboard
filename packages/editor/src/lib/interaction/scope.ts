@@ -10,7 +10,7 @@
 // combinations unrepresentable: a scope is exactly one interaction at a time,
 // and `idle` carries no interaction payload at all.
 
-import type { AnyNode } from '@pascal-app/core'
+import type { AnyNode, AnyNodeId } from '@pascal-app/core'
 
 export type InteractionView = '2d' | '3d'
 export type ReshapeDriver = 'tool' | 'floorplan'
@@ -41,6 +41,7 @@ export type InteractionScope =
       node: AnyNode
       nodeId: string
       nodeType: string
+      duplicateSourceId?: AnyNodeId
       view: InteractionView
       pressDrag: boolean
       driver: 'move-tool' | 'registry-tool'

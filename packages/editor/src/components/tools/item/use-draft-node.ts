@@ -183,6 +183,8 @@ export function useDraftNode(): DraftNodeHandle {
     ): string | null => {
       const draft = draftRef.current
       if (!draft) return null
+      const { scope } = useInteractionScope.getState()
+      const duplicateSource = scope.kind === 'placing' ? scope.duplicateSourceId : undefined
 
       const surfaceId = surfaceAttachmentId(useScene.getState().nodes[draft.id] ?? draft)
       const stored = surfaceFramePose(
@@ -338,9 +340,8 @@ export function useDraftNode(): DraftNodeHandle {
         create: [{ node: committedNode, parentId }],
         update: surfaceAttachmentUpdates(committedNode.id, parentId, surfaceId),
       })
-      const source = getPlacementMetadataRecord(draft.metadata).duplicateOf
-      if (typeof source === 'string') {
-        emitter.emit('scene:nodes-copied', new Map([[source as AnyNodeId, committedNode.id]]))
+      if (duplicateSource) {
+        emitter.emit('scene:nodes-copied', new Map([[duplicateSource, committedNode.id]]))
       }
       if (usePlacementPreview.getState().node?.id === draft.id) {
         usePlacementPreview.getState().clear()
