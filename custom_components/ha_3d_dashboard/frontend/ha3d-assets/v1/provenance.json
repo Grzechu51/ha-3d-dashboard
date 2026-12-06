@@ -72,6 +72,54 @@
     "emitterMaterial": "ha3d_emitter"
   },
   {
+    "file": "pendant-globe.glb",
+    "origin": "Authored for HA3D by scripts/author-ha3d-lighting.ts; no external model",
+    "license": "HA3D Beta Evaluation License 1.0",
+    "sha256": "acac387dca3da6f91e29a2ec3612087cd8e58b0ad243ddd80791294c7ffce7ab",
+    "bytes": 27252,
+    "triangles": 640,
+    "materialSlots": [
+      "body"
+    ],
+    "emitterMaterial": "ha3d_emitter"
+  },
+  {
+    "file": "pendant-linear.glb",
+    "origin": "Authored for HA3D by scripts/author-ha3d-lighting.ts; no external model",
+    "license": "HA3D Beta Evaluation License 1.0",
+    "sha256": "a7b8419fbfd81218a61fa4e2cad8d77ff9509ac9404c0197978699b353678389",
+    "bytes": 15260,
+    "triangles": 228,
+    "materialSlots": [
+      "body"
+    ],
+    "emitterMaterial": "ha3d_emitter"
+  },
+  {
+    "file": "pendant-trio.glb",
+    "origin": "Authored for HA3D by scripts/author-ha3d-lighting.ts; no external model",
+    "license": "HA3D Beta Evaluation License 1.0",
+    "sha256": "f74fdc0605843fd7b90ff03506e579ce53e7d84ec5139ae4617cf265c4427c54",
+    "bytes": 27444,
+    "triangles": 444,
+    "materialSlots": [
+      "body"
+    ],
+    "emitterMaterial": "ha3d_emitter"
+  },
+  {
+    "file": "aquarium.glb",
+    "origin": "Authored for HA3D by scripts/author-ha3d-lighting.ts; no external model",
+    "license": "HA3D Beta Evaluation License 1.0",
+    "sha256": "a48430f12cca51e1b878b667a848022f0ae0330c75eee8e05d80bbaff3539b23",
+    "bytes": 37984,
+    "triangles": 540,
+    "materialSlots": [
+      "body"
+    ],
+    "emitterMaterial": "ha3d_emitter"
+  },
+  {
     "file": "ceiling-spot.glb",
     "origin": "Authored for HA3D by scripts/author-ha3d-lighting.ts; no external model",
     "license": "HA3D Beta Evaluation License 1.0",

@@ -1,21 +1,39 @@
 import {
   Activity,
+  ArrowLeftToLine,
+  ArrowRightToLine,
+  Bubbles,
   ChevronDown,
   ChevronRight,
   FolderOpen,
+  Lightbulb,
   List,
   LoaderCircle,
   SlidersHorizontal,
   X,
+  Zap,
 } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
+  type AquariumState,
+  aquariumBinding,
+  aquariumSettings,
+  isAquarium,
+} from '../../lib/ha3d/aquarium'
+import { coverWindowId } from '../../lib/ha3d/cover-assets'
+import {
   setDashboardPreference,
   useDashboardPreference,
 } from '../../lib/ha3d/dashboard-preferences'
-import { type EntityBinding, switchChannelLabel } from '../../lib/ha3d/entity-binding'
+import {
+  type EntityBinding,
+  entityDomain,
+  homeAssistantPowerToggleService,
+  switchChannelLabel,
+} from '../../lib/ha3d/entity-binding'
 import { entityFriendlyName, formatHomeAssistantEntityValue } from '../../lib/ha3d/entity-display'
+import { drivewayGateCommands, GATE_CONTROLS, isDrivewayGate } from '../../lib/ha3d/gate-asset'
 import type { HomeAssistantHassLike, HomeAssistantHassState } from '../../lib/ha3d/hass-adapter'
 import type { Ha3dStoredProject } from '../../lib/ha3d/project-api'
 import {
@@ -117,7 +135,9 @@ function Preview({
       name?: string
       level?: number
       northRotation?: number
-      asset?: { name?: string }
+      asset?: { id?: string; name?: string }
+      metadata?: unknown
+      scale?: number[]
     }
   >
   const northRotation = Object.values(nodes).find((n) => n.type === 'site')?.northRotation ?? 0
@@ -166,6 +186,7 @@ function Preview({
     setDock((open) => (open === panel ? null : panel))
   }
   const [actionError, setActionError] = useState<string | null>(null)
+  const [localAquariums, setLocalAquariums] = useState<Record<string, AquariumState>>({})
   const pendingRef = useRef(new Set<string>())
   const states = useSyncExternalStore(subscribeStates, getStates, getStates)
   const perform = async (binding: EntityBinding, gesture: PreviewGesture) => {
@@ -213,6 +234,7 @@ function Preview({
     setError(null)
     setSnapshot(null)
     setSelected(null)
+    setLocalAquariums({})
     setActionError(null)
     const start = performance.now()
     void (async () => {
@@ -235,10 +257,27 @@ function Preview({
       setSceneSource(source)
       setSharingNotice(sharingNotice ?? null)
       setLoadingMessage('Opening the scene…')
-      const objectBindings = previewBindings(manifest, current.haConfig.bindings)
       const nodes = current.scene?.nodes as
-        | Record<string, { name?: string; asset?: { name?: string } }>
+        | Record<
+            string,
+            {
+              type: string
+              name?: string
+              asset?: { id?: string; name?: string }
+              scale?: number[]
+              metadata?: unknown
+            }
+          >
         | undefined
+      const coverWindowFor = (id: string) => coverWindowId(nodes?.[id])
+      const objectBindings = previewBindings(manifest, current.haConfig.bindings, coverWindowFor)
+      const hasControls = (id: string) => {
+        const node = nodes?.[id]
+        return (
+          isAquarium(node) ||
+          (isDrivewayGate(node) && Object.keys(drivewayGateCommands(node)).length > 0)
+        )
+      }
       setBindings(objectBindings)
       if (!canvas.current || canvas.current.dataset.runtimeKey !== runtimeKey) return
       const initial = currentSettings()
@@ -254,14 +293,29 @@ function Preview({
           authoredColors: authoredColorObjects(current.scene?.nodes),
           objectLabelFor: (id) => nodes?.[id]?.name?.trim() || nodes?.[id]?.asset?.name,
           sprinklerSettingsFor: (id) => sprinklerSettings(nodes?.[id]),
+          coverWindowFor,
+          selectableFor: hasControls,
+          aquariumFor: (id) => {
+            const node = nodes?.[id]
+            return isAquarium(node)
+              ? { state: aquariumSettings(node), scale: node?.scale ?? [1, 1, 1] }
+              : undefined
+          },
           onSelect: (objectId, gesture) => {
             setDock(null)
             setActionError(null)
             const group = objectBindings.get(objectId)
-            if (group?.length === 1) {
+            if (hasControls(objectId) || (gesture === 'hold' && (group?.length ?? 0) > 1)) {
+              setSelected(objectId)
+              return
+            }
+            if (group?.length) {
               setSelected(null)
               active?.selection(null)
-              const binding = group[0]!
+              const binding =
+                group.find(({ domain }) => domain === 'cover') ??
+                group.find(({ domain }) => domain === 'light') ??
+                group[0]!
               const action = gesture === 'tap' ? binding.tapAction : binding.holdAction
               void activate.current(
                 action === 'default'
@@ -373,6 +427,26 @@ function Preview({
 
   const selectedNode = selected ? nodes[selected] : undefined
   const selectedTitle = selectedNode?.name?.trim() || selectedNode?.asset?.name || 'Device'
+  const gateCommands = isDrivewayGate(selectedNode) ? drivewayGateCommands(selectedNode) : {}
+  const sendCommand = async (id: string, service: string) => {
+    const domain = entityDomain(id)
+    if (
+      !domain ||
+      !getStates()[id] ||
+      getStates()[id]?.state === 'unavailable' ||
+      pendingRef.current.has(id)
+    )
+      return
+    pendingRef.current.add(id)
+    setActionError(null)
+    try {
+      await props.callService(domain, service, undefined, { entity_id: id })
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : String(cause))
+    } finally {
+      pendingRef.current.delete(id)
+    }
+  }
   const view: DashboardViewProps = {
     levels,
     currentLevelId,
@@ -395,7 +469,7 @@ function Preview({
     onEnvironmentModeChange: (mode) => setSolarPreference({ mode }),
     displayOptions: (
       <label className={HA3D_SETTING_ROW}>
-        Show roofs and ceilings
+        Show roofs
         <input
           checked={ceilings}
           className={HA3D_SETTING_CHECK}
@@ -646,6 +720,80 @@ function Preview({
               <X aria-hidden className="size-4" />
             </button>
           </div>
+          {isAquarium(selectedNode) ? (
+            <div
+              className="mb-3 grid grid-cols-2 gap-2"
+              role="group"
+              aria-label="Aquarium controls"
+            >
+              {(
+                [
+                  { key: 'light', label: 'Lighting', icon: Lightbulb },
+                  { key: 'pump', label: 'Air pump', icon: Bubbles },
+                ] as const
+              ).map(({ key, label, icon: Icon }) => {
+                const binding = aquariumBinding(bindings.get(showSelection) ?? [], key)
+                const local = localAquariums[showSelection] ?? aquariumSettings(selectedNode)
+                const state = binding ? states[binding.entityId]?.state : undefined
+                const service = homeAssistantPowerToggleService(state)
+                const enabled = binding ? state === 'on' : local[key]
+                return (
+                  <button
+                    aria-label={label}
+                    aria-pressed={enabled}
+                    className="ha3d-device-control"
+                    disabled={!!binding && !service}
+                    key={key}
+                    onClick={() => {
+                      if (binding && service) void sendCommand(binding.entityId, service)
+                      if (!binding) {
+                        runtime.current?.aquarium(showSelection, key, !local[key])
+                        setLocalAquariums((current) => ({
+                          ...current,
+                          [showSelection]: { ...local, [key]: !local[key] },
+                        }))
+                      }
+                    }}
+                    type="button"
+                  >
+                    <Icon aria-hidden className="size-5 shrink-0" />
+                    <span>
+                      {label}
+                      <small>{binding && !service ? 'Unavailable' : enabled ? 'On' : 'Off'}</small>
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          ) : null}
+          {Object.keys(gateCommands).length ? (
+            <div aria-label="Gate controls" className="mb-3 grid grid-cols-2 gap-2" role="group">
+              {GATE_CONTROLS.map(({ key, label }) => {
+                const id = gateCommands[key]
+                const state = id ? states[id] : undefined
+                const available = !!state && state.state !== 'unavailable'
+                const Icon = { pulse: Zap, open: ArrowRightToLine, close: ArrowLeftToLine }[key]
+                return id ? (
+                  <button
+                    aria-label={label}
+                    className="ha3d-device-control"
+                    disabled={!available}
+                    key={key}
+                    onClick={() => void sendCommand(id, 'press')}
+                    type="button"
+                  >
+                    <Icon aria-hidden className="size-5 shrink-0" />
+                    <span className="min-w-0">
+                      {label}
+                      <small className="truncate" title={id}>
+                        {available ? entityFriendlyName({ ...state, entityId: id }) : 'Unavailable'}
+                      </small>
+                    </span>
+                  </button>
+                ) : null
+              })}
+            </div>
+          ) : null}
           {bindings.get(showSelection)?.map((binding) => {
             const state = states[binding.entityId]
             const entity = state ? { ...state, entityId: binding.entityId } : undefined

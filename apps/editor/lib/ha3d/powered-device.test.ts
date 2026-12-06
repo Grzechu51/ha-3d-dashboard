@@ -35,7 +35,9 @@ test.each([
   ['Heat recovery ventilator', HEAT_RECOVERY_ASSET, HEAT_RECOVERY_INDICATOR],
 ] as const)('%s fits its mounting surface and has a status lens and paint slots', async (_, asset, indicatorName) => {
   expect(HA3D_CATALOG_ITEMS.filter(({ id }) => id === asset.id)).toEqual([asset])
-  expect(asset.functionTags).toEqual([asset.category])
+  expect(asset.functionTags).toEqual(
+    asset.category === 'outdoor' ? ['irrigation', 'outdoor'] : ['climate'],
+  )
   const bytes = await readFile(new URL(`../../public${asset.src}`, import.meta.url))
   const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer, '')
   const bounds = new Box3().setFromObject(scene)
@@ -224,6 +226,16 @@ test.each([
   expect(effect.visible).toBe(false)
   effect.advance(0.1, 1, true)
   expect(effect.positions).toEqual(initial)
+})
+
+test('warm and cool air conditioner ribbons take distinct paths from the same outlet', () => {
+  const warm = createAirflow('airConditioner')
+  const cool = createAirflow('airConditioner')
+  warm.advance(0.1, 1, true, 'warm')
+  cool.advance(0.1, 1, true, 'cool')
+  const averageHeight = (points: Float32Array) =>
+    points.reduce((total, point, index) => total + (index % 3 === 1 ? point : 0), 0)
+  expect(averageHeight(warm.positions)).toBeGreaterThan(averageHeight(cool.positions))
 })
 
 test('the dashboard interpolates the AC louver and pauses a hidden HRV rotor', () => {

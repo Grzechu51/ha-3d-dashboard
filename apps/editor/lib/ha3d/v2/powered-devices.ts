@@ -1,9 +1,10 @@
 import * as pc from 'playcanvas'
 import {
   AIRFLOW_COLORS,
-  AIRFLOW_OPACITY,
   type Airflow,
+  type AirflowDevice,
   type AirflowTone,
+  airflowOpacity,
   createAirflow,
   hasAirflow,
 } from '../airflow'
@@ -21,7 +22,7 @@ import type { PreviewManifest } from './artifact'
 
 export class PreviewPoweredDevices {
   private materials = new Map<DeviceIndicatorState, pc.StandardMaterial>()
-  private airflowMaterials = new Map<AirflowTone, pc.StandardMaterial>()
+  private airflowMaterials = new Map<string, pc.StandardMaterial>()
   private entries: {
     id: string
     kind: PoweredDeviceKind
@@ -30,6 +31,7 @@ export class PreviewPoweredDevices {
     rotor?: pc.GraphNode | null
     radiansPerSecond: number
     airflow?: {
+      kind: AirflowDevice
       entity: pc.Entity
       mesh: pc.Mesh
       instance: pc.MeshInstance
@@ -69,7 +71,7 @@ export class PreviewPoweredDevices {
         mesh.update()
         const entity = new pc.Entity('Airflow', app)
         entity.enabled = false
-        const instance = new pc.MeshInstance(mesh, this.airflowMaterial('neutral'), entity)
+        const instance = new pc.MeshInstance(mesh, this.airflowMaterial(kind, 'neutral'), entity)
         instance.pick = false
         entity.addComponent('render', {
           meshInstances: [instance],
@@ -77,7 +79,7 @@ export class PreviewPoweredDevices {
           receiveShadows: false,
         })
         lens.parent.addChild(entity)
-        airflow = { entity, mesh, instance, flow, status: null }
+        airflow = { kind, entity, mesh, instance, flow, status: null }
       }
       this.entries.push({
         id: object.id,
@@ -95,19 +97,21 @@ export class PreviewPoweredDevices {
     this.states({})
   }
 
-  private airflowMaterial(tone: AirflowTone) {
-    const existing = this.airflowMaterials.get(tone)
+  private airflowMaterial(kind: AirflowDevice, tone: AirflowTone) {
+    const opacity = airflowOpacity(kind)
+    const key = `${tone}:${opacity}`
+    const existing = this.airflowMaterials.get(key)
     if (existing) return existing
     const material = new pc.StandardMaterial()
     material.useLighting = false
     material.useSkybox = false
     material.emissive.fromString(AIRFLOW_COLORS[tone])
-    material.opacity = AIRFLOW_OPACITY
+    material.opacity = opacity
     material.blendType = pc.BLEND_NORMAL
     material.depthWrite = false
     material.cull = pc.CULLFACE_NONE
     material.update()
-    this.airflowMaterials.set(tone, material)
+    this.airflowMaterials.set(key, material)
     return material
   }
 
@@ -121,7 +125,10 @@ export class PreviewPoweredDevices {
       if (entry.airflow) {
         entry.airflow.status = status.airflow
         if (status.airflow) {
-          entry.airflow.instance.material = this.airflowMaterial(status.airflow.tone)
+          entry.airflow.instance.material = this.airflowMaterial(
+            entry.airflow.kind,
+            status.airflow.tone,
+          )
         }
       }
       if (entry.louver) entry.louver.target = status.louverRadians
@@ -145,7 +152,9 @@ export class PreviewPoweredDevices {
       const visible = visibleObjects.has(entry.id)
       const airflow = entry.airflow
       if (airflow) {
-        if (airflow.flow.advance(delta, airflow.status?.strength ?? 0, visible)) {
+        if (
+          airflow.flow.advance(delta, airflow.status?.strength ?? 0, visible, airflow.status?.tone)
+        ) {
           airflow.mesh.setPositions(airflow.flow.positions)
           airflow.mesh.update()
         }

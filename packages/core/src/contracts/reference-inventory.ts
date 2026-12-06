@@ -606,6 +606,11 @@ export const METADATA_REFERENCES: readonly ExistingReference[] = [
     ...policy('node', 'control', 'drop', 'strip'),
     note: 'Selecting this node selects the proxy instead (lean-to parts, cabinet runs).',
   }),
+  meta('ha3dCoverWindowId', {
+    ...policy('node', 'connection', 'drop', 'strip'),
+    targetKinds: ['window'],
+    note: 'Window paired with a Home Assistant covering model.',
+  }),
   ...(['leanToCornerJoints', 'leanToFreestandingCanopyJoints'] as const).map((key) =>
     meta(`${key}.*.neighborId`, {
       ...policy('node', 'connection', 'drop', 'strip'),
@@ -706,6 +711,8 @@ export const METADATA_NON_REFERENCES: readonly { path: string; reason: string }[
     'floor',
     'footprintApproximated',
     'generatedBy',
+    'ha3dAquarium.light',
+    'ha3dAquarium.pump',
     'isFloorplanPreview',
     'isNew',
     'isTransient',
@@ -729,6 +736,7 @@ export const METADATA_NON_REFERENCES: readonly { path: string; reason: string }[
   ]),
   ...described('Read as a truthy flag only; no editor writer.', ['arrayModifier', 'linkedArray']),
   ...described('Sprinkler sector, speed and spray distance settings.', ['ha3dSprinkler']),
+  ...described('External entity IDs resolved by Home Assistant.', ['ha3dGateCommands']),
   ...described('Display or authoring label written by the MCP tools.', [
     'label',
     'name',

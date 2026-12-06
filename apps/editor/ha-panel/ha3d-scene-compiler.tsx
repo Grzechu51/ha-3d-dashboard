@@ -21,6 +21,7 @@ import {
   preparePortableSceneFromViewer,
   serializePreparedSceneToGlb,
 } from '../../../packages/editor/src/lib/glb-export'
+import { withCurrentAquariumModels } from '../lib/ha3d/aquarium'
 import { importProject } from '../lib/ha3d/v2/compiler-project'
 import {
   buildManifest,
@@ -39,7 +40,7 @@ async function compile(raw: unknown, port: MessagePort) {
     if (!nodeRegistry.has(definition.kind)) registerNode(definition as AnyNodeDefinition)
   }
   const project = importProject(raw)
-  const projectNodes = project.graph.nodes as Record<AnyNodeId, AnyNode>
+  const projectNodes = withCurrentAquariumModels(project.graph.nodes as Record<AnyNodeId, AnyNode>)
   const bytes = new TextEncoder().encode(JSON.stringify(raw))
   const sourceHash = bytesToHex(sha256(bytes))
   useScene.getState().setScene(projectNodes, project.graph.rootNodeIds as AnyNodeId[], {

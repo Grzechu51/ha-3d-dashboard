@@ -44,6 +44,7 @@ const WINDOW_PLACEMENT_PRESETS = [
   { label: 'Sliding', value: 'sliding' },
   { label: 'Casement', value: 'casement' },
   { label: 'Awning', value: 'awning' },
+  { label: 'Hopper', value: 'hopper' },
   { label: 'Single Hung', value: 'single-hung' },
   { label: 'Double Hung', value: 'double-hung' },
   { label: 'Bay', value: 'bay' },
@@ -60,13 +61,14 @@ const STAIR_PLACEMENT_PRESETS = [
 function WindowPresetIcon({ type }: { type: (typeof WINDOW_PLACEMENT_PRESETS)[number]['value'] }) {
   const splitHorizontal = type === 'single-hung' || type === 'double-hung'
   const splitVertical = type === 'sliding'
-  const angled = type === 'casement' || type === 'awning'
+  const angled = type === 'casement' || type === 'awning' || type === 'hopper'
   const projected = type === 'bay' || type === 'bow'
 
   return (
-    <svg aria-hidden className="h-8 w-10" viewBox="0 0 40 32">
+    <svg aria-hidden className="h-14 w-[4.5rem]" viewBox="0 0 40 32">
       <rect
-        fill="none"
+        fill="currentColor"
+        fillOpacity=".08"
         height="25"
         rx="1.5"
         stroke="currentColor"
@@ -76,27 +78,46 @@ function WindowPresetIcon({ type }: { type: (typeof WINDOW_PLACEMENT_PRESETS)[nu
         y="3.5"
       />
       {splitVertical ? (
-        <line stroke="currentColor" strokeWidth="1.4" x1="20" x2="20" y1="4.5" y2="27.5" />
+        <path
+          d="M20 5v22M9 16h8l-2-2m2 2-2 2m10-2h6l-2-2m2 2-2 2"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.4"
+        />
       ) : null}
       {splitHorizontal ? (
         <line stroke="currentColor" strokeWidth="1.4" x1="5" x2="35" y1="16" y2="16" />
       ) : null}
-      {type === 'double-hung' ? (
+      {splitHorizontal ? (
         <>
-          <path d="M17 12h6l-2-2m2 2-2 2" fill="none" stroke="currentColor" strokeWidth="1.1" />
-          <path d="M23 20h-6l2 2m-2-2 2-2" fill="none" stroke="currentColor" strokeWidth="1.1" />
+          {type === 'double-hung' && (
+            <path d="M20 8v5l-2-2m2 2 2-2" fill="none" stroke="currentColor" strokeWidth="1.3" />
+          )}
+          <path d="M20 24v-5l-2 2m2-2 2 2" fill="none" stroke="currentColor" strokeWidth="1.3" />
         </>
       ) : null}
       {angled ? (
-        type === 'awning' ? (
-          <path d="M6 6l28 8v12" fill="none" stroke="currentColor" strokeWidth="1.4" />
-        ) : (
-          <path d="M6 5l18 11-18 11" fill="none" stroke="currentColor" strokeWidth="1.4" />
-        )
+        <path
+          d={
+            type === 'awning'
+              ? 'M6 6l14 20L34 6'
+              : type === 'hopper'
+                ? 'M6 26L20 6l14 20'
+                : 'M6 6l27 10L6 26'
+          }
+          fill="none"
+          stroke="currentColor"
+          strokeDasharray="2 1"
+          strokeWidth="1.6"
+        />
       ) : null}
       {projected ? (
         <path
-          d={type === 'bay' ? 'M7 25l7-18h12l7 18' : 'M7 25c3-12 8-18 13-18s10 6 13 18'}
+          d={
+            type === 'bay'
+              ? 'M5 22l9-13h12l9 13M14 9v13m12-13v13'
+              : 'M5 22C9 5 31 5 35 22M13 11l3 11m11-11-3 11'
+          }
           fill="none"
           stroke="currentColor"
           strokeWidth="1.4"
@@ -412,7 +433,7 @@ export function BuildTab({ labeled = false }: { labeled?: boolean } = {}) {
                     }}
                     type="button"
                   >
-                    <span className="flex items-center gap-2">
+                    <span className="flex flex-col items-center gap-1 text-center">
                       <WindowPresetIcon type={preset.value} />
                       <span>{preset.label}</span>
                     </span>

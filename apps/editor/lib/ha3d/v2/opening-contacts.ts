@@ -11,6 +11,7 @@ import {
   ContactOpeningMotion,
   configuredOpeningKind,
   contactClipTime,
+  drivewayGatePositionState,
   openingBindingDomain,
 } from '../opening-contact'
 import type { PreviewManifest } from './artifact'
@@ -18,6 +19,7 @@ import type { PreviewManifest } from './artifact'
 export class PreviewOpeningContacts {
   private entries: {
     binding: EntityBinding
+    contact?: EntityBinding
     clip: AnimClip
     evaluator: AnimEvaluator
     rest?: { clip: AnimClip; evaluator: AnimEvaluator }
@@ -37,12 +39,20 @@ export class PreviewOpeningContacts {
       const restPose = object.contactOpeningRestPose
       const baseKind = object.contactOpeningKind
       if (restPose === undefined || baseKind === undefined) continue
-      const binding = bindings.find(
-        (entry) =>
-          entry.enabled &&
-          entry.domain === openingBindingDomain(baseKind) &&
-          entry.nodeId === object.id,
-      )
+      const contact =
+        baseKind === 'driveway-gate'
+          ? bindings.find(
+              (entry) =>
+                entry.enabled && entry.domain === 'binary_sensor' && entry.nodeId === object.id,
+            )
+          : undefined
+      const binding =
+        bindings.find(
+          (entry) =>
+            entry.enabled &&
+            entry.domain === openingBindingDomain(baseKind) &&
+            entry.nodeId === object.id,
+        ) ?? contact
       if (!binding) continue
       const kind = configuredOpeningKind(baseKind, binding.windowOpenMode)
       const owner = root.findByName(object.id)
@@ -64,6 +74,7 @@ export class PreviewOpeningContacts {
       }
       this.entries.push({
         binding,
+        contact,
         clip,
         evaluator,
         rest,
@@ -77,8 +88,11 @@ export class PreviewOpeningContacts {
 
   tick(states: Readonly<Record<string, HomeAssistantHassState>>, deltaSeconds: number) {
     for (const entry of this.entries) {
+      const coverState = states[entry.binding.entityId]
+      const contactState = entry.contact ? states[entry.contact.entityId] : undefined
+      const state = entry.contact ? drivewayGatePositionState(coverState, contactState) : coverState
       const fraction = entry.motion.update(
-        states[entry.binding.entityId],
+        state,
         entry.restPose,
         deltaSeconds,
         entry.motion.kind === 'door' || entry.motion.kind === 'wicket-gate'

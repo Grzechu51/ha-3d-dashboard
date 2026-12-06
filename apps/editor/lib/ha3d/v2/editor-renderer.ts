@@ -152,6 +152,16 @@ class PlayCanvasEditorRenderer {
   getContext() {
     return this.backend.gl
   }
+  project(point: Vector3) {
+    if (!this.sourceCamera) return null
+    const projected = point.clone().project(this.sourceCamera)
+    if (projected.z < -1 || projected.z > 1) return null
+    const rect = this.domElement.getBoundingClientRect()
+    return {
+      x: rect.left + ((projected.x + 1) * rect.width) / 2,
+      y: rect.top + ((1 - projected.y) * rect.height) / 2,
+    }
+  }
   getPixelRatio() {
     return this.pixelRatio
   }
@@ -349,9 +359,9 @@ class PlayCanvasEditorRenderer {
     if (!baseMaterial) return
     const parts = geometryParts(source.geometry, Array.isArray(source.material))
     const count = source.isInstancedMesh ? (source as InstancedMesh).count : 1
-    const overlay = (source.layers.mask & (1 << OVERLAY_LAYER)) !== 0
-    if (source.layers.mask & ((1 << OVERLAY_LAYER) | (1 << GRID_LAYER) | (1 << ZONE_LAYER)))
-      semantic = null
+    const overlay =
+      (source.layers.mask & (1 << OVERLAY_LAYER)) !== 0 || source.name === 'pascal-handle-indicator'
+    if (overlay || source.layers.mask & ((1 << GRID_LAYER) | (1 << ZONE_LAYER))) semantic = null
     const sourceMask = unbatchedSceneMask(source)
     const hiddenLayer =
       (sourceMask &
@@ -527,6 +537,11 @@ class PlayCanvasEditorRenderer {
       if (
         drawable.geometry &&
         drawable.material &&
+        !(
+          semantic &&
+          sceneRegistry.byType.ceiling?.has(semantic) &&
+          (source === sceneRegistry.nodes.get(semantic) || source.name === 'ceiling-grid')
+        ) &&
         !(semantic && source.userData.pascalExport === 'strip') &&
         !source.userData.pascalRendererBatch &&
         !(drawable as unknown as { isBatchedMesh?: boolean }).isBatchedMesh
@@ -597,6 +612,10 @@ class PlayCanvasEditorRenderer {
 }
 
 const renderers = new WeakMap<HTMLCanvasElement, Promise<PlayCanvasEditorRenderer>>()
+const readyRenderers = new WeakMap<HTMLCanvasElement, PlayCanvasEditorRenderer>()
+export function projectEditorPoint(canvas: HTMLCanvasElement, point: Vector3) {
+  return readyRenderers.get(canvas)?.project(point) ?? null
+}
 export const playCanvasEditorBackend: ViewerRenderBackend = {
   id: 'playcanvas',
   create(canvas) {
@@ -608,7 +627,11 @@ export const playCanvasEditorBackend: ViewerRenderBackend = {
           antialias: true,
           powerPreference: 'high-performance',
         })
-        .then((device) => new PlayCanvasEditorRenderer(canvas, device as pc.WebglGraphicsDevice))
+        .then((device) => {
+          const renderer = new PlayCanvasEditorRenderer(canvas, device as pc.WebglGraphicsDevice)
+          readyRenderers.set(canvas, renderer)
+          return renderer
+        })
       renderers.set(canvas, pending)
       pending.catch(() => renderers.delete(canvas))
     }

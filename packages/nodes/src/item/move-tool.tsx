@@ -157,6 +157,7 @@ function MoveItemContent({ node: source }: { node: ItemNode }) {
     // Carry painted slot overrides onto the duplicate's draft (wall/ceiling
     // items create their draft lazily inside the coordinator).
     slots: node.slots,
+    duplicate: isNew && !isSceneDraft ? node : undefined,
     // Duplicates start fresh in floor mode; wall/ceiling draft is created lazily by ensureDraft.
     initialState:
       isNew && !isSceneDraft
@@ -178,7 +179,7 @@ function MoveItemContent({ node: source }: { node: ItemNode }) {
         // items are created lazily on surface entry.
         gridPosition.copy(new Vector3(...node.position))
         if (!node.asset.attachTo) {
-          draftNode.create(gridPosition, node.asset, node.rotation, node.scale, node.slots)
+          draftNode.create(gridPosition, node.asset, node.rotation, node.scale, node.slots, node)
         }
       } else {
         draftNode.adopt(node)

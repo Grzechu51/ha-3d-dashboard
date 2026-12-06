@@ -2,8 +2,14 @@
 
 import { type AnyNodeId, useScene } from '@pascal-app/core'
 import { useViewer } from '@pascal-app/viewer'
-import { Box, RefreshCw } from 'lucide-react'
+import { Box, Bubbles, Lightbulb, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import {
+  type AquariumState,
+  aquariumBinding,
+  aquariumSettings,
+  isAquarium,
+} from '../../lib/ha3d/aquarium'
 import { resolveHomeAssistantClimateState } from '../../lib/ha3d/climate-state'
 import { coverAssetKind } from '../../lib/ha3d/cover-assets'
 import {
@@ -16,6 +22,7 @@ import {
   DOUBLE_WALL_SWITCH_ASSET_ID,
   isDeviceEntityCompatible,
   isTouchPanelNode,
+  preferredDeviceEntityDomain,
   STANDARD_OUTLET_ASSET_ID,
 } from '../../lib/ha3d/device-assets'
 import {
@@ -38,6 +45,7 @@ import {
   stringListEntityAttribute,
   switchRockerStatuses,
 } from '../../lib/ha3d/entity-display'
+import { drivewayGateCommands, GATE_CONTROLS, isDrivewayGate } from '../../lib/ha3d/gate-asset'
 import type { HomeAssistantEntityState } from '../../lib/ha3d/home-assistant-adapter'
 import {
   contactOpeningKind,
@@ -69,10 +77,12 @@ import {
 import { isSprinkler } from '../../lib/ha3d/sprinkler-asset'
 import { Ha3dEntityPicker } from './ha3d-entity-picker'
 import { Ha3dFanSpeed } from './ha3d-fan-speed'
+import { Ha3dSegments } from './ha3d-panel-controls'
 import { Ha3dSprinklerSettings } from './ha3d-sprinkler-settings'
 
 export default function Ha3dPanel() {
   const [rocker, setRocker] = useState<SwitchChannel>('left')
+  const [bindingTarget, setBindingTarget] = useState({ nodeId: '', role: '' })
   const [refreshingEntities, setRefreshingEntities] = useState(false)
   const [refreshEntitiesError, setRefreshEntitiesError] = useState<string | null>(null)
   const selectedIds = useViewer((state) => state.selection.selectedIds)
@@ -94,6 +104,19 @@ export default function Ha3dPanel() {
   const allEntities = useMemo(() => runtime.adapter?.listEntities() ?? [], [runtime])
   const assetId = selectedNode?.type === 'item' ? selectedNode.asset.id : undefined
   const selectedChannel = assetId === DOUBLE_WALL_SWITCH_ASSET_ID ? rocker : undefined
+  const gate = isDrivewayGate(selectedNode)
+  const aquarium = selectedNode?.type === 'item' && isAquarium(selectedNode)
+  const aquariumLocal = aquariumSettings(selectedNode)
+  const gateCommands = drivewayGateCommands(selectedNode)
+  const setDeviceMetadata = (patch: Record<string, unknown>) => {
+    if (!selectedNodeId) return
+    const scene = useScene.getState()
+    const node = scene.nodes[selectedNodeId]
+    if (!node) return
+    scene.updateNode(selectedNodeId, {
+      metadata: { ...((node.metadata as object) ?? {}), ...patch },
+    })
+  }
   const bindableEntities = useMemo(
     () =>
       allEntities.filter((entity) => {
@@ -110,6 +133,58 @@ export default function Ha3dPanel() {
   const selectedBindings = selectedNodeId
     ? project.bindings.filter((binding) => binding.nodeId === selectedNodeId)
     : []
+  const targets = gate
+    ? [
+        { id: 'drive', label: 'Gate drive' },
+        { id: 'contact', label: 'Contact sensor' },
+        ...GATE_CONTROLS,
+      ].map((entry) => ({ id: 'key' in entry ? entry.key : entry.id, label: entry.label }))
+    : aquarium
+      ? [
+          { id: 'light', label: 'Lighting' },
+          { id: 'pump', label: 'Air pump' },
+        ]
+      : []
+  const role =
+    bindingTarget.nodeId === selectedNodeId && targets.some(({ id }) => id === bindingTarget.role)
+      ? bindingTarget.role
+      : targets[0]?.id
+  const command = gate && GATE_CONTROLS.find(({ key }) => key === role)?.key
+  const pump = role === 'pump'
+  const tankRole = aquarium && (role === 'light' || role === 'pump') ? role : undefined
+  const bindDomain =
+    role === 'drive'
+      ? 'cover'
+      : role === 'contact'
+        ? 'binary_sensor'
+        : role === 'light'
+          ? 'light'
+          : pump
+            ? 'switch'
+            : command
+              ? 'button'
+              : undefined
+  const roleEntities = command
+    ? allEntities.filter(({ entityId }) => isMomentaryButtonDomain(entityDomain(entityId)))
+    : bindableEntities.filter(({ entityId }) => {
+        const domain = entityDomain(entityId)
+        return (
+          !bindDomain ||
+          domain === bindDomain ||
+          (tankRole && (domain === 'switch' || domain === 'input_boolean'))
+        )
+      })
+  const tankBinding = tankRole ? aquariumBinding(selectedBindings, tankRole) : undefined
+  const roleBindings = tankRole
+    ? tankBinding
+      ? [tankBinding]
+      : []
+    : bindDomain
+      ? selectedBindings.filter(
+          ({ domain }) =>
+            !command && (domain === bindDomain || (pump && domain === 'input_boolean')),
+        )
+      : selectedBindings
   const rockerStatuses = selectedChannel
     ? switchRockerStatuses(
         selectedBindings,
@@ -138,6 +213,10 @@ export default function Ha3dPanel() {
 
   const bindEntity = (entity: HomeAssistantEntityState, current: EntityBinding | undefined) => {
     if (!selectedNodeId) return
+    if (command) {
+      setDeviceMetadata({ ha3dGateCommands: { ...gateCommands, [command]: entity.entityId } })
+      return
+    }
     const domain = entityDomain(entity.entityId)
     const previous = current?.domain === domain ? current : undefined
     upsertEntityBinding(
@@ -146,6 +225,7 @@ export default function Ha3dPanel() {
         nodeId: selectedNodeId,
         entityId: entity.entityId,
         channel: selectedChannel,
+        aquariumRole: tankRole,
         doorOpenAngle:
           supportsDoorMotion && domain === 'binary_sensor' ? previous?.doorOpenAngle : undefined,
         windowOpenMode:
@@ -155,6 +235,7 @@ export default function Ha3dPanel() {
             ? (previous?.windowOpenAngle ?? DEFAULT_WINDOW_CONTACT_OPEN_ANGLE)
             : undefined,
       }),
+      tankRole ? tankBinding : undefined,
     )
   }
 
@@ -349,7 +430,7 @@ export default function Ha3dPanel() {
               return (
                 <div
                   className="rounded-lg border border-border bg-card px-3 py-2.5"
-                  key={`${binding.nodeId}:${binding.channel ?? binding.domain}`}
+                  key={`${binding.nodeId}:${binding.channel ?? binding.aquariumRole ?? binding.domain}`}
                 >
                   {binding.channel && (
                     <div className="font-medium text-xs">{switchChannelLabel(binding.channel)}</div>
@@ -388,7 +469,12 @@ export default function Ha3dPanel() {
                       <button
                         className="min-h-8 rounded-md border border-border px-2 py-1 text-xs hover:bg-accent"
                         onClick={() =>
-                          removeEntityBinding(binding.nodeId, binding.domain, binding.channel)
+                          removeEntityBinding(
+                            binding.nodeId,
+                            binding.domain,
+                            binding.channel,
+                            binding.aquariumRole,
+                          )
                         }
                         type="button"
                       >
@@ -752,22 +838,107 @@ export default function Ha3dPanel() {
         </p>
       ) : selectedNodeId && runtime.connected ? (
         <Ha3dEntityPicker
-          bindings={selectedBindings}
+          key={`${selectedNodeId}:${role ?? ''}`}
+          bindings={roleBindings}
           channel={selectedChannel}
-          entities={bindableEntities}
+          entities={roleEntities}
+          activeEntityId={command ? gateCommands[command] : tankBinding?.entityId}
+          blockedEntityId={
+            tankRole
+              ? aquariumBinding(selectedBindings, tankRole === 'light' ? 'pump' : 'light')?.entityId
+              : undefined
+          }
+          target={
+            role ? (
+              <div className="mb-2 grid gap-2">
+                <div className="ha3d-control-field">
+                  <span>Control to link</span>
+                  <Ha3dSegments
+                    label="Control to link"
+                    onChange={(value) => setBindingTarget({ nodeId: selectedNodeId, role: value })}
+                    options={targets}
+                    value={role}
+                  />
+                </div>
+                {command && gateCommands[command] ? (
+                  <div className="flex items-center justify-between gap-2 rounded-md border border-border px-2 py-1 text-xs">
+                    <span className="min-w-0 truncate" title={gateCommands[command]}>
+                      {gateCommands[command]}
+                    </span>
+                    <button
+                      className="rounded px-2 py-1 hover:bg-accent"
+                      onClick={() =>
+                        setDeviceMetadata({
+                          ha3dGateCommands: Object.fromEntries(
+                            Object.entries(gateCommands).filter(([key]) => key !== command),
+                          ),
+                        })
+                      }
+                      type="button"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            ) : undefined
+          }
           preferredDomain={
-            selectedNode?.type === 'item' &&
-            selectedNode.asset.interactive?.effects.some((effect) => effect.kind === 'light')
-              ? 'light'
-              : isNativeOpeningCover(selectedNode)
-                ? 'cover'
-                : selectedNode?.type === 'window'
-                  ? 'binary_sensor'
-                  : ''
+            command
+              ? ''
+              : (bindDomain ??
+                (selectedNode?.type === 'item' &&
+                selectedNode.asset.interactive?.effects.some((effect) => effect.kind === 'light')
+                  ? 'light'
+                  : coverAssetKind(assetId) || isNativeOpeningCover(selectedNode)
+                    ? 'cover'
+                    : selectedNode?.type === 'window'
+                      ? 'binary_sensor'
+                      : preferredDeviceEntityDomain(assetId)))
           }
           onBind={bindEntity}
           onChannelChange={setRocker}
         />
+      ) : null}
+      {aquarium ? (
+        <section
+          className="grid gap-2 rounded-lg border border-border p-3"
+          aria-label="Aquarium settings"
+        >
+          <strong className="text-sm">Aquarium defaults</strong>
+          {(
+            [
+              { key: 'light', title: 'Lighting', icon: Lightbulb },
+              { key: 'pump', title: 'Air pump', icon: Bubbles },
+            ] as const
+          ).map(({ key, title, icon: Icon }) => {
+            const linked = aquariumBinding(selectedBindings, key)?.enabled === true
+            return (
+              <button
+                aria-checked={aquariumLocal[key]}
+                aria-label={`${title} default`}
+                className="ha3d-device-switch flex min-h-11 items-center gap-2 rounded-lg border border-border px-2 text-left enabled:hover:bg-accent"
+                disabled={linked}
+                key={key}
+                onClick={() => {
+                  const state: AquariumState = { ...aquariumLocal, [key]: !aquariumLocal[key] }
+                  setDeviceMetadata({ ha3dAquarium: state })
+                }}
+                role="switch"
+                type="button"
+              >
+                <Icon aria-hidden className="size-4 shrink-0" />
+                <span className="min-w-0 flex-1 text-xs">
+                  {title}
+                  <span className="block text-muted-foreground">
+                    {linked ? 'Controlled by Home Assistant' : 'Default without an entity'}
+                  </span>
+                </span>
+                <span aria-hidden className="ha3d-device-switch-track" />
+              </button>
+            )
+          })}
+        </section>
       ) : null}
     </div>
   )

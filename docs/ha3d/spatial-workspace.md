@@ -181,3 +181,92 @@ i ma SHA256 `5ff07c033e99b977b0c0a14f175754e684c5f40a28bebd15d3022325288d950e`.
 Kopia i podmieniane pliki są w `dist/ha3d-devices/local99/ha-before/`.
 `python -B dist/ha3d-devices/local99/deploy.py rollback` przywraca runtime
 local.98. Po cofnięciu uruchom ponownie Core.
+
+## Rozmieszczanie obiektów i urządzenia local.103
+
+Sufity pozostają niewidoczne w 3D podczas montażu lamp i zmiany piętra.
+Pasek edytora ma przełącznik siatki, zmianę kroku przyciągania i tryb
+**Snap corners**. Pierwszy narożnik wskazuje obiekt, który ma się przesunąć.
+Drugi wskazuje miejsce docelowe na obiekcie tej samej kondygnacji.
+Tryb działa na obiektach stojących na podłodze i zachowuje ich wysokość.
+Wybrane obiekty mają uchwyty obrotu oraz skrót do kolorów i materiałów.
+Uchwyty wymiarów okna rysują się przed ścianą.
+
+W inspektorze okna **Window covering** dodaje osłonę i dopasowuje ją
+do otworu. **Refit** przelicza wymiary po zmianie okna. Dostępne są trzy
+nowe lampy wiszące, akwarium z osobnym światłem i bąbelkami, oraz kontaktron
+i przyciski impulsu, otwarcia i zamknięcia dla bramy przesuwnej.
+Biblioteka i lista Devices grupują urządzenia według funkcji. Kopia obiektu
+zachowuje przypisania i ich opcje. Dashboard pozwala otworzyć szczegóły encji
+kliknięciem modelu, a powiązaną osłonę także kliknięciem okna.
+
+Przeszły 582 testy automatyczne. W projekcie testowym w HA potwierdzono
+montaż lampy bez sufitu, przełączenie kondygnacji, obrót lampy, otwarcie
+palety, połączenie narożników w 2D i 3D oraz dopasowanie żaluzji do okna.
+Uchwyt szerokości zadziałał na dwóch prostopadłych ścianach i zachował
+kąt obu żaluzji. Kopia odziedziczyła powiązanie HA. Kliknięcie szyby
+otworzyło More info. W Dashboardzie potwierdzono lokalne przełączniki
+akwarium oraz panel bramy z demonstracyjnymi encjami dla kontaktronu,
+napędu i impulsu. Wersję zbudowano lokalnie i wdrożono
+po sprawdzeniu konfiguracji HA. ZIP
+`dist/ha3d-devices/local100/ha_3d_dashboard-v0.3.0-beta.28-local.103.zip`
+zawiera 505 plików i ma SHA256
+`c10b4dc3cf155dbca9d61487ddf5e6bd082ce1ff14b9524cbfe49dc9b36f21c0`.
+Kopia sprzed aktualizacji znajduje się w `dist/ha3d-devices/local100/ha-before-103/`.
+`python -B dist/ha3d-devices/local100/deploy.py rollback 103` przywraca
+pliki local.102. Kolejne cofnięcia z argumentami `102`, `101` i `100` przywracają local.99.
+Po cofnięciu plików uruchom ponownie Core.
+
+## Montaż lamp, przypisania i przyciąganie local.106
+
+W 2D i 3D punkt montażu lampy można wskazać na rzucie podłogi.
+Jeśli poziom nie ma sufitu, edytor tworzy ukryte mocowanie na podstawie
+obrysu podłogi. Na piętrze z istniejącym sufitem montaż działa również
+gdy kamera znajduje się poniżej niego. Sufit pozostaje ukryty w 3D.
+
+We wspólnym panelu **Link or replace an entity** pole **Control to link**
+wybiera funkcję bramy albo akwarium przed wyszukaniem encji.
+Światło i pompka akwarium mają odrębne przypisania oraz lokalne
+przełączniki. Wersjonowany model otwiera górę także w istniejących scenach.
+Osłony okien mają galerię z podpisanymi miniaturami i wybór strony montażu.
+**Snap corners** pokazuje punkty urządzeń, przedmiotów i końców ścian
+oraz pozwala kierować przyciąganie do narożników okien i drzwi.
+
+W projekcie odbiorowym sprawdzono montaż dwóch lamp na parterze w 2D i 3D
+oraz trzeciej pod istniejącym ukrytym sufitem piętra. Zapisano zewnętrzną
+roletę, przyciągnięcie rogu obiektu do ściany, impuls bramy oraz osobne
+encje światła i pompki akwarium. W Dashboardzie potwierdzono widoczne
+bąbelki po włączeniu pompki i ich zniknięcie po wyłączeniu bez użycia encji.
+Zweryfikowano konfigurację HA i zachowanie wszystkich trzech projektów
+użytkownika. Przeszło 349 testów HA3D i 17 testów modelu projektu.
+Szersza próba testów historii edytora zgłosiła 19 błędów rozwiązywania
+`@pascal-app/core` w procesach potomnych Bun na Windows.
+
+Lokalny ZIP `dist/ha3d-devices/local100/ha_3d_dashboard-v0.3.0-beta.28-local.106.zip`
+zawiera 505 plików i ma SHA256
+`e698c9cfb66014a11d8daf75735c7acd7e5dbcfde5bd3968395cd7b00a8b4868`.
+`python -B dist/ha3d-devices/local100/deploy.py rollback 106` przywraca
+pliki local.105 z kopii `dist/ha3d-devices/local100/ha-before-106/`.
+Po cofnięciu plików uruchom ponownie Core.
+
+## Światło akwarium, sterowanie bramą i nawiew
+
+Akwarium ma jasną listwę i podświetloną taflę wody. W panelu przypisań
+bramy i akwarium funkcje są widoczne nad wspólną wyszukiwarką encji.
+W Dashboardzie przyciski impulsu, otwarcia i zamknięcia pokazują nazwę
+przypisanej encji. Klimatyzator pokazuje niebieskie fale chłodzenia,
+pomarańczowe fale grzania i wygasza efekt po ustaniu nawiewu.
+
+W oddzielnym projekcie odbiorowym sprawdzono światło akwarium bez encji,
+wybór funkcji i wynik wyszukiwania dla bramy oraz chłodzenie, grzanie i
+Idle klimatyzacji. Przywrócono początkowy stan demonstracyjnej encji HA.
+Przeszło 350 testów HA3D. Bazę wydania stanowi beta.29 z przyciskiem
+instalacji z PR #50. Beta.30 obejmuje też odebrany montaż lamp przy
+ukrytym suficie, dopasowanie osłon do okien i przyciąganie narożników.
+
+Przed aktualizacją lokalną wykonano kopię instalacji i projektów. Po
+wdrożeniu potwierdzono poprawną konfigurację, działający panel i wszystkie
+trzy projekty użytkownika. Kopia lokalnego wdrożenia znajduje się w
+`dist/ha3d-devices/local100/ha-before-107/`.
+`python -B dist/ha3d-devices/local100/deploy.py rollback 107` przywraca
+pliki local.106. Po cofnięciu plików uruchom ponownie Core.

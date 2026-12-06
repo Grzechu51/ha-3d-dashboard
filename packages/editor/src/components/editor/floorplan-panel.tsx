@@ -78,6 +78,7 @@ import {
 import { createPortal } from 'react-dom'
 import { Vector3 } from 'three'
 import { useShallow } from 'zustand/react/shallow'
+import { ceilingMountFrame, createCeilingMount } from '../../lib/ceiling-mount'
 import { resolveCeilingPlanPointSnap } from '../../lib/ceiling-plan-snap'
 import {
   alignFloorplanDraftPoint,
@@ -9089,7 +9090,7 @@ export function FloorplanPanel({
       planPoint: WallPlanPoint,
       nativeEvent?: ReactMouseEvent<SVGSVGElement> | ReactPointerEvent<SVGSVGElement>,
     ) => {
-      const ceilingMesh = sceneRegistry.nodes.get(ceiling.id as AnyNodeId)
+      const ceilingMesh = ceilingMountFrame(ceiling)
       if (!ceilingMesh) return null
 
       const cos = Math.cos(buildingRotationY)
@@ -9192,7 +9193,12 @@ export function FloorplanPanel({
   const handleCeilingItemPlacementClick = useCallback(
     (planPoint: WallPlanPoint, nativeEvent: ReactMouseEvent<SVGSVGElement>): boolean => {
       if (!isCeilingItemPlacementActive) return false
-      const ceiling = findCeilingAtPlanPoint(planPoint)
+      const levelId = useViewer.getState().selection.levelId
+      const ceiling =
+        findCeilingAtPlanPoint(planPoint) ??
+        (levelId && nativeEvent.currentTarget.closest('[data-ceiling-mounts-from-floor]')
+          ? createCeilingMount(levelId, ...planPoint)
+          : null)
       if (!ceiling) return true
 
       // Ensure the placement state has entered the ceiling surface; the
@@ -9210,6 +9216,7 @@ export function FloorplanPanel({
 
       const clickPayload = buildFloorplanCeilingEventPayload(ceiling, planPoint, nativeEvent)
       if (!clickPayload) return true
+      emitter.emit('ceiling:move', clickPayload as any)
       emitter.emit('ceiling:click', clickPayload as any)
       return true
     },

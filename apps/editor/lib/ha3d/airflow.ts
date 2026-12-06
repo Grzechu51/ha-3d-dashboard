@@ -5,9 +5,13 @@ export type Airflow = { strength: number; tone: AirflowTone }
 
 export const AIRFLOW_OPACITY = 0.63
 export const AIRFLOW_COLORS: Readonly<Record<AirflowTone, string>> = {
-  cool: '#45adea',
-  warm: '#f39554',
+  cool: '#2699fa',
+  warm: '#ff7a36',
   neutral: '#69aebc',
+}
+
+export function airflowOpacity(kind: AirflowDevice) {
+  return kind === 'airConditioner' ? 0.84 : AIRFLOW_OPACITY
 }
 
 const layouts: Record<
@@ -23,11 +27,11 @@ const layouts: Record<
 > = {
   airConditioner: {
     outlets: [-0.31, -0.155, 0, 0.155, 0.31].map((x) => [x, 0.025, 0.232]),
-    direction: [0, -0.52, 0.85],
+    direction: [0, -0.46, 0.89],
     side: [1, 0, 0],
     cross: [0, 0.85, 0.52],
-    length: 1.65,
-    width: 0.021,
+    length: 1.95,
+    width: 0.055,
   },
   fan: {
     outlets: [
@@ -68,15 +72,17 @@ const FRAME_RATE = 24
 
 export function createAirflow(kind: AirflowDevice) {
   const { outlets, direction, side, cross, length, width } = layouts[kind]
+  const isClimate = kind === 'airConditioner'
+  const segmentCount = isClimate ? 8 : SEGMENTS
   const strips = outlets.length * PACKETS * 2
-  const positions = new Float32Array(strips * (SEGMENTS + 1) * 6)
-  const indices = new Uint16Array(strips * SEGMENTS * 6)
+  const positions = new Float32Array(strips * (segmentCount + 1) * 6)
+  const indices = new Uint16Array(strips * segmentCount * 6)
   for (let strip = 0; strip < strips; strip++) {
-    for (let step = 0; step < SEGMENTS; step++) {
-      const start = (strip * (SEGMENTS + 1) + step) * 2
+    for (let step = 0; step < segmentCount; step++) {
+      const start = (strip * (segmentCount + 1) + step) * 2
       indices.set(
         [start, start + 1, start + 2, start + 2, start + 1, start + 3],
-        (strip * SEGMENTS + step) * 6,
+        (strip * segmentCount + step) * 6,
       )
     }
   }
@@ -88,7 +94,7 @@ export function createAirflow(kind: AirflowDevice) {
     positions,
     indices,
     visible: false,
-    advance(delta: number, strength: number, visible: boolean) {
+    advance(delta: number, strength: number, visible: boolean, tone: AirflowTone = 'neutral') {
       this.visible = strength > 0 && visible
       if (strength <= 0) {
         elapsed = phase = 0
@@ -102,17 +108,28 @@ export function createAirflow(kind: AirflowDevice) {
       if (nextFrame === frame) return false
       frame = nextFrame
       const reach = (0.51 + 0.49 * strength) * length
+      const temperatureDrift = isClimate
+        ? tone === 'warm'
+          ? 0.26
+          : tone === 'cool'
+            ? -0.19
+            : 0
+        : 0
       let offset = 0
       for (const [lane, outlet] of outlets.entries()) {
         const laneOffset = lane - (outlets.length - 1) / 2
         for (let packet = 0; packet < PACKETS; packet++) {
-          const lead = (phase + packet / PACKETS + lane * 0.067) % 1
+          const lead = (phase + packet / PACKETS + lane * (isClimate ? 0.028 : 0.067)) % 1
           for (const plane of [side, cross]) {
-            for (let segment = 0; segment <= SEGMENTS; segment++) {
-              const u = segment / SEGMENTS
-              const t = Math.min(1, lead + 0.23 * u)
-              const spread = t * (0.034 * laneOffset + 0.029 * Math.sin(t * 8 + lane))
-              const rise = 0.04 * Math.sin(t * Math.PI)
+            for (let segment = 0; segment <= segmentCount; segment++) {
+              const u = segment / segmentCount
+              const t = Math.min(1, lead + (isClimate ? 0.31 : 0.23) * u)
+              const spread = isClimate
+                ? t *
+                  (0.096 * laneOffset + 0.075 * Math.sin(13 * t - phase * Math.PI * 2 + lane * 0.3))
+                : t * (0.034 * laneOffset + 0.029 * Math.sin(t * 8 + lane))
+              const rise =
+                (isClimate ? 0.12 : 0.04) * Math.sin(t * Math.PI) + temperatureDrift * t * t
               const edge = width * Math.sin(Math.PI * u) * Math.sin(Math.PI * t)
               for (const sign of [-1, 1]) {
                 for (let axis = 0; axis < 3; axis++) {

@@ -302,7 +302,7 @@ type EditorState = {
   setPlacementDragMode: (dragMode: boolean) => void
   roofHostDragArmedId: AnyNodeId | null
   setRoofHostDragArmedId: (nodeId: AnyNodeId | null) => void
-  setMovingNode: (node: AnyNode | null) => void
+  setMovingNode: (node: AnyNode | null, duplicateSourceId?: AnyNodeId) => void
   /**
    * Which view (2D floor plan or 3D viewer) most recently completed
    * the active move — set by the committing or cancelling side just
@@ -1164,7 +1164,7 @@ const useEditor = create<EditorState>()(
       // remains the single entry point: it drives the scope and still touches
       // `movingNodeOrigin` / `placementDragMode` so cross-store subscribers that
       // watch this store (community placement) keep firing on move start/end.
-      setMovingNode: (node) => {
+      setMovingNode: (node, duplicateSourceId) => {
         const scope = useInteractionScope.getState()
         if (node === null) {
           scope.endIf((s) => s.kind === 'placing' || s.kind === 'moving')
@@ -1183,6 +1183,7 @@ const useEditor = create<EditorState>()(
             node: targetNode,
             nodeId: targetNode.id,
             nodeType: targetNode.type,
+            ...(duplicateSourceId ? { duplicateSourceId } : {}),
             view: '3d',
             pressDrag: get().placementDragMode,
             driver: 'move-tool',

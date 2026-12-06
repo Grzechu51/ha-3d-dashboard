@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { createEntityBinding } from './entity-binding'
 import {
+  copyEntityBindings,
   getHa3dProjectConfigSnapshot,
   ha3dProjectConfiguration,
   removeAreaStructureMapping,
@@ -19,6 +20,45 @@ afterEach(() => {
 })
 
 describe('HA 3D project configuration', () => {
+  test('light and pump can use separate switches and replacing the pump leaves the light linked', () => {
+    const light = createEntityBinding({
+      nodeId: 'item_tank',
+      entityId: 'switch.aquarium_light',
+      aquariumRole: 'light',
+    })
+    const pump = createEntityBinding({
+      nodeId: 'item_tank',
+      entityId: 'switch.aquarium_pump',
+      aquariumRole: 'pump',
+    })
+    upsertEntityBinding(light)
+    upsertEntityBinding(pump)
+    const next = createEntityBinding({ ...pump, entityId: 'input_boolean.aquarium_pump_test' })
+    upsertEntityBinding(next)
+    const saved = getHa3dProjectConfigSnapshot()
+    ha3dProjectConfiguration.restore(JSON.parse(JSON.stringify(saved)))
+    expect(getHa3dProjectConfigSnapshot().bindings).toEqual([light, next])
+    removeEntityBinding(next.nodeId, next.domain, undefined, next.aquariumRole)
+    expect(getHa3dProjectConfigSnapshot().bindings).toEqual([light])
+  })
+  test('copies entity IDs and options without replacing existing assignments', () => {
+    const binding = createEntityBinding({
+      nodeId: 'item_source',
+      entityId: 'cover.blind',
+      tapAction: 'more-info',
+      coverMotion: { axis: 'x', openOffsetMeters: 1.2, durationMs: 1200 },
+    })
+    upsertEntityBinding(binding)
+    copyEntityBindings(new Map([['item_source', 'item_copy']]))
+    expect(getHa3dProjectConfigSnapshot().bindings).toContainEqual({
+      ...binding,
+      nodeId: 'item_copy',
+    })
+    const replacement = createEntityBinding({ nodeId: 'item_copy', entityId: 'cover.second_blind' })
+    upsertEntityBinding(replacement)
+    copyEntityBindings(new Map([['item_source', 'item_copy']]))
+    expect(getHa3dProjectConfigSnapshot().bindings).toContainEqual(replacement)
+  })
   test('persists a changed contact pose and rejects unknown modes or non-contact domains', () => {
     const binding = createEntityBinding({
       nodeId: 'window_test',

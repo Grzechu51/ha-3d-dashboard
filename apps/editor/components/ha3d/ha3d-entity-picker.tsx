@@ -1,7 +1,7 @@
 'use client'
 
 import { ChevronDown, Link2, Search } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { type ReactNode, useMemo, useState } from 'react'
 import {
   type EntityBinding,
   entityDomain,
@@ -20,6 +20,9 @@ export function Ha3dEntityPicker({
   bindings,
   channel,
   preferredDomain = '',
+  target,
+  activeEntityId,
+  blockedEntityId,
   onChannelChange,
   onBind,
 }: {
@@ -27,19 +30,26 @@ export function Ha3dEntityPicker({
   bindings: readonly EntityBinding[]
   channel?: SwitchChannel
   preferredDomain?: SupportedHomeAssistantDomain | ''
+  target?: ReactNode
+  activeEntityId?: string
+  blockedEntityId?: string
   onChannelChange: (channel: SwitchChannel) => void
   onBind: (entity: HomeAssistantEntityState, current: EntityBinding | undefined) => void
 }) {
   const [query, setQuery] = useState('')
-  const [open, setOpen] = useState(bindings.length === 0)
-  const [domainFilter, setDomainFilter] = useState<string>(preferredDomain)
+  const [open, setOpen] = useState(!!target || bindings.length === 0)
+  const [domainFilter, setDomainFilter] = useState<string | null>(null)
   const [limit, setLimit] = useState(PAGE_SIZE)
   const domains = useMemo(
     () => Array.from(new Set(entities.map((entity) => entityDomain(entity.entityId)!))).sort(),
     [entities],
   )
-  const domain = domains.includes(domainFilter) ? domainFilter : ''
-  const browsing = !!domain || !!query.trim()
+  const initialDomain = preferredDomain && domains.includes(preferredDomain) ? preferredDomain : ''
+  const domain =
+    domainFilter === null || (domainFilter && !domains.includes(domainFilter))
+      ? initialDomain
+      : domainFilter
+  const browsing = !!target || !!domain || !!query.trim() || domainFilter === ''
   const rows = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase()
     return entities
@@ -71,10 +81,11 @@ export function Ha3dEntityPicker({
     >
       <summary>
         <Link2 aria-hidden className="size-4" />
-        {bindings.length ? 'Link or replace an entity' : 'Link an entity'}
+        {target || bindings.length ? 'Link or replace an entity' : 'Link an entity'}
         <ChevronDown aria-hidden className="ha3d-disclosure-chevron size-4" />
       </summary>
       <div className="ha3d-entity-picker-body">
+        {target}
         <label className="ha3d-search-field">
           <Search aria-hidden className="size-4 shrink-0 text-muted-foreground" />
           <input
@@ -134,14 +145,14 @@ export function Ha3dEntityPicker({
               const slot =
                 channel ?? (entityDomain(entity.entityId) as SupportedHomeAssistantDomain)
               const binding = current.get(slot)
-              const isBound = binding?.entityId === entity.entityId
+              const isBound = (activeEntityId ?? binding?.entityId) === entity.entityId
               const usedByOther =
                 other && other.entityId === entity.entityId ? other.channel : undefined
 
               return (
                 <button
                   className="flex min-h-12 w-full items-center justify-between gap-2 px-2.5 py-2 text-left hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
-                  disabled={isBound || !!usedByOther}
+                  disabled={isBound || !!usedByOther || entity.entityId === blockedEntityId}
                   key={entity.entityId}
                   onClick={() => {
                     onBind(entity, binding)
@@ -161,13 +172,15 @@ export function Ha3dEntityPicker({
                   <span className="max-w-[55%] shrink-0 break-words text-right text-muted-foreground text-xs">
                     {isBound
                       ? 'Linked'
-                      : usedByOther
-                        ? switchChannelLabel(usedByOther)
-                        : entity.state === 'unavailable'
-                          ? formatHomeAssistantEntityValue(entity)
-                          : binding
-                            ? 'Replace'
-                            : 'Link'}
+                      : entity.entityId === blockedEntityId
+                        ? 'Linked to the other control'
+                        : usedByOther
+                          ? switchChannelLabel(usedByOther)
+                          : entity.state === 'unavailable'
+                            ? formatHomeAssistantEntityValue(entity)
+                            : binding || activeEntityId
+                              ? 'Replace'
+                              : 'Link'}
                   </span>
                 </button>
               )

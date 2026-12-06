@@ -14,8 +14,8 @@ import {
 } from 'three'
 import {
   AIRFLOW_COLORS,
-  AIRFLOW_OPACITY,
   type Airflow,
+  airflowOpacity,
   createAirflow,
   hasAirflow,
 } from '../../lib/ha3d/airflow'
@@ -66,7 +66,7 @@ export function Ha3dPoweredDevice({
     geometry.setAttribute('normal', new BufferAttribute(normals, 3))
     const material = new MeshBasicMaterial({
       color: AIRFLOW_COLORS.neutral,
-      opacity: AIRFLOW_OPACITY,
+      opacity: airflowOpacity(kind),
       transparent: true,
       depthWrite: false,
       side: DoubleSide,
@@ -138,7 +138,7 @@ export function Ha3dPoweredDevice({
     const outlet = indicator.current?.mesh.parent
     let visible = !!(owner?.layers.isEnabled(SCENE_LAYER) && outlet)
     for (let object = outlet; object; object = object.parent) visible &&= object.visible
-    if (effect.flow.advance(delta, airflow?.strength ?? 0, visible))
+    if (effect.flow.advance(delta, airflow?.strength ?? 0, visible, airflow?.tone))
       effect.position.needsUpdate = true
     effect.mesh.visible = effect.flow.visible
     if (!(effect.mesh.visible && owner && outlet && airflow)) return

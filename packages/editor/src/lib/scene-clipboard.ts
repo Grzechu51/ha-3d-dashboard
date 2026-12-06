@@ -1,6 +1,7 @@
 import {
   AnyNode,
   type AnyNodeId,
+  emitter,
   generateId,
   generateSceneMaterialId,
   type LevelNode,
@@ -539,6 +540,7 @@ function applyClipboardPayloadToLevel(
   )
 
   const pastedNodeIds = new Set(pastedNodes.map((node) => node.id as AnyNodeId))
+  emitter.emit('scene:nodes-copied', new Map([...idMap].filter(([, id]) => pastedNodeIds.has(id))))
   const pastedRootIds = payload.rootIds
     .map((rootId) => idMap.get(rootId))
     .filter((id): id is AnyNodeId => !!id && pastedNodeIds.has(id))

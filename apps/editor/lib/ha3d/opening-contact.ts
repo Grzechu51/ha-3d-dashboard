@@ -22,6 +22,15 @@ export function openingBindingDomain(kind: ContactOpeningKind): 'cover' | 'binar
   return kind === 'garage-door' || kind === 'driveway-gate' ? 'cover' : 'binary_sensor'
 }
 
+export function drivewayGatePositionState<T extends { state: string }>(
+  cover: T | undefined,
+  contact: T | undefined,
+): T | undefined {
+  if (contact?.state === 'off' && cover?.state !== 'opening') return contact
+  if (cover && ['open', 'closed', 'opening', 'closing'].includes(cover.state)) return cover
+  return contact ?? cover
+}
+
 export function isGarageDoor(
   node: { type: string; doorType?: unknown; openingKind?: unknown } | undefined,
 ) {
@@ -140,6 +149,13 @@ export function contactOpeningTarget(
   entity: Pick<HomeAssistantEntityState, 'state' | 'attributes'> | undefined,
   windowOpenAngle?: number,
 ) {
+  if (
+    kind === 'driveway-gate' &&
+    ['door', 'garage_door', 'opening'].includes(String(entity?.attributes.device_class))
+  ) {
+    if (entity?.state === 'off') return 0
+    if (entity?.state === 'on') return 1
+  }
   if (openingBindingDomain(kind) === 'cover')
     return resolveHomeAssistantCoverOpenFraction(entity ? { ...entity, entityId: '' } : undefined)
   const deviceClass = entity?.attributes.device_class

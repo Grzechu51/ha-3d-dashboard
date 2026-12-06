@@ -1,7 +1,9 @@
 import * as pc from 'playcanvas'
+import type { AquariumState } from '../aquarium'
 import type { EntityBinding } from '../entity-binding'
 import type { HomeAssistantHassState } from '../hass-adapter'
 import type { SprinklerSettings } from '../sprinkler-asset'
+import { PreviewAquariums } from './aquariums'
 import {
   type LightMode,
   type PreviewManifest,
@@ -37,6 +39,9 @@ export async function createPreviewRuntime(
     authoredColors?: ReadonlySet<string>
     objectLabelFor?: (id: string) => string | undefined
     sprinklerSettingsFor?: (id: string) => SprinklerSettings
+    aquariumFor?: (id: string) => { state: AquariumState; scale: readonly number[] } | undefined
+    selectableFor?: (id: string) => boolean
+    coverWindowFor?: (id: string) => string | undefined
     onSelect: (objectId: string, gesture: PreviewGesture) => void
     onError: (error: unknown) => void
   },
@@ -72,6 +77,7 @@ export async function createPreviewRuntime(
     highlights: PreviewHighlights | undefined,
     sprinklers: PreviewSprinklers | undefined,
     poweredDevices: PreviewPoweredDevices | undefined,
+    aquariums: PreviewAquariums | undefined,
     materials: ReturnType<typeof applyStylizedMaterials> | undefined
   let disposed = false,
     raf = 0,
@@ -111,6 +117,7 @@ export async function createPreviewRuntime(
     highlights?.dispose()
     sprinklers?.dispose()
     poweredDevices?.dispose()
+    aquariums?.dispose()
     if (presentation && camera) {
       camera.entity.camera!.postEffects.removeEffect(presentation)
       presentation.dispose()
@@ -159,13 +166,19 @@ export async function createPreviewRuntime(
       for (const instance of component.meshInstances)
         instance.castShadow = !((instance.material as pc.StandardMaterial).refraction >= 0.95)
       if (semantic?.authoredVisible === false) component.entity.enabled = false
-      if (semantic && ['ceiling', 'roof', 'roof-segment'].includes(semantic.type)) {
+      if (semantic?.type === 'ceiling') {
+        component.layers = [occluders.id]
+      } else if (semantic?.type === 'roof' || semantic?.type === 'roof-segment') {
         component.layers = [occluders.id]
         cutawayComponents.push(component)
       }
     }
     const levels = new PreviewLevels(root, manifest)
-    const bindings = previewBindings(manifest, interaction?.bindings ?? [])
+    const bindings = previewBindings(
+      manifest,
+      interaction?.bindings ?? [],
+      interaction?.coverWindowFor,
+    )
     covers = new PreviewCovers(root, manifest, interaction?.bindings ?? [])
     const openingContacts = new PreviewOpeningContacts(
       root,
@@ -177,7 +190,14 @@ export async function createPreviewRuntime(
     )
     const press = new PreviewPress()
     const select = (id: string, gesture: PreviewGesture) => {
-      if (!bindings.has(id) || !levels.includes(id) || disposed || lost || document.hidden) return
+      if (
+        (!bindings.has(id) && !interaction?.selectableFor?.(id)) ||
+        !levels.includes(id) ||
+        disposed ||
+        lost ||
+        document.hidden
+      )
+        return
       markers?.select(id)
       highlights?.selection(id)
       interaction?.onSelect(id, gesture)
@@ -199,11 +219,41 @@ export async function createPreviewRuntime(
     )
     camera.entity.camera!.clearColor = new pc.Color().fromString(SCENE_LIGHTING.Day.background)
     materials = applyStylizedMaterials(root, manifest, interaction?.authoredColors)
+    const tanks = new PreviewAquariums(app)
+    aquariums = tanks
+    for (const object of manifest.objects) {
+      const aquarium = interaction?.aquariumFor?.(object.id)
+      const owner = aquarium && root.findByName(object.id)
+      if (aquarium && owner)
+        tanks.add(owner as pc.Entity, aquarium.state, aquarium.scale, bindings.get(object.id) ?? [])
+    }
     const devices = new PreviewPoweredDevices(root, manifest, interaction?.bindings ?? [], app)
     poweredDevices = devices
     lights = new PreviewLighting(app, root, manifest, materials.fixtures, labelLayer, !!interaction)
     if (interaction) {
-      picking = new PreviewPicking(app, camera.entity.camera!, canvas, root, manifest)
+      const selectable = new Set(bindings.keys())
+      for (const object of manifest.objects)
+        if (object.authoredVisible && interaction.selectableFor?.(object.id))
+          selectable.add(object.id)
+      const throughWalls = new Set(
+        manifest.objects
+          .filter(
+            (object) =>
+              selectable.has(object.id) &&
+              (object.type === 'window' ||
+                bindings.get(object.id)?.some(({ domain }) => domain === 'cover')),
+          )
+          .map(({ id }) => id),
+      )
+      picking = new PreviewPicking(
+        app,
+        camera.entity.camera!,
+        canvas,
+        root,
+        manifest,
+        selectable,
+        throughWalls,
+      )
       if (labelLayer)
         markers = new PreviewMarkers(
           root,
@@ -225,7 +275,12 @@ export async function createPreviewRuntime(
         camera.entity.camera!,
         canvas,
         root,
-        new Set(bindings.keys()),
+        new Set([
+          ...bindings.keys(),
+          ...manifest.objects
+            .filter((object) => interaction.selectableFor?.(object.id))
+            .map(({ id }) => id),
+        ]),
       )
     const irrigation = new PreviewSprinklers(
       app,
@@ -278,6 +333,7 @@ export async function createPreviewRuntime(
       const visibleObjects = levels.visibleObjects()
       irrigation.tick(entityStates, delta, visibleObjects)
       devices.tick(delta, visibleObjects)
+      tanks.tick(delta, entityStates, visibleObjects)
       camera!.entity.camera!.clearColor.copy(lights!.background)
       highlights?.sync(profile)
       app.update(delta)
@@ -346,6 +402,9 @@ export async function createPreviewRuntime(
     return {
       snapshot,
       dispose,
+      aquarium(id: string, key: keyof AquariumState, enabled: boolean) {
+        tanks.set(id, key, enabled)
+      },
       subscribe(callback: () => void) {
         subscribers.add(callback)
         return () => {

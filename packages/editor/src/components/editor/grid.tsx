@@ -163,6 +163,7 @@ export const Grid = ({
       cursor: cursorPositionRef.current,
       step: cellSizeUniform,
       radius: revealRadiusUniform,
+      baseline: baseAlphaUniform,
       cell: effectiveCellColor,
       section: effectiveSectionColor,
     }
@@ -325,11 +326,13 @@ export const Grid = ({
     // that context resolves to grid, so it IS the gate. (Previously this also
     // required a ghost in flight, so a merely-armed draft tool showed nothing.)
     const snapPatchVisible = isGridSnapActive() || (immersive && getActiveSnapContext() !== null)
-    revealRadiusUniform.value = PLACEMENT_REVEAL_RADIUS
-    baseAlphaUniform.value = 0
+    const ceilingMount = surfacePoint != null && surfaceNormal.y < -0.5
+    const persistent = useViewer.getState().showGrid && !onOrientedPlane
+    revealRadiusUniform.value = onOrientedPlane ? 3.5 : PLACEMENT_REVEAL_RADIUS
+    baseAlphaUniform.value = persistent ? 0.16 : 0
     cellSizeUniform.value = useEditor.getState().gridSnapStep
     patchAlphaUniform.value = 1.5
-    gridRef.current.visible = snapPatchVisible
+    gridRef.current.visible = !ceilingMount && (persistent || snapPatchVisible)
   })
 
   // Pass the geometry as a prop instead of a JSX child so the mesh

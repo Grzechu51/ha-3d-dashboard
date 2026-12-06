@@ -13,7 +13,7 @@ export const AIR_CONDITIONER_ASSET: AssetInput = {
   scale: [1, 1, 1],
   source: 'library',
   tags: ['ha3d', 'climate', 'appliance'],
-  functionTags: ['appliance'],
+  functionTags: ['climate'],
 }
 
 export const HEAT_RECOVERY_ASSET: AssetInput = {
@@ -29,7 +29,7 @@ export const HEAT_RECOVERY_ASSET: AssetInput = {
   scale: [1, 1, 1],
   source: 'library',
   tags: ['ha3d', 'ventilation', 'appliance'],
-  functionTags: ['appliance'],
+  functionTags: ['climate'],
 }
 
 export const AIR_CONDITIONER_INDICATOR = 'ha3d-ac-indicator'

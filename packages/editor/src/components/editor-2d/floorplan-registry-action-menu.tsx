@@ -344,7 +344,7 @@ export function FloorplanRegistryActionMenu() {
         const parsed = def.schema.parse(cloned) as AnyNode
         draftId = parsed.id as AnyNodeId
         useScene.getState().createNode(parsed, node.parentId as AnyNodeId)
-        setMovingNode(parsed as never)
+        setMovingNode(parsed, parsed.type === 'item' ? (node.id as AnyNodeId) : undefined)
       }
       setMovingNodeOrigin('2d')
       useViewer.getState().setSelection({ selectedIds: [] })

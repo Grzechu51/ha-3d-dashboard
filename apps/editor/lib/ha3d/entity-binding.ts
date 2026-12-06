@@ -24,6 +24,7 @@ const INTERACTION_ACTIONS = ['default', 'toggle', 'more-info', 'none'] as const
 export type SupportedHomeAssistantDomain = (typeof SUPPORTED_DOMAINS)[number]
 export type CoverMotionAxis = (typeof COVER_MOTION_AXES)[number]
 export type SwitchChannel = 'left' | 'right'
+export type AquariumRole = 'light' | 'pump'
 export type DashboardInteractionAction = (typeof INTERACTION_ACTIONS)[number]
 export type ResolvedDashboardInteractionAction = Exclude<DashboardInteractionAction, 'default'>
 
@@ -47,6 +48,7 @@ export type EntityBinding = Readonly<{
   tapAction: DashboardInteractionAction
   holdAction: DashboardInteractionAction
   channel?: SwitchChannel
+  aquariumRole?: AquariumRole
   coverMotion?: CoverMotionConfig
   windowOpenAngle?: number
   windowOpenMode?: 'turn' | 'tilt'
@@ -60,6 +62,7 @@ export type CreateEntityBindingInput = Readonly<{
   tapAction?: DashboardInteractionAction
   holdAction?: DashboardInteractionAction
   channel?: SwitchChannel
+  aquariumRole?: AquariumRole
   coverMotion?: CoverMotionConfig
   windowOpenAngle?: number
   windowOpenMode?: 'turn' | 'tilt'
@@ -169,6 +172,7 @@ export function createEntityBinding(input: CreateEntityBindingInput): EntityBind
   const windowOpenMode = normalizeWindowOpenMode(input.windowOpenMode, domain)
   const doorOpenAngle = normalizeDoorOpenAngle(input.doorOpenAngle, domain)
   const channel = normalizeSwitchChannel(input.channel, domain)
+  const aquariumRole = normalizeAquariumRole(input.aquariumRole, domain, channel)
 
   const base = {
     nodeId,
@@ -178,6 +182,7 @@ export function createEntityBinding(input: CreateEntityBindingInput): EntityBind
     tapAction: normalizeDashboardInteractionAction(input.tapAction),
     holdAction: normalizeDashboardInteractionAction(input.holdAction),
     ...(channel === undefined ? {} : { channel }),
+    ...(aquariumRole === undefined ? {} : { aquariumRole }),
     ...(windowOpenAngle === undefined ? {} : { windowOpenAngle }),
     ...(windowOpenMode === undefined ? {} : { windowOpenMode }),
     ...(doorOpenAngle === undefined ? {} : { doorOpenAngle }),
@@ -218,6 +223,21 @@ export function normalizeSwitchChannel(
   throw new Error(
     '[ha3d] channel must be left or right on a switch, light, or input_boolean binding',
   )
+}
+
+export function normalizeAquariumRole(
+  value: unknown,
+  domain: string | null,
+  channel?: SwitchChannel,
+): AquariumRole | undefined {
+  if (value === undefined) return undefined
+  const power = domain === 'switch' || domain === 'input_boolean'
+  if (
+    !channel &&
+    ((value === 'light' && (domain === 'light' || power)) || (value === 'pump' && power))
+  )
+    return value
+  throw new Error('[ha3d] aquarium role requires a compatible light or power entity')
 }
 
 export function switchChannelLabel(channel: SwitchChannel): string {

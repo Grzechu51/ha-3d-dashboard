@@ -3,6 +3,7 @@ import {
   type AnyNodeId,
   BlockNode,
   BuildingNode,
+  emitter,
   getBlockFaceFrame,
   ItemNode,
   LevelNode,
@@ -12,6 +13,7 @@ import {
 import { useViewer } from '@pascal-app/viewer'
 import { renderToString } from 'react-dom/server'
 import { BufferGeometry, Mesh, MeshBasicMaterial, Vector3 } from 'three'
+import useInteractionScope from '../../../store/use-interaction-scope'
 import { commitFaceHostClick } from './face-host-commit'
 import type { PlacementContext } from './placement-types'
 import { registerTestBlockFaceHost } from './test-face-host'
@@ -73,6 +75,48 @@ beforeEach(() => {
   })
   draftNode = null
   renderToString(<DraftHarness />)
+})
+
+test('a duplicated item retains its name and settings and emits the final committed ID', () => {
+  const asset = {
+    id: 'test-copy',
+    category: 'furniture',
+    name: 'Catalog name',
+    src: '/test.glb',
+    thumbnail: '/test.png',
+    dimensions: [1, 1, 1] as [number, number, number],
+  }
+  const source = ItemNode.parse({ asset, name: 'Named fixture', metadata: { enabled: true } })
+  const copied = new Map<string, string>()
+  const onCopy = (ids: ReadonlyMap<AnyNodeId, AnyNodeId>) => {
+    for (const [from, to] of ids) copied.set(from, to)
+  }
+  emitter.on('scene:nodes-copied', onCopy)
+  try {
+    useInteractionScope.getState().begin({
+      kind: 'placing',
+      node: source,
+      nodeId: source.id,
+      nodeType: source.type,
+      duplicateSourceId: source.id,
+      view: '3d',
+      pressDrag: false,
+      driver: 'move-tool',
+    })
+    const handle = draftNode!
+    const draft = handle.create(new Vector3(), asset, undefined, undefined, undefined, {
+      name: source.name,
+      metadata: { ...source.metadata, isNew: true },
+    })
+    const id = handle.commit({ parentId: LEVEL_ID }) as AnyNodeId
+    expect(id).not.toBe(draft?.id)
+    expect(copied.get(source.id)).toBe(id)
+    const saved = useScene.getState().nodes[id]
+    expect(saved).toMatchObject({ name: 'Named fixture', metadata: { enabled: true } })
+  } finally {
+    useInteractionScope.getState().end()
+    emitter.off('scene:nodes-copied', onCopy)
+  }
 })
 
 describe('useDraftNode block face commit', () => {
