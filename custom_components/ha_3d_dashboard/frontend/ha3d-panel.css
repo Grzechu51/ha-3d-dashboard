@@ -589,8 +589,14 @@
   .z-\[70\] {
     z-index: 70;
   }
+  .z-\[89\] {
+    z-index: 89;
+  }
   .z-\[90\] {
     z-index: 90;
+  }
+  .z-\[91\] {
+    z-index: 91;
   }
   .z-\[95\] {
     z-index: 95;
@@ -913,6 +919,10 @@
     width: 100%;
     height: 100%;
   }
+  .size-px {
+    width: 1px;
+    height: 1px;
+  }
   .\!h-44 {
     height: calc(var(--spacing) * 44) !important;
   }
@@ -987,6 +997,9 @@
   }
   .h-\[2px\] {
     height: 2px;
+  }
+  .h-\[3\.5rem\] {
+    height: 3.5rem;
   }
   .h-\[12px\] {
     height: 12px;
@@ -1284,9 +1297,6 @@
   }
   .max-w-48 {
     max-width: calc(var(--spacing) * 48);
-  }
-  .max-w-52 {
-    max-width: calc(var(--spacing) * 52);
   }
   .max-w-56 {
     max-width: calc(var(--spacing) * 56);
@@ -1629,6 +1639,9 @@
   }
   .grid-cols-\[repeat\(auto-fit\,minmax\(6\.5rem\,1fr\)\)\] {
     grid-template-columns: repeat(auto-fit,minmax(6.5rem,1fr));
+  }
+  .grid-cols-\[repeat\(auto-fit\,minmax\(78px\,1fr\)\)\] {
+    grid-template-columns: repeat(auto-fit,minmax(78px,1fr));
   }
   .grid-cols-subgrid {
     grid-template-columns: subgrid;
@@ -2270,6 +2283,12 @@
       border-color: color-mix(in oklab, var(--primary) 50%, transparent);
     }
   }
+  .border-primary\/60 {
+    border-color: var(--primary);
+    @supports (color: color-mix(in lab, red, red)) {
+      border-color: color-mix(in oklab, var(--primary) 60%, transparent);
+    }
+  }
   .border-red-200 {
     border-color: var(--color-red-200);
   }
@@ -2823,6 +2842,12 @@
     background-color: var(--muted);
     @supports (color: color-mix(in lab, red, red)) {
       background-color: color-mix(in oklab, var(--muted) 20%, transparent);
+    }
+  }
+  .bg-muted\/25 {
+    background-color: var(--muted);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--muted) 25%, transparent);
     }
   }
   .bg-muted\/30 {
@@ -6664,6 +6689,14 @@
       background-color: var(--primary);
       @supports (color: color-mix(in lab, red, red)) {
         background-color: color-mix(in oklab, var(--primary) 10%, transparent);
+      }
+    }
+  }
+  .aria-pressed\:bg-primary\/15 {
+    &[aria-pressed="true"] {
+      background-color: var(--primary);
+      @supports (color: color-mix(in lab, red, red)) {
+        background-color: color-mix(in oklab, var(--primary) 15%, transparent);
       }
     }
   }
