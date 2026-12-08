@@ -1,4 +1,5 @@
 import {
+  MaterialMapPropertiesSchema,
   type MaterialPresetPayload,
   type MaterialTarget,
   MaterialTarget as MaterialTargetSchema,
@@ -90,7 +91,57 @@ export const MATERIAL_SURFACES = [
 ] as const
 export type MaterialSurface = (typeof MATERIAL_SURFACES)[number]
 
+function outdoorFinish(
+  id: string,
+  label: string,
+  category: MaterialCategory,
+  albedoMap: string,
+  normalMap: string,
+  repeat: number,
+): MaterialCatalogItem {
+  return {
+    id,
+    label,
+    category,
+    surfaces: ['floor', 'outdoor'],
+    previewThumbnailUrl: albedoMap,
+    preset: {
+      maps: { albedoMap, normalMap },
+      mapProperties: MaterialMapPropertiesSchema.parse({
+        roughness: 0.9,
+        repeatX: repeat,
+        repeatY: repeat,
+        flipY: false,
+      }),
+    },
+  }
+}
+
 export const MATERIAL_CATALOG: MaterialCatalogItem[] = [
+  outdoorFinish(
+    'ha3d-basketweave',
+    'Basketweave Pavers',
+    'brick',
+    '/material/ground/ha3d-basketweave/basecolor.png',
+    '/material/ground/ha3d-basketweave/normal.png',
+    0.625,
+  ),
+  outdoorFinish(
+    'ha3d-gravel',
+    'Gravel',
+    'ground',
+    '/material/ground/ha3d-gravel/basecolor.png',
+    '/material/ground/ha3d-gravel/normal.png',
+    1.6,
+  ),
+  outdoorFinish(
+    'ha3d-asphalt',
+    'Asphalt',
+    'ground',
+    '/material/ground/ha3d-asphalt/basecolor.png',
+    '/material/ground/ha3d-asphalt/normal.png',
+    1,
+  ),
   {
     id: 'wood-finewood27',
     label: 'Finewood 27',

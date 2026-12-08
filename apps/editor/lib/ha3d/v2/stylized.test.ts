@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import * as pc from 'playcanvas'
 import type { PreviewManifest } from './artifact'
+import { authoredTextureObjects } from './authored-colors'
 import { applyStylizedMaterials } from './stylized'
 
 function fixture() {
@@ -65,6 +66,33 @@ test('floor finish uses transformed room edges without tinting the surrounding s
   ])
   expect(ground.getParameter('v2_floorEdges[0]')).toBeUndefined()
   expect(ground.getParameter('v2_siteBounds')).toBeDefined()
+  owned.dispose()
+})
+
+test('outdoor paving keeps the authored diffuse texture and mapping in the matte style', () => {
+  const { root, manifest, instances } = fixture()
+  const textures = authoredTextureObjects({
+    floor: { type: 'slab', slots: { surface: 'library:wood-woodplank48' } },
+    ground: {
+      type: 'slab',
+      fillToTerrain: true,
+      slots: { surface: 'library:flooring-agedbrick' },
+    },
+    repainted: { type: 'slab', slots: { surface: 'library:ha3d-gravel' } },
+  })
+  expect([...textures]).toEqual(['ground', 'repainted'])
+  const map = {} as pc.Texture
+  const source = instances[3].material
+  source.diffuseMap = map
+  source.diffuseMapTiling.set(2, 3)
+  source.diffuseMapOffset.set(0.25, 0)
+  const owned = applyStylizedMaterials(root, manifest, textures, textures)
+  const ground = instances[3].material
+  expect(ground.diffuseMap).toBe(map)
+  expect(owned.preservedTextures.has(map)).toBe(true)
+  expect(ground.diffuseMapTiling.toArray()).toEqual([2, 3])
+  expect(ground.diffuseMapOffset.toArray()).toEqual([0.25, 0])
+  expect(ground.getParameter('v2_siteBounds')).toBeUndefined()
   owned.dispose()
 })
 

@@ -7,7 +7,7 @@ import { getHa3dProjectConfigSnapshot } from '../project-config'
 import { getHomeAssistantRuntimeSnapshot } from '../runtime'
 import { getSolarPreference } from '../solar-preferences'
 import type { PreviewManifest, PreviewQuality } from './artifact'
-import { authoredColorObjects } from './authored-colors'
+import { authoredColorObjects, authoredTextureObjects } from './authored-colors'
 import { buildManifest } from './compiler-scene'
 import { PreviewLighting } from './lighting'
 import { PreviewPresentation } from './presentation'
@@ -188,10 +188,12 @@ export class EditorPresentation {
     }
     const manifest = livePresentationManifest(scene.getObjectByName('scene-renderer') ?? scene)
     const manifestAt = performance.now()
+    const nodes = useScene.getState().nodes
     this.style = applyStylizedMaterials(
       this.root,
       manifest,
-      authoredColorObjects(useScene.getState().nodes),
+      authoredColorObjects(nodes),
+      authoredTextureObjects(nodes),
     )
     this.style.style('Soft')
     const materialsAt = performance.now()

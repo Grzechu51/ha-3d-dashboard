@@ -15,7 +15,9 @@ import {
 import { MeshBasicNodeMaterial } from 'three/webgpu'
 import { EDITOR_LAYER } from '../../../lib/constants'
 import { sfxEmitter } from '../../../lib/sfx-bus'
-import { SITE_BOUNDARY_DRAG_LABEL } from '../../../lib/site-boundary'
+import { resolveSiteBoundaryPoint, SITE_BOUNDARY_DRAG_LABEL } from '../../../lib/site-boundary'
+import { projectAlignmentGuidesWorldToActiveBuildingLocal } from '../../../lib/world-grid-snap'
+import useAlignmentGuides from '../../../store/use-alignment-guides'
 import useEditor, { selectSiteFloorplanContext } from '../../../store/use-editor'
 import useInteractionScope from '../../../store/use-interaction-scope'
 import {
@@ -394,6 +396,7 @@ export const SiteBoundaryEditor: React.FC = () => {
       }
 
       if (!isDragging) {
+        useAlignmentGuides.getState().clear()
         useLiveNodeOverrides.getState().clearFields(siteId, ['polygon'])
       }
     },
@@ -411,6 +414,7 @@ export const SiteBoundaryEditor: React.FC = () => {
         activeHandleDrag.label === SITE_BOUNDARY_DRAG_LABEL
       ) {
         useInteractionScope.getState().endIf((sc) => sc.kind === 'handle-drag')
+        useAlignmentGuides.getState().clear()
       }
       useLiveNodeOverrides.getState().clearFields(siteId, ['polygon'])
       isDraggingSiteBoundaryRef.current = false
@@ -545,6 +549,18 @@ export const SiteBoundaryEditor: React.FC = () => {
         polygon={displayPolygon}
         renderMidpointHandle={renderSiteFlagMidpoint}
         renderVertexHandle={renderSiteFlagVertex}
+        resolvePlanPoint={({ rawPoint, initialPolygon, vertexIndex, nativeEvent }) => {
+          const { point, guides } = resolveSiteBoundaryPoint(
+            rawPoint,
+            initialPolygon,
+            vertexIndex,
+            nativeEvent?.altKey,
+          )
+          useAlignmentGuides
+            .getState()
+            .set(projectAlignmentGuidesWorldToActiveBuildingLocal(guides))
+          return point
+        }}
         showBorderLine={isSiteBoundaryHighlighted}
         showMidpointHandles={showSiteHandles}
       />

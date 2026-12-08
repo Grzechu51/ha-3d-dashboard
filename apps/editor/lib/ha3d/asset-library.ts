@@ -28,7 +28,11 @@ export const HA3D_CATALOG_ITEMS: AssetInput[] = [
   DRIVEWAY_GATE_ASSET,
   ...HA3D_COVER_ASSETS,
   ...HA3D_LIGHTING_ASSETS.filter((asset) => !existing.has(asset.id)),
-  ...CATALOG_ITEMS.map((asset) => curated.get(asset.id) ?? asset),
+  ...CATALOG_ITEMS.map((asset) =>
+    asset.id === 'cabinet'
+      ? { ...asset, functionTags: ['kitchen', 'furniture'], thumbnail: '/icons/kitchen.webp' }
+      : (curated.get(asset.id) ?? asset),
+  ),
 ]
 
 export const HA3D_ITEM_TREE = [

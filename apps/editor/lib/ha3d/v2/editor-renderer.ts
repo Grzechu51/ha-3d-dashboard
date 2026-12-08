@@ -1,4 +1,4 @@
-import { sceneRegistry } from '@pascal-app/core'
+import { type AnyNodeId, sceneRegistry, useScene } from '@pascal-app/core'
 import type { ViewerRenderBackend } from '@pascal-app/viewer'
 import {
   ensureKtx2Support,
@@ -23,9 +23,11 @@ import {
   type PerspectiveCamera,
   Quaternion,
   type Scene,
+  type Texture,
   type Vector2,
   Vector3,
 } from 'three'
+import { usesAuthoredSurfaceTexture } from './authored-colors'
 import { createEditorCapture } from './editor-capture'
 import {
   attributeValues,
@@ -370,6 +372,8 @@ class PlayCanvasEditorRenderer {
     const overlay =
       (source.layers.mask & (1 << OVERLAY_LAYER)) !== 0 || source.name === 'pascal-handle-indicator'
     if (overlay || source.layers.mask & ((1 << GRID_LAYER) | (1 << ZONE_LAYER))) semantic = null
+    const showTextures =
+      !semantic || usesAuthoredSurfaceTexture(useScene.getState().nodes[semantic as AnyNodeId])
     const sourceMask = unbatchedSceneMask(source)
     const hiddenLayer =
       (sourceMask &
@@ -417,12 +421,14 @@ class PlayCanvasEditorRenderer {
         }
       })
       record.bases = parts.map((part) =>
-        this.materials.get(materials[part.material] ?? baseMaterial, null, !semantic),
+        this.materials.get(materials[part.material] ?? baseMaterial, null, showTextures),
       )
       const materialSignature = materials
         .map((material) => {
-          const surface = material as Material & { color?: Color }
-          return `${material.uuid}:${material.opacity}:${material.visible}:${surface.color?.getHexString()}`
+          const surface = material as Material & { color?: Color; map?: Texture | null }
+          const base = `${material.uuid}:${material.opacity}:${material.visible}:${surface.color?.getHexString()}`
+          const map = showTextures && semantic ? surface.map : null
+          return map ? `${base}:${map.uuid}:${map.version}:${Boolean(map.image)}` : base
         })
         .join('|')
       if (record.materialSignature !== materialSignature) {

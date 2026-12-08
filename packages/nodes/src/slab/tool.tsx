@@ -64,7 +64,7 @@ function commitSlabDrawing(
   // A placed slab preset seeds `toolDefaults.slab` (thickness, material, …)
   // before the tool activates; the drawn polygon always wins.
   const defaults = useEditor.getState().toolDefaults.slab ?? {}
-  const authored = SlabNode.parse({ ...defaults, name, polygon: points })
+  const authored = SlabNode.parse({ name, ...defaults, polygon: points })
   const slab = {
     ...authored,
     elevation: resolveSlabPlacementElevation(authored, baseElevation),
@@ -95,7 +95,13 @@ export const SlabTool: React.FC = () => {
 
   // Clear preset-seeded defaults on deactivation so a later manual slab draw
   // isn't built with a stale preset's parameters. Unmount-only.
-  useEffect(() => () => useEditor.getState().setToolDefaults('slab', null), [])
+  useEffect(
+    () => () => {
+      const editor = useEditor.getState()
+      if (editor.mode !== 'build' || editor.tool !== 'slab') editor.setToolDefaults('slab', null)
+    },
+    [],
+  )
 
   useEffect(
     () => () => {

@@ -43,7 +43,7 @@ import {
 import { setSolarPreference, useSolarPreference } from '../../lib/ha3d/solar-preferences'
 import { sprinklerSettings } from '../../lib/ha3d/sprinkler-asset'
 import { type PreviewQuality, QUALITY_PROFILES } from '../../lib/ha3d/v2/artifact'
-import { authoredColorObjects } from '../../lib/ha3d/v2/authored-colors'
+import { authoredColorObjects, authoredTextureObjects } from '../../lib/ha3d/v2/authored-colors'
 import {
   activatePreviewBinding,
   type PreviewGesture,
@@ -291,6 +291,7 @@ function Preview({
         {
           bindings: current.haConfig.bindings,
           authoredColors: authoredColorObjects(current.scene?.nodes),
+          authoredTextures: authoredTextureObjects(current.scene?.nodes),
           objectLabelFor: (id) => nodes?.[id]?.name?.trim() || nodes?.[id]?.asset?.name,
           sprinklerSettingsFor: (id) => sprinklerSettings(nodes?.[id]),
           coverWindowFor,

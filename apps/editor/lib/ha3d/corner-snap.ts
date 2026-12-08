@@ -11,6 +11,8 @@ import { nodeLevelFrame, transformPoint, type Vec3 } from '@pascal-app/core/proc
 
 type Nodes = Record<string, AnyNode>
 
+export type CornerSnapMode = 'point' | 'x' | 'z'
+
 export type SnapPoint = {
   id: AnyNodeId
   index: number
@@ -30,11 +32,23 @@ export function snapPoints(nodes: Nodes, levelId: string): SnapPoint[] {
     if (node.visible === false || findLevelAncestorId(node.id, nodes) !== levelId) return []
     if (
       node.type !== 'wall' &&
+      node.type !== 'slab' &&
       node.type !== 'item' &&
       node.type !== 'window' &&
       node.type !== 'door'
     )
       return []
+    if (node.type === 'slab') {
+      return node.polygon.map(([x, z], index) => ({
+        id: node.id,
+        index,
+        name: node.name || 'Slab',
+        position: [x, node.elevation, z],
+        plan: true,
+        source: !locked(node) && !node.autoFromWalls,
+      }))
+    }
+
     const frame = nodeLevelFrame(node.id, nodes, new Set(), { cache })
     const source = !locked(node) && (node.type === 'wall' || node.type === 'item')
     if (node.type === 'wall') {
@@ -90,11 +104,41 @@ export function snapPoints(nodes: Nodes, levelId: string): SnapPoint[] {
   })
 }
 
-export function snapUpdates(nodes: Nodes, source: SnapPoint, target: SnapPoint, plan: boolean) {
+export function cornerSnapDestination(
+  source: SnapPoint,
+  target: SnapPoint,
+  mode: CornerSnapMode,
+): Vec3 {
+  const [x, y, z] = target.position
+  if (mode === 'x') return [x, source.position[1], source.position[2]]
+  if (mode === 'z') return [source.position[0], source.position[1], z]
+  return [x, y, z]
+}
+
+export function snapUpdates(
+  nodes: Nodes,
+  source: SnapPoint,
+  target: SnapPoint,
+  plan: boolean,
+  mode: CornerSnapMode = 'point',
+) {
   const node = nodes[source.id]
-  if (!node || !source.source || source.id === target.id) return []
+  if (!node || !source.source || locked(node) || source.id === target.id) return []
+  const destination = cornerSnapDestination(source, target, mode)
+  const delta = destination.map((value, i) => value - source.position[i]!) as Vec3
+
+  if (node.type === 'slab' && !node.autoFromWalls) {
+    if (Math.abs(delta[0]) + Math.abs(delta[2]) < 1e-8) return []
+    const translate = (ring: [number, number][]): [number, number][] =>
+      ring.map(([x, z]) => [x + delta[0], z + delta[2]])
+    return [
+      { id: node.id, data: { polygon: translate(node.polygon), holes: node.holes.map(translate) } },
+    ]
+  }
+
   if (node.type === 'wall') {
-    const point: [number, number] = [target.position[0], target.position[2]]
+    if (Math.abs(delta[0]) + Math.abs(delta[2]) < 1e-8) return []
+    const point: [number, number] = [destination[0], destination[2]]
     const start = source.index === 0 ? point : node.start
     const end = source.index === 1 ? point : node.end
     const connected = Object.values(nodes)
@@ -128,11 +172,16 @@ export function snapUpdates(nodes: Nodes, source: SnapPoint, target: SnapPoint, 
   const item = nodeLevelFrame(node.id, nodes)
   const hostedOnWall = node.asset.attachTo === 'wall' || node.asset.attachTo === 'wall-side'
   const normal = hostedOnWall ? item.axes[2] : item.axes[1]
-  const delta = target.position.map((value, i) => value - source.position[i]!) as Vec3
   if (plan || !hostedOnWall) delta[1] = 0
   const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
   const normalDistance = dot(delta, normal)
-  const offset = delta.map((value, i) => value - normalDistance * normal[i]!) as Vec3
+  let offset = delta.map((value, i) => value - normalDistance * normal[i]!) as Vec3
+  const axis = mode === 'x' ? 0 : 2
+  if (mode !== 'point') {
+    if (Math.abs(delta[axis]) < 1e-8 || Math.abs(offset[axis]) < 1e-8) return []
+    const factor = delta[axis] / offset[axis]
+    offset = offset.map((value) => value * factor) as Vec3
+  }
   const position = node.position.map(
     (value, axis) => value + dot(offset, parent.axes[axis]!),
   ) as Vec3
@@ -143,6 +192,13 @@ export function snapUpdates(nodes: Nodes, source: SnapPoint, target: SnapPoint, 
     if (halfWidth * 2 > length) return []
     position[0] = Math.max(halfWidth, Math.min(length - halfWidth, position[0]))
     position[1] = Math.max(0, position[1])
+  }
+  if (mode !== 'point') {
+    const applied = position.reduce(
+      (sum, value, i) => sum + (value - node.position[i]!) * parent.axes[i]![axis],
+      0,
+    )
+    if (Math.abs(applied - delta[axis]) > 1e-6) return []
   }
   return [{ id: node.id, data: { position } }]
 }

@@ -116,7 +116,11 @@ import {
 import { measurementHint, parseMeasurement } from '../../lib/measurement-parser'
 import { formatLinearMeasurement, linearUnitToMeters } from '../../lib/measurements'
 import { sfxEmitter } from '../../lib/sfx-bus'
-import { SITE_BOUNDARY_DRAG_LABEL, siteBoundaryHandlesEnabled } from '../../lib/site-boundary'
+import {
+  resolveSiteBoundaryPoint,
+  SITE_BOUNDARY_DRAG_LABEL,
+  siteBoundaryHandlesEnabled,
+} from '../../lib/site-boundary'
 import { resolveSlabPlanPointSnap } from '../../lib/slab-plan-snap'
 import { cancelPendingZonePaint, focusedUnitNode, paintZoneMembership } from '../../lib/units'
 import { cn } from '../../lib/utils'
@@ -2713,20 +2717,21 @@ function isGridAligned(value: number, step: number): boolean {
 function getVisibleGridSteps(
   viewportWidth: number,
   surfaceWidth: number,
+  snapStep: number,
 ): {
   minorStep: number
   majorStep: number
 } {
   const pixelsPerUnit = surfaceWidth / Math.max(viewportWidth, Number.EPSILON)
-  let minorStep = WALL_GRID_STEP
+  let minorStep = snapStep
 
-  while (minorStep * pixelsPerUnit < MIN_GRID_SCREEN_SPACING) {
+  while (pixelsPerUnit > 0 && minorStep * pixelsPerUnit < MIN_GRID_SCREEN_SPACING) {
     minorStep *= 2
   }
 
   return {
     minorStep,
-    majorStep: Math.max(MAJOR_GRID_STEP, minorStep * 2),
+    majorStep: minorStep * Math.max(2, Math.ceil(MAJOR_GRID_STEP / minorStep)),
   }
 }
 
@@ -7089,9 +7094,10 @@ export function FloorplanPanel({
     [palette, isDark],
   )
   const slabSelectionHatchId = useMemo(() => `floorplan-slab-selection-hatch-${isDark}`, [isDark])
+  const floorplanSnapStep = useEditor((s) => s.gridSnapStep)
   const gridSteps = useMemo(
-    () => getVisibleGridSteps(viewBox.width, surfaceSize.width),
-    [surfaceSize.width, viewBox.width],
+    () => getVisibleGridSteps(viewBox.width, surfaceSize.width, floorplanSnapStep),
+    [floorplanSnapStep, surfaceSize.width, viewBox.width],
   )
   const gridBounds = useMemo(
     () =>
@@ -7948,6 +7954,7 @@ export function FloorplanPanel({
   const clearSiteBoundaryInteraction = useCallback(() => {
     const draft = siteBoundaryDraftRef.current
     if (draft) {
+      useAlignmentGuides.getState().clear()
       clearSiteBoundaryLivePreview(draft.siteId)
       const scope = useInteractionScope.getState().scope
       const activeHandleDrag =
@@ -8067,8 +8074,8 @@ export function FloorplanPanel({
       const slabCount = Object.values(nodes).filter((node) => node.type === 'slab').length
       const defaults = useEditor.getState().toolDefaults.slab ?? {}
       const authored = SlabNodeSchema.parse({
-        ...defaults,
         name: `Slab ${slabCount + 1}`,
+        ...defaults,
         polygon: points.map(([x, z]) => [x, z] as [number, number]),
       })
       const slab = {
@@ -8761,13 +8768,19 @@ export function FloorplanPanel({
         return
       }
 
-      const snappedPoint: WallPlanPoint = [snapToHalf(planPoint[0]), snapToHalf(planPoint[1])]
-      setCursorPoint(snappedPoint)
-
       const currentDraft = siteBoundaryDraftRef.current
       if (!currentDraft || currentDraft.siteId !== dragState.siteId) {
         return
       }
+
+      const { point: snappedPoint, guides } = resolveSiteBoundaryPoint(
+        planPoint,
+        currentDraft.polygon,
+        dragState.vertexIndex,
+        event.altKey,
+      )
+      useAlignmentGuides.getState().set(guides)
+      setCursorPoint(snappedPoint)
 
       const currentPoint = currentDraft.polygon[dragState.vertexIndex]
       if (currentPoint && pointsEqual(currentPoint, snappedPoint)) {
