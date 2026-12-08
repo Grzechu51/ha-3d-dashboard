@@ -270,3 +270,29 @@ trzy projekty użytkownika. Kopia lokalnego wdrożenia znajduje się w
 `dist/ha3d-devices/local100/ha-before-107/`.
 `python -B dist/ha3d-devices/local100/deploy.py rollback 107` przywraca
 pliki local.106. Po cofnięciu plików uruchom ponownie Core.
+
+## Build, nawierzchnie i wyrównywanie
+
+Build grupuje narzędzia konstrukcyjne, otwory, prace na zewnątrz, instalacje
+i wykończenie. Kafelki mają większe miniatury i widoczne etykiety.
+Modular Cabinet znajduje się w Library → Kitchen.
+
+Outdoor → Paving & paths rysuje w 2D i 3D obrys kostki, kamiennej
+ścieżki, betonu, tarasu z desek, kostki w układzie koszykowym, żwiru lub asfaltu.
+Trzy ostatnie materiały mają autorskie tekstury z mapami normalnych
+i są dostępne także w Painting. Warianty korzystają
+z edytowalnej płyty z grubością i materiałem. Na ukształtowanym gruncie
+wysokość płaskiej góry jest ustalana przy pierwszym punkcie obrysu.
+
+Plot boundary korzysta ze wspólnego kroku siatki i trybów Grid, Lines i Off.
+Lines przyciąga do osi pozostałych narożników. Magnes Snap corners pozwala
+wskazać narożnik nawierzchni, przedmiotu lub koniec ściany, a następnie
+wyrównać go do punktu odniesienia w obu osiach albo tylko w X lub Z
+kondygnacji. Przy wyborze punktu odniesienia w trybie jednej osi pojawia
+się przerywana prowadnica.
+
+W osobnym projekcie testowym potwierdzono rysowanie ścieżki w 2D i kostki
+w 3D, przeciąganie narożnika działki w obu widokach, wyrównanie ścieżki
+w osi X oraz teksturę ścieżki po zapisaniu i odświeżeniu Dashboardu.
+Przeszło 36 testów zakresowych. W lokalnym podglądzie potwierdzono
+załadowanie trzech nowych miniatur i wybór żwiru.

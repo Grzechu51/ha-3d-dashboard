@@ -14,6 +14,7 @@ export const siteDefinition: NodeDefinition<typeof SiteNode> = {
   schemaVersion: 1,
   schema: SiteNode,
   category: 'site',
+  snapProfile: 'structural',
 
   defaults: () => {
     const stub = SiteNodeSchema.parse({ id: 'site_default' as never, type: 'site' })

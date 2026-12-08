@@ -23,6 +23,16 @@ test('HA catalog extends the existing catalog without duplicating IDs or changin
       expect(asset.src).toStartWith('https://')
       const oldNode = ItemNode.parse({ asset })
       expect(ItemNode.parse(JSON.parse(JSON.stringify(oldNode))).asset.src).toBe(asset.src)
+    } else if (asset.id === 'cabinet') {
+      expect(HA3D_CATALOG_ITEMS.find((a) => a.id === asset.id)).toEqual({
+        ...asset,
+        functionTags: ['kitchen', 'furniture'],
+        thumbnail: '/icons/kitchen.webp',
+      })
+      const oldNode = ItemNode.parse({ asset })
+      expect(ItemNode.parse(JSON.parse(JSON.stringify(oldNode))).asset.thumbnail).toBe(
+        asset.thumbnail,
+      )
     } else expect(HA3D_CATALOG_ITEMS.find((a) => a.id === asset.id)).toBe(asset)
   }
 })

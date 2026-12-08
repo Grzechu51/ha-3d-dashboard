@@ -116,11 +116,13 @@ export function applyStylizedMaterials(
   root: pc.Entity,
   manifest: PreviewManifest,
   authoredColors: ReadonlySet<string> = new Set(),
+  authoredTextures: ReadonlySet<string> = new Set(),
 ) {
   const owned: pc.StandardMaterial[] = [],
     fixtures = new Map<string, pc.StandardMaterial[]>()
   const finishes: { material: pc.StandardMaterial; clean: pc.Color; soft: pc.Color }[] = []
   const shared = new Map<string, pc.StandardMaterial>()
+  const preservedTextures = new Set<pc.Texture>()
   const rooms = manifest.rooms.map((room) => {
     const matrix = new pc.Mat4().set(room.matrix)
     const polygon = room.polygon.map((p) => matrix.transformPoint(new pc.Vec3(p[0], 0, p[1])))
@@ -151,6 +153,7 @@ export function applyStylizedMaterials(
         ['door', 'window', 'item', 'procedural-item'].includes(semantic.type))
     for (const instance of component.meshInstances) {
       const original = instance.material as pc.StandardMaterial
+      const diffuseMap = semantic && authoredTextures.has(semantic.id) ? original.diffuseMap : null
       const fixture =
         semantic &&
         manifest.emitters.some((s) => s.objectId === semantic.id) &&
@@ -162,6 +165,7 @@ export function applyStylizedMaterials(
         original.opacity,
         original.refraction,
         original.cull,
+        diffuseMap ? original.id : null,
         original.name === 'ha3d_emitter',
         semantic?.type === 'wall'
           ? bounds.center.y - bounds.halfExtents.y
@@ -222,7 +226,15 @@ export function applyStylizedMaterials(
         chunks.set('diffusePS', wallAlbedo)
         material.setParameter('v2_wallBase', instance.aabb.center.y - instance.aabb.halfExtents.y)
       }
-      if (semantic?.type === 'slab' && !glass) {
+      if (diffuseMap && !glass) {
+        preservedTextures.add(diffuseMap)
+        material.diffuseMap = diffuseMap
+        material.diffuseMapChannel = original.diffuseMapChannel
+        material.diffuseMapUv = original.diffuseMapUv
+        material.diffuseMapTiling.copy(original.diffuseMapTiling)
+        material.diffuseMapOffset.copy(original.diffuseMapOffset)
+        material.diffuseMapRotation = original.diffuseMapRotation
+      } else if (semantic?.type === 'slab' && !glass) {
         const { center, halfExtents } = instance.aabb
         const room = rooms
           .map((r, index) => ({
@@ -286,6 +298,7 @@ export function applyStylizedMaterials(
   }
   return {
     fixtures,
+    preservedTextures,
     style: (style: SceneStyle) => {
       for (const finish of finishes) {
         finish.material.diffuse.copy(style === 'Soft' ? finish.soft : finish.clean)

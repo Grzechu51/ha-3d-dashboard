@@ -37,6 +37,7 @@ export async function createPreviewRuntime(
   interaction?: {
     bindings: readonly EntityBinding[]
     authoredColors?: ReadonlySet<string>
+    authoredTextures?: ReadonlySet<string>
     objectLabelFor?: (id: string) => string | undefined
     sprinklerSettingsFor?: (id: string) => SprinklerSettings
     aquariumFor?: (id: string) => { state: AquariumState; scale: readonly number[] } | undefined
@@ -218,7 +219,12 @@ export async function createPreviewRuntime(
       press,
     )
     camera.entity.camera!.clearColor = new pc.Color().fromString(SCENE_LIGHTING.Day.background)
-    materials = applyStylizedMaterials(root, manifest, interaction?.authoredColors)
+    materials = applyStylizedMaterials(
+      root,
+      manifest,
+      interaction?.authoredColors,
+      interaction?.authoredTextures,
+    )
     const tanks = new PreviewAquariums(app)
     aquariums = tanks
     for (const object of manifest.objects) {
@@ -291,8 +297,9 @@ export async function createPreviewRuntime(
     )
     sprinklers = irrigation
     for (const texture of (asset.resource as pc.ContainerResource & { textures: pc.Asset[] })
-      .textures)
-      texture.unload()
+      .textures) {
+      if (!texture.resource || !materials.preservedTextures.has(texture.resource)) texture.unload()
+    }
     diagnostics = new PreviewDiagnostics(device.gl)
     observer.observe(canvas)
     for (const event of ['resize', 'orientationchange'])

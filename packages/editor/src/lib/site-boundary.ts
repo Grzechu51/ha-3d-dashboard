@@ -1,6 +1,35 @@
-import type { Mode, Phase } from '../store/use-editor'
+import { resolveAlignment, snapPointToGrid } from '@pascal-app/core'
+import useEditor, {
+  isGridSnapActive,
+  isMagneticSnapActive,
+  type Mode,
+  type Phase,
+} from '../store/use-editor'
 
 export const SITE_BOUNDARY_DRAG_LABEL = 'site-boundary'
+
+export function resolveSiteBoundaryPoint(
+  raw: [number, number],
+  polygon: ReadonlyArray<readonly [number, number]>,
+  vertexIndex: number | null,
+  free = false,
+) {
+  if (free) return { point: raw, guides: [] }
+
+  const magnetic = isMagneticSnapActive()
+  const step = isGridSnapActive() ? useEditor.getState().gridSnapStep : 0
+  const [x, z] = step > 0 ? snapPointToGrid(raw, step) : raw
+  const alignment = resolveAlignment({
+    moving: [{ nodeId: 'site', kind: 'corner', x, z }],
+    candidates: polygon.flatMap(([x, z], index) =>
+      index === vertexIndex ? [] : [{ nodeId: 'site', kind: 'corner', x, z }],
+    ),
+    threshold: magnetic ? 0.12 : 0.0001,
+  })
+  const snapped: [number, number] =
+    magnetic && alignment.snap ? [x + alignment.snap.dx, z + alignment.snap.dz] : [x, z]
+  return { point: snapped, guides: alignment.guides }
+}
 
 /**
  * Whether the site's vertex/midpoint handles are grabbable right now.

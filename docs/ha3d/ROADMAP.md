@@ -566,7 +566,8 @@ Opcjonalna warstwa podłogówki pozostaje odłożona.
 - **Akceptacja:** konfiguracja w UI bez JSON, kompatybilny zapis/reload;
   wykorzystanie już dostępnego importu i paneli zamiast ich duplikowania.
 - **Zależności:** sprawdzone potrzeby modeli etapu 2 i zachowań etapu 3.
-- **Checkpoint:** [światło akwarium, sterowanie bramą i nawiew](spatial-workspace.md#światło-akwarium-sterowanie-bramą-i-nawiew).
+- **Checkpoint:** [Build, nawierzchnie i wyrównywanie](spatial-workspace.md#build-nawierzchnie-i-wyrównywanie).
+  Local.107: [światło akwarium, sterowanie bramą i nawiew](spatial-workspace.md#światło-akwarium-sterowanie-bramą-i-nawiew).
   Local.106: [montaż lamp, przypisania i przyciąganie](spatial-workspace.md#montaż-lamp-przypisania-i-przyciąganie-local106).
   Local.103: [rozmieszczanie obiektów i obsługa urządzeń](spatial-workspace.md#rozmieszczanie-obiektów-i-urządzenia-local103).
   Local.99: [przejście z Dashboardu do Edit](spatial-workspace.md#przejście-do-edytora-local99).
